@@ -2,6 +2,10 @@
 
 *Tout est vérifiable. Rien n'est promis.*
 
+> **Nouvelle génération, 20 décembre 2026.** La version actuelle de GodGift Core pour Windows, signée par l'auteur, se télécharge uniquement sur la page officielle : <https://www.angedeleau.com/godgift-core?s=github>. Avant de lancer le programme, vérifiez que Windows affiche l'éditeur « Arthur Benjamin MYARD » (certificat Certum). Le reste de ce dépôt décrit la génération précédente (versions 1.x).
+>
+> **New generation, 20 December 2026.** The current GodGift Core for Windows, signed by the author, is available only from the official page: <https://www.angedeleau.com/en/godgift-core?s=github>. Before you run it, check that Windows shows the publisher "Arthur Benjamin MYARD" (Certum certificate). The rest of this repository covers the previous generation (1.x releases).
+
 **GodGift Core** est le programme des chasseurs de *L'Ange de l'Eau*. Il suit les coffres de la chasse sur la chaîne Bitcoin, par deux sources indépendantes, et vérifie tout lui-même. Il permet de chasser hors ligne. Quand un chasseur trouve, il vide lui-même le coffre vers l'adresse de réception que ce chasseur a signée dans son propre portefeuille. Il ne recueille aucune donnée personnelle et ne conserve aucune clé.
 
 - Auteur : Arthur Benjamin Myard
