@@ -1,4 +1,4 @@
-# Signeur GodGift Core (labo 21/12). Aucun secret Certum stocké : Arthur poste le code SimplySign dans un ticket.
+# Signeur GodGift Core (labo 21/12)
 name: signer
 on:
   workflow_dispatch:
@@ -28,8 +28,7 @@ jobs:
           python -m pip install --require-hashes --no-deps -r r.txt
           $d = "GodGift_Core_v$($env:V)"
           python -m PyInstaller --noconfirm --clean --onefile --console --name $d --add-data "$PWD\$d\godgift.py;." --add-data "$PWD\$d\LOIS.txt;." --add-data "$PWD\$d\cockpit.html;." --add-data "$PWD\$d\onboarding.html;." --add-data "$PWD\$d\MANIFEST.sha256;." "$d\godgift.py"
-          $s = (Get-FileHash "dist\$d.exe").Hash.ToLower(); "refabrique $s / teste $($env:HE)"
-          if ($s -ne $env:HE) { throw "EXE DIFFERENT : rien n'est signe" }
+          if ((Get-FileHash "dist\$d.exe").Hash.ToLower() -ne $env:HE) { throw "exe different" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with: {name: a-signer, path: "dist/*.exe", retention-days: 1}
   signer:
@@ -47,7 +46,7 @@ jobs:
           [ -n "$CERTUM_EMAIL" ] || { echo "secret CERTUM_EMAIL absent"; exit 1; }
           mkdir -m 700 -p "$XDG_RUNTIME_DIR" out
           cargo install --locked ssign --version =0.1.13 --root "$RUNNER_TEMP/s"
-          N=$(gh issue create -R "$GITHUB_REPOSITORY" -t "Signature v$V : prete, reponds avec ton code SimplySign" -b "Exe identique a l'exe teste : $HE. Reponds avec les 6 chiffres. Lu, utilise et efface aussitot. 5 min max." | grep -o '[0-9]*$')
+          N=$(gh issue create -R "$GITHUB_REPOSITORY" -t "Signature v$V : envoie ton code SimplySign" -b "Exe $HE. 6 chiffres, 5 min." | grep -o '[0-9]*$')
           echo "n=$N" >> "$GITHUB_OUTPUT"
           for i in $(seq 150); do
             J=$(gh api "repos/$GITHUB_REPOSITORY/issues/$N/comments" --jq '[.[]|select(.author_association=="OWNER")|{id,body}]|last')
@@ -56,7 +55,7 @@ jobs:
               C=$(jq -r .body <<<"$J" | tr -d '[:space:]'); [[ "$C" =~ ^[0-9]{6}$ ]] || continue
               echo "::add-mask::$C"
               CERTUM_TOKEN="$C" "$RUNNER_TEMP/s/bin/ssign" -o "out/GodGift_Core_v$V.exe" "in/GodGift_Core_v$V.exe" && exit 0
-              echo "refuse : envoie un nouveau code"
+              echo refuse
             fi; sleep 2
           done; exit 1
       - if: always()
@@ -70,7 +69,5 @@ jobs:
           [ -n "$J" ] || exit 0
           git clone -q --depth 1 -b fabrique-sortie "https://x-access-token:$J@github.com/SpawnTNT/aede-atelier" d && mkdir -p "d/v$V/signe" && cp out/*.exe "d/v$V/signe/"
           cd d && git -c user.name=signeur -c user.email=s@users.noreply.github.com git add -A && git -c user.name=signeur -c user.email=s@users.noreply.github.com commit -qm "v$V signe par Arthur" && git push -q
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with: {name: signe, path: out/*, retention-days: 30}
       - if: always()
         run: '[ -n "${{ steps.c.outputs.n }}" ] && gh issue close -R "$GITHUB_REPOSITORY" "${{ steps.c.outputs.n }}" || true'
