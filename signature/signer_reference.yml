@@ -1,121 +1,76 @@
-# Signeur GodGift Core (option A2, labo 21/12 : ssign ORANGE → VERT avec parades). Dépôt privé « signature » d'Arthur,
-# SANS accès pour Claude. Aucun secret Certum stocké : Arthur poste lui-même le code SimplySign (30 s) dans un ticket.
-# 1) Machine Windows : refabrique l'exe depuis l'archive PUBLIQUE avec la même recette ; il doit avoir l'empreinte testée
-#    (saisie par Arthur, lue dans la fabrique) : deux fabrications indépendantes doivent tomber d'accord.
-# 2) Machine Linux : attend le code d'Arthur, signe CE fichier seul, efface le cache du jeton, dépose l'exe signé.
+# Signeur GodGift Core (labo 21/12). Aucun secret Certum stocké : Arthur poste le code SimplySign dans un ticket.
 name: signer
 on:
   workflow_dispatch:
-    inputs:
-      version: {description: "version, ex. 0.2.18", required: true}
-      sha256_archive: {description: "SHA-256 de l'archive Mac/Linux publiée", required: true}
-      sha256_exe_teste: {description: "SHA-256 de l'exe NON SIGNÉ testé par la fabrique", required: true}
 permissions: {contents: read}
-concurrency: {group: signer, cancel-in-progress: false}
 jobs:
   refabriquer:
     runs-on: windows-2022
-    timeout-minutes: 30
-    env: {V: "${{ inputs.version }}", HA: "${{ inputs.sha256_archive }}", HE: "${{ inputs.sha256_exe_teste }}"}
+    env: {PYTHONHASHSEED: "0", SOURCE_DATE_EPOCH: "1766275200"}
+    outputs: {v: "${{ steps.a.outputs.v }}", he: "${{ steps.a.outputs.he }}"}
     steps:
-      - name: Entrées
+      - id: a
         shell: pwsh
         run: |
-          if ($env:V -notmatch '^\d+\.\d+\.\d+$' -or $env:HA -notmatch '^[0-9a-f]{64}$' -or $env:HE -notmatch '^[0-9a-f]{64}$') { throw "entrées invalides" }
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+          $j = iwr "https://raw.githubusercontent.com/SpawnTNT/godgift-core/main/signature/A_SIGNER.json" | ConvertFrom-Json
+          "v=$($j.version)`nha=$($j.sha256_archive)`nhe=$($j.sha256_exe_teste)" >> $env:GITHUB_OUTPUT
+          "V=$($j.version)`nHA=$($j.sha256_archive)`nHE=$($j.sha256_exe_teste)" >> $env:GITHUB_ENV
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with: {python-version: "3.12"}
-      - name: Archive publique, empreinte vérifiée
-        shell: pwsh
+      - shell: pwsh
         run: |
-          Invoke-WebRequest -Uri "https://www.angedeleau.com/telecharger/GodGift_Core_v$($env:V)_mac_linux.tar.gz" -OutFile a.tar.gz -MaximumRedirection 0
-          if ((Get-FileHash a.tar.gz -Algorithm SHA256).Hash.ToLower() -ne $env:HA) { throw "ARCHIVE NON CONFORME" }
-          tar xzf a.tar.gz
-      - name: Outils épinglés par hachage (même recette que la fabrique)
-        shell: pwsh
-        run: |
-          @"
-          altgraph==0.17.5 --hash=sha256:f3a22400bce1b0c701683820ac4f3b159cd301acab067c51c653e06961600597
-          packaging==26.4 --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
-          pefile==2023.2.7 --hash=sha256:da185cd2af68c08a6cd4481f7325ed600a88f6a813bad9dea07ab3ef73d8d8d6
-          pyinstaller==6.11.1 --hash=sha256:7ac83c0dc0e04357dab98c487e74ad2adb30e7eb186b58157a8faf46f1fa796f
-          pyinstaller-hooks-contrib==2026.11 --hash=sha256:20709535dc4e30d19b1767097ce622f40e12c3112b88d084a1289d01f1183f1b
-          pywin32-ctypes==0.2.3 --hash=sha256:8a1513379d709975552d202d942d9837758905c8d01eb82b8bcc30918929e7b8
-          setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
-          "@ | Out-File -Encoding ascii req.txt
-          python -m pip install --disable-pip-version-check --require-hashes --no-deps -r req.txt
-      - name: Refabriquer et comparer à l'exe testé
-        shell: pwsh
-        env: {PYTHONHASHSEED: "0", SOURCE_DATE_EPOCH: "1766275200"}
-        run: |
-          $v = $env:V; $d = "GodGift_Core_v$v"
-          python -m PyInstaller --noconfirm --clean --onefile --console --name "GodGift_Core_v$v" `
-            --add-data "$PWD\$d\godgift.py;." --add-data "$PWD\$d\LOIS.txt;." --add-data "$PWD\$d\cockpit.html;." `
-            --add-data "$PWD\$d\onboarding.html;." --add-data "$PWD\$d\MANIFEST.sha256;." "$d\godgift.py"
-          $s = (Get-FileHash "dist\GodGift_Core_v$v.exe" -Algorithm SHA256).Hash.ToLower()
-          "refabriqué : $s / testé : $($env:HE)"
-          if ($s -ne $env:HE) { throw "L'EXE REFABRIQUÉ N'EST PAS L'EXE TESTÉ : rien n'est signé" }
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+          if ($env:V -notmatch '^\d+\.\d+\.\d+$' -or $env:HA -notmatch '^[0-9a-f]{64}$' -or $env:HE -notmatch '^[0-9a-f]{64}$') { throw "entrees" }
+          iwr "https://www.angedeleau.com/telecharger/GodGift_Core_v$($env:V)_mac_linux.tar.gz" -OutFile a.tgz -MaximumRedirection 0
+          if ((Get-FileHash a.tgz).Hash.ToLower() -ne $env:HA) { throw "archive" }
+          tar xzf a.tgz
+          iwr "https://raw.githubusercontent.com/SpawnTNT/godgift-core/6b8f999bc493794f1714937b870cb693db4a7185/signature/requirements-fabrique.txt" -OutFile r.txt
+          if ((Get-FileHash r.txt).Hash.ToLower() -ne "b6d68c16b36dbaf33a59f6bd714297207fa59a831c20d80fb5c0296fd172ced8") { throw "outils" }
+          python -m pip install --require-hashes --no-deps -r r.txt
+          $d = "GodGift_Core_v$($env:V)"
+          python -m PyInstaller --noconfirm --clean --onefile --console --name $d --add-data "$PWD\$d\godgift.py;." --add-data "$PWD\$d\LOIS.txt;." --add-data "$PWD\$d\cockpit.html;." --add-data "$PWD\$d\onboarding.html;." --add-data "$PWD\$d\MANIFEST.sha256;." "$d\godgift.py"
+          $s = (Get-FileHash "dist\$d.exe").Hash.ToLower(); "refabrique $s / teste $($env:HE)"
+          if ($s -ne $env:HE) { throw "EXE DIFFERENT : rien n'est signe" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with: {name: a-signer, path: "dist/*.exe", retention-days: 1}
   signer:
     needs: refabriquer
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions: {contents: write, issues: write}
-    env:
-      V: ${{ inputs.version }}
-      HE: ${{ inputs.sha256_exe_teste }}
-      GH_TOKEN: ${{ github.token }}
-      XDG_RUNTIME_DIR: ${{ runner.temp }}/ssign-rt
+    permissions: {contents: read, issues: write}
+    env: {V: "${{ needs.refabriquer.outputs.v }}", HE: "${{ needs.refabriquer.outputs.he }}", GH_TOKEN: "${{ github.token }}", XDG_RUNTIME_DIR: "${{ runner.temp }}/rt"}
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with: {name: a-signer, path: in}
-      - name: Revérifier l'exe à signer
-        run: echo "$HE  in/GodGift_Core_v$V.exe" | sha256sum -c
-      - name: ssign épinglé (=0.1.13, --locked)
-        run: |
-          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
-          cargo install --locked ssign --version =0.1.13 --root "$RUNNER_TEMP/ssign"
-          sudo apt-get install -y -qq osslsigncode >/dev/null
-      - name: Ticket « prête » et attente du code d'Arthur (5 min au plus)
-        id: code
+      - id: c
         env: {CERTUM_EMAIL: "${{ secrets.CERTUM_EMAIL }}"}
         run: |
+          echo "$HE  in/GodGift_Core_v$V.exe" | sha256sum -c
           [ -n "$CERTUM_EMAIL" ] || { echo "secret CERTUM_EMAIL absent"; exit 1; }
-          N=$(gh issue create -R "$GITHUB_REPOSITORY" -t "Signature v$V : prête, réponds avec ton code SimplySign" \
-            -b "Exe refabriqué et identique à l'exe testé : $HE. Réponds avec le code à 6 chiffres (rien d'autre). Il est lu, utilisé et effacé aussitôt. Sans réponse en 5 min : rien n'est signé." | grep -o '[0-9]*$')
-          echo "n=$N" >> "$GITHUB_OUTPUT"; mkdir -p out
-          for i in $(seq 1 150); do
-            J=$(gh api "repos/$GITHUB_REPOSITORY/issues/$N/comments" --jq '[.[] | select(.author_association=="OWNER") | {id, body}] | last')
-            if [ -n "$J" ] && [ "$J" != "null" ]; then
-              gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$(echo "$J" | jq -r .id)" >/dev/null || true
-              C=$(echo "$J" | jq -r .body | tr -d '[:space:]')
-              [[ "$C" =~ ^[0-9]{6}$ ]] || { echo "réponse ignorée (pas 6 chiffres)"; continue; }
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR" out
+          cargo install --locked ssign --version =0.1.13 --root "$RUNNER_TEMP/s"
+          N=$(gh issue create -R "$GITHUB_REPOSITORY" -t "Signature v$V : prete, reponds avec ton code SimplySign" -b "Exe identique a l'exe teste : $HE. Reponds avec les 6 chiffres. Lu, utilise et efface aussitot. 5 min max." | grep -o '[0-9]*$')
+          echo "n=$N" >> "$GITHUB_OUTPUT"
+          for i in $(seq 150); do
+            J=$(gh api "repos/$GITHUB_REPOSITORY/issues/$N/comments" --jq '[.[]|select(.author_association=="OWNER")|{id,body}]|last')
+            if [ -n "$J" ] && [ "$J" != null ]; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$(jq -r .id <<<"$J")" >/dev/null || true
+              C=$(jq -r .body <<<"$J" | tr -d '[:space:]'); [[ "$C" =~ ^[0-9]{6}$ ]] || continue
               echo "::add-mask::$C"
-              if CERTUM_TOKEN="$C" "$RUNNER_TEMP/ssign/bin/ssign" -o "out/GodGift_Core_v$V.exe" "in/GodGift_Core_v$V.exe"; then exit 0; fi
-              echo "signature refusée (code expiré ?) : envoie un nouveau code"
-            fi
-            sleep 2
-          done
-          echo "aucun code reçu : rien n'est signé"; exit 1
-      - name: Effacer le cache du jeton (toujours)
-        if: always()
+              CERTUM_TOKEN="$C" "$RUNNER_TEMP/s/bin/ssign" -o "out/GodGift_Core_v$V.exe" "in/GodGift_Core_v$V.exe" && exit 0
+              echo "refuse : envoie un nouveau code"
+            fi; sleep 2
+          done; exit 1
+      - if: always()
         run: rm -rf "$XDG_RUNTIME_DIR" "$HOME/.cache/ssign"
-      - name: Contrôle de la signature
+      - run: |
+          sudo apt-get install -y -qq osslsigncode >/dev/null
+          osslsigncode verify -in "out/GodGift_Core_v$V.exe" 2>&1 | grep -qi MYARD || { echo "signataire inattendu"; exit 1; }
+          echo "## Exe signe : \`$(sha256sum out/*.exe | cut -d' ' -f1)\`" >> "$GITHUB_STEP_SUMMARY"
+      - env: {J: "${{ secrets.DEPOT_SORTIE }}"}
         run: |
-          osslsigncode verify -in "out/GodGift_Core_v$V.exe" > VERIF.txt 2>&1 || true
-          grep -qi "MYARD" VERIF.txt || { cat VERIF.txt; echo "signataire inattendu"; exit 1; }
-          S=$(sha256sum "out/GodGift_Core_v$V.exe" | cut -d' ' -f1)
-          printf 'GodGift Core v%s pour Windows, SIGNÉ par Arthur (code SimplySign saisi par lui, run %s)\nexe testé (non signé) : %s\nexe signé : %s\n' "$V" "$GITHUB_RUN_ID" "$HE" "$S" > out/EMPREINTE_SIGNE.txt
-          cat out/EMPREINTE_SIGNE.txt; echo "## Exe signé : \`$S\`" >> "$GITHUB_STEP_SUMMARY"
-      - name: Déposer l'exe signé (dépôt de fabrique, jeton limité à ce dépôt)
-        env: {JETON: "${{ secrets.DEPOT_SORTIE }}"}
-        run: |
-          [ -n "$JETON" ] || { echo "secret DEPOT_SORTIE absent : exe signé laissé en artefact"; exit 0; }
-          git clone -q --depth 1 -b fabrique-sortie "https://x-access-token:$JETON@github.com/SpawnTNT/aede-atelier" d && cd d
-          git config user.name signeur; git config user.email signeur@users.noreply.github.com
-          mkdir -p "v$V/signe" && cp ../out/* "v$V/signe/" && git add "v$V/signe" && git commit -qm "Signeur : v$V signé par Arthur (run $GITHUB_RUN_ID)" && git push -q
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+          [ -n "$J" ] || exit 0
+          git clone -q --depth 1 -b fabrique-sortie "https://x-access-token:$J@github.com/SpawnTNT/aede-atelier" d && mkdir -p "d/v$V/signe" && cp out/*.exe "d/v$V/signe/"
+          cd d && git -c user.name=signeur -c user.email=s@users.noreply.github.com git add -A && git -c user.name=signeur -c user.email=s@users.noreply.github.com commit -qm "v$V signe par Arthur" && git push -q
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with: {name: signe, path: out/*, retention-days: 30}
-      - name: Fermer le ticket
-        if: always()
-        run: '[ -n "${{ steps.code.outputs.n }}" ] && gh issue close -R "$GITHUB_REPOSITORY" "${{ steps.code.outputs.n }}" -c "Terminé : ${{ job.status }}." || true'
+      - if: always()
+        run: '[ -n "${{ steps.c.outputs.n }}" ] && gh issue close -R "$GITHUB_REPOSITORY" "${{ steps.c.outputs.n }}" || true'
