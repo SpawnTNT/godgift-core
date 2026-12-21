@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#090e1e">
+<title>Réseau GodGift en direct</title>
+<style>
+:root{color-scheme:dark;--bg:#090e1e;--pan:#111a33;--ln:#24314f;--or:#d4af5a;--ink:#eef1f7;--mu:#9aa6c2;--vert:#3ecf8e;--rouge:#ff5a5f;--jaune:#f2c94c}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:clamp(13px,2.1vh,17px)/1.3 system-ui,-apple-system,sans-serif;overflow:hidden}
+#app{height:100dvh;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:1.2vh;padding:max(1.5vh,env(safe-area-inset-top)) 4vw max(1.5vh,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:8px}h1{font:600 clamp(17px,3vh,24px) Georgia,serif;color:var(--or);margin:0;flex:1}
+button{font:inherit;font-weight:600;background:var(--pan);color:var(--or);border:1px solid var(--or);border-radius:10px;min-height:44px;padding:0 12px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:1vh 3vw}
+.k{background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:1.2vh 3vw}
+.k span{color:var(--mu);font-size:.85em;display:block}.k b{font:700 clamp(22px,4.4vh,36px) Georgia,serif;color:var(--or)}
+.ok{color:var(--vert)!important}.ko{color:var(--rouge)!important}.wa{color:var(--jaune)!important}
+.et{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.et div{background:var(--pan);border:1px solid var(--ln);border-radius:10px;text-align:center;padding:.8vh 0;font-size:.85em;color:var(--mu)}
+.et div b{display:block;font-size:1.5em;color:var(--ink)}.et div.on{border-color:var(--or)}.et div.on b{color:var(--or)}
+#fil{background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:1vh 3vw;overflow:hidden}
+#fil h2{font:600 1em Georgia,serif;color:var(--or);margin:0 0 .6vh}#fil li{list-style:none;padding:.5vh 0;border-bottom:1px solid var(--ln);display:flex;gap:8px}
+#fil ul{margin:0;padding:0}#fil li span:first-child{color:var(--mu);flex:none;width:3.2em}
+footer{color:var(--mu);font-size:.8em;text-align:center}
+</style></head><body><div id="app">
+<header><h1>Réseau GodGift</h1><button id="r" type="button" aria-label="Actualiser">↻</button><button id="f" type="button" aria-label="Plein écran">⛶</button></header>
+<div class="g"><div class="k"><span>Phare</span><b id="ph">…</b><span id="phv"></span></div><div class="k"><span>Citadelles vues (2 h)</span><b id="nc">…</b><span id="ncv"></span></div></div>
+<div class="et" aria-label="Les quatre temps du chantier"><div id="e1"><b>–</b>Proposer</div><div id="e2"><b>–</b>Construire</div><div id="e3"><b>–</b>Rejouer</div><div id="e4"><b>–</b>Adopter*</div></div>
+<div id="fil"><h2>Dernières nouvelles du réseau</h2><ul id="ul"><li><span></span><span>Lecture…</span></li></ul></div>
+<footer id="ft">Données publiques du phare d'AEDE · relevées toutes les 5 min · *l'adoption reste chez chaque humain, elle ne passe pas par le réseau</footer>
+</div><script>
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm=s=>{const d=new Date(s);return isNaN(d)?'—':d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'})};
+const NOM={proposition:'proposition',resultat:'résultat',rejeu:'rejeu',alerte_securite:'alerte',liens:'liens',epreuve:'épreuve'};
+async function lire(){
+ try{const d=await (await fetch('reseau.json?t='+Date.now(),{cache:'no-store'})).json();
+  const p=d.phare||{};$('ph').textContent=p.etat==='vert'?'en ligne':'injoignable';$('ph').className=p.etat==='vert'?'ok':'ko';$('phv').textContent=(p.id||'')+(p.version?' · v'+p.version:'');
+  const C=d.citadelles||[],re=C.filter(c=>!c.essai);$('nc').textContent=C.length;$('ncv').textContent=re.length+' réelle(s) · '+(C.length-re.length)+' d\u2019essai';
+  const m=d.messages||{};[['e1','proposition'],['e2','resultat'],['e3','rejeu']].forEach(([i,t])=>{$(i).querySelector('b').textContent=m[t]||0;$(i).classList.toggle('on',(m[t]||0)>0)});
+  $('e4').querySelector('b').textContent='chez soi';
+  const F=d.fil||[];$('ul').innerHTML=F.length?F.map(x=>`<li><span>${esc(hm(x.t))}</span><span>${esc(NOM[x.type]||x.type)} de ${esc(x.de)}${x.quoi?' : '+esc(x.quoi):''}</span></li>`).join(''):'<li><span></span><span>Aucun message pour l\u2019instant.</span></li>';
+  const age=Math.round((Date.now()-new Date(d.maj))/60000);$('ft').innerHTML=(age>15?'<b class="ko">⚠ relevé vieux de '+age+' min</b> · ':'Relevé à '+esc(hm(d.maj))+' · ')+'données publiques du phare · toutes les 5 min';
+ }catch(e){$('ft').textContent='Lecture impossible : réessayez dans un instant.'}}
+$('r').onclick=lire;
+const fs=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;
+if(!fs)$('f').style.display='none';else $('f').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():fs.call(document.documentElement)}catch(e){}};
+lire();setInterval(()=>{if(!document.hidden)lire()},60000);
+</script></body></html>
