@@ -34,16 +34,17 @@ try:
 except Exception as e:
     out["relais_erreur"] = str(e)[:120]
 # État du déploiement, lu sur le site public (remplace le flux du PC pour le téléphone)
+UA = {"User-Agent": "GodGift-releve-reseau/1.0 (+https://github.com/SpawnTNT/godgift-core)"}
+def site(chemin, n):
+    with urllib.request.urlopen(urllib.request.Request("https://www.angedeleau.com" + chemin, headers=UA), timeout=15) as r:
+        return r.read(n)
 try:
-    with urllib.request.urlopen("https://www.angedeleau.com/telecharger/derniere.json", timeout=15) as r:
-        d = json.loads(r.read(100000))
+    d = json.loads(site("/telecharger/derniere.json", 100000))
     out["site"] = {"windows": d.get("version"), "windows_sha": str(d.get("windows_sha256", ""))[:8]}
-    with urllib.request.urlopen("https://www.angedeleau.com/version.txt", timeout=15) as r:
-        vt = r.read(4000).decode("utf-8", "replace")
+    vt = site("/version.txt", 4000).decode("utf-8", "replace")
     out["site"]["version"] = next((l.split(":", 1)[1].strip() for l in vt.splitlines() if l.startswith("version:")), None)
-    with urllib.request.urlopen("https://www.angedeleau.com/installer-linux", timeout=15) as r:
-        import re
-        m = re.search(r"GodGift_Core_v(\d+\.\d+\.\d+)_mac_linux\.tar\.gz", r.read(300000).decode("utf-8", "replace"))
+    import re
+    m = re.search(r"GodGift_Core_v(\d+\.\d+\.\d+)_mac_linux\.tar\.gz", site("/installer-linux", 300000).decode("utf-8", "replace"))
     out["site"]["mac_linux"] = m.group(1) if m else None
 except Exception as e:
     out["site_erreur"] = str(e)[:120]
