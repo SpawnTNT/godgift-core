@@ -10,7 +10,7 @@ N=$(gh issue create -R "$GITHUB_REPOSITORY" -t "Signature v$V : envoie ton code 
   -b "Exe à signer : $HE (refabriqué ici, identique à l'exe testé, et commence bien par l'empreinte que tu as saisie). Réponds avec les 6 chiffres de SimplySign, rien d'autre. Lu, utilisé et effacé aussitôt. 5 min au plus." | grep -o '[0-9]*$')
 echo "n=$N" >> "$GITHUB_OUTPUT"
 for i in $(seq 150); do
-  J=$(gh api "repos/$GITHUB_REPOSITORY/issues/$N/comments" --jq '[.[]|select(.author_association=="OWNER")|{id,body}]|last')
+  J=$(gh api "repos/$GITHUB_REPOSITORY/issues/$N/comments" --jq '[.[]|select(.author_association=="OWNER")|{id,body}]|last' || true)
   if [ -n "$J" ] && [ "$J" != null ]; then
     gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$(jq -r .id <<<"$J")" >/dev/null || true
     C=$(jq -r .body <<<"$J" | tr -d '[:space:]')

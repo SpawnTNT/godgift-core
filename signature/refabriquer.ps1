@@ -9,7 +9,7 @@ if ("$($j.version)" -ne $env:V) { throw "la version saisie n'est pas celle du do
 if ($ha -notmatch '^[0-9a-f]{64}$' -or $he -notmatch '^[0-9a-f]{64}$') { throw "dossier public invalide" }
 if (-not $he.StartsWith($env:EMP)) { throw "L'EMPREINTE SAISIE PAR ARTHUR N'EST PAS CELLE DU DOSSIER : rien n'est signé" }
 # Anti-retour en arrière : la version doit dépasser la dernière signée (fichier du dépôt privé d'Arthur).
-$der = if (Test-Path "privé/DERNIERE_SIGNEE.txt") { (Get-Content "privé/DERNIERE_SIGNEE.txt" -Raw).Trim() } else { "0.0.0" }
+$der = if (Test-Path "prive/DERNIERE_SIGNEE.txt") { (Get-Content "prive/DERNIERE_SIGNEE.txt" -Raw).Trim() } else { "0.0.0" }
 if ([version]$env:V -le [version]$der) { throw "v$($env:V) n'est pas plus récente que la dernière signée (v$der) : rien n'est signé" }
 New-Item -ItemType Directory -Force -Path src, vide | Out-Null
 Invoke-WebRequest "https://www.angedeleau.com/telecharger/GodGift_Core_v$($env:V)_mac_linux.tar.gz" -OutFile src\a.tgz -MaximumRedirection 0
