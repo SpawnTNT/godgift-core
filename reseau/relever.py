@@ -33,5 +33,19 @@ try:
     out["fil"] = sorted(out["fil"], key=lambda x: str(x["t"]), reverse=True)[:8]
 except Exception as e:
     out["relais_erreur"] = str(e)[:120]
+# État du déploiement, lu sur le site public (remplace le flux du PC pour le téléphone)
+try:
+    with urllib.request.urlopen("https://www.angedeleau.com/telecharger/derniere.json", timeout=15) as r:
+        d = json.loads(r.read(100000))
+    out["site"] = {"windows": d.get("version"), "windows_sha": str(d.get("windows_sha256", ""))[:8]}
+    with urllib.request.urlopen("https://www.angedeleau.com/version.txt", timeout=15) as r:
+        vt = r.read(4000).decode("utf-8", "replace")
+    out["site"]["version"] = next((l.split(":", 1)[1].strip() for l in vt.splitlines() if l.startswith("version:")), None)
+    with urllib.request.urlopen("https://www.angedeleau.com/installer-linux", timeout=15) as r:
+        import re
+        m = re.search(r"GodGift_Core_v(\d+\.\d+\.\d+)_mac_linux\.tar\.gz", r.read(300000).decode("utf-8", "replace"))
+    out["site"]["mac_linux"] = m.group(1) if m else None
+except Exception as e:
+    out["site_erreur"] = str(e)[:120]
 json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False)
 print(json.dumps(out, ensure_ascii=False)[:600])

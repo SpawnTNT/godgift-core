@@ -22,6 +22,7 @@ footer{color:var(--mu);font-size:.8em;text-align:center}
 </style></head><body><div id="app">
 <header><h1>Réseau GodGift</h1><button id="r" type="button" aria-label="Actualiser">↻</button><button id="f" type="button" aria-label="Plein écran">⛶</button></header>
 <div class="g"><div class="k"><span>Phare</span><b id="ph">…</b><span id="phv"></span></div><div class="k"><span>Citadelles vues (2 h)</span><b id="nc">…</b><span id="ncv"></span></div></div>
+<div class="g"><div class="k"><span>Site</span><b id="sv">…</b><span>angedeleau.com</span></div><div class="k"><span>Versions servies</span><b id="vv" style="font-size:clamp(16px,2.8vh,22px)">…</b><span id="vw"></span></div></div>
 <div class="et" aria-label="Les quatre temps du chantier"><div id="e1"><b>–</b>Proposer</div><div id="e2"><b>–</b>Construire</div><div id="e3"><b>–</b>Rejouer</div><div id="e4"><b>–</b>Adopter*</div></div>
 <div id="fil"><h2>Dernières nouvelles du réseau</h2><ul id="ul"><li><span></span><span>Lecture…</span></li></ul></div>
 <footer id="ft">Données publiques du phare d'AEDE · relevées toutes les 5 min · *l'adoption reste chez chaque humain, elle ne passe pas par le réseau</footer>
@@ -33,6 +34,7 @@ async function lire(){
  try{const d=await (await fetch('reseau.json?t='+Date.now(),{cache:'no-store'})).json();
   const p=d.phare||{};$('ph').textContent=p.etat==='vert'?'en ligne':'injoignable';$('ph').className=p.etat==='vert'?'ok':'ko';$('phv').textContent=(p.id||'')+(p.version?' · v'+p.version:'');
   const C=d.citadelles||[],re=C.filter(c=>!c.essai);$('nc').textContent=C.length;$('ncv').textContent=re.length+' réelle(s) · '+(C.length-re.length)+' d\u2019essai';
+  const S=d.site||{};$('sv').textContent=S.version||'—';$('vv').textContent='Mac/Linux v'+(S.mac_linux||'?');$('vw').textContent='Windows v'+(S.windows||'?')+(S.windows_sha?' · '+S.windows_sha+'…':'');
   const m=d.messages||{};[['e1','proposition'],['e2','resultat'],['e3','rejeu']].forEach(([i,t])=>{$(i).querySelector('b').textContent=m[t]||0;$(i).classList.toggle('on',(m[t]||0)>0)});
   $('e4').querySelector('b').textContent='chez soi';
   const F=d.fil||[];$('ul').innerHTML=F.length?F.map(x=>`<li><span>${esc(hm(x.t))}</span><span>${esc(NOM[x.type]||x.type)} de ${esc(x.de)}${x.quoi?' : '+esc(x.quoi):''}</span></li>`).join(''):'<li><span></span><span>Aucun message pour l\u2019instant.</span></li>';
