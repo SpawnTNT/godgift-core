@@ -54,13 +54,15 @@ async function un(u,o){const a=new AbortController(),t=setTimeout(()=>a.abort(),
 async function chercher(){const n=Math.floor(Date.now()/6e4);let d=null;
  for(const f of[()=>un(DONNEES+'m/'+n+'.json'),()=>un(DONNEES+'m/'+(n-1)+'.json'),()=>un(DONNEES+'reseau.json'),()=>un(SECOURS,{headers:{Accept:'application/vnd.github.raw+json'}})]){try{const x=await f();if(!d||x.maj>d.maj)d=x}catch(e){}if(d&&min(d.maj)<6)return d}
  if(!d)throw 0;return d}
+// Les citadelles déclarées « essai » sans nom connu (bancs de mise au point) sont comptées, pas dessinées.
+function trier(d){const h=new Set((d.citadelles||[]).filter(c=>c.essai&&!(d.noms||{})[c.id]).map(c=>c.id));d.masques=h.size;d.bancs=[...(d.bancs||[]),...h];const B=new Set(d.bancs);d.citadelles=(d.citadelles||[]).filter(c=>!B.has(c.id));d.annonces=(d.annonces||[]).filter(a=>!B.has(a.id));d.fil=(d.fil||[]).filter(m=>!B.has(m.de));return d}
 let enCours=false;async function lire(){if(enCours)return;enCours=true;try{await lire1()}finally{enCours=false}}
 async function lire1(){
- try{const d=await chercher();if(!D||d.maj>D.maj)D=d;err='';
+ try{const d=trier(await chercher());if(!D||d.maj>D.maj)D=d;err='';
   const S=signaux(),k=new Set(S.map(cle));if(vus)for(const x of S)if(!vus.has(cle(x))){neufs.add(cle(x));setTimeout(()=>voler(x),200)}vus=k;
  }catch(e){err='lecture impossible, nouvel essai bientôt'}
  rendre()}
-function frais(){const m=D?min(D.maj):0;$('frais').innerHTML=!D?`<span class="${err?'ko':''}">${esc(err||'Lecture…')}</span>`:`<span class="${m>10?'ko':'ok'}">●</span> relevé ${esc(age(D.maj))}${m>10?' : séance en direct arrêtée':''}${err?' · '+esc(err):''}`}
+function frais(){const m=D?min(D.maj):0;$('frais').innerHTML=!D?`<span class="${err?'ko':''}">${esc(err||'Lecture…')}</span>`:`<span class="${m>10?'ko':'ok'}">●</span> relevé ${esc(age(D.maj))}${D.masques?' · '+D.masques+' essai'+(D.masques>1?'s':'')+' masqué'+(D.masques>1?'s':''):''}${m>10?' : séance en direct arrêtée':''}${err?' · '+esc(err):''}`}
 function couper(u){const h=Math.min(u.getBoundingClientRect().bottom,u.closest('.pan').getBoundingClientRect().bottom-6);for(const l of u.children){l.style.visibility='';if(l.getBoundingClientRect().bottom>h+1)l.style.visibility='hidden'}}
 function rendre(){
  frais();if(!D)return;
@@ -86,7 +88,7 @@ function dessin(S){
  C.forEach((c,i)=>{const p=pos[c.id],q=c.ligne?'#3ecf8e':c.la?'#f2c94c':'#6d7a9c',u=r/10;
   if(c.ligne)h+=`<circle class="on1" cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="${q}" stroke-width="2" style="animation-delay:${-i*.5}s"/>`;
   h+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#0c1430" stroke="${q}" stroke-width="3"/><path d="M${p.x-5*u} ${p.y+5*u}v${-9*u}h${2*u}v${2*u}h${2*u}v${-2*u}h${2*u}v${2*u}h${2*u}v${-2*u}h${2*u}v${9*u}h${-3.5*u}v${-3*u}h${-3*u}v${3*u}z" fill="${c.la?'#eef1f7':'#6d7a9c'}"/>`;
-  if(n<=6)h+=`<text x="${p.x}" y="${p.y+r+18}" text-anchor="middle" fill="#eef1f7" font-size="15" font-weight="700">${esc(nom(c.id))}</text><text x="${p.x}" y="${p.y+r+34}" text-anchor="middle" fill="#a5b0ca" font-size="13">${c.la?esc(hm(c.vu)):'hors ligne'}</text>`});
+  if(n<=9)h+=`<text x="${p.x}" y="${p.y+r+18}" text-anchor="middle" fill="#eef1f7" font-size="15" font-weight="700">${esc(nom(c.id))}</text><text x="${p.x}" y="${p.y+r+34}" text-anchor="middle" fill="#a5b0ca" font-size="13">${c.la?esc(hm(c.vu)):'hors ligne'}</text>`});
  s.innerHTML=h}
 // Un point part de la citadelle vers le phare (annonce, or) ou jusqu'au destinataire (message, vert).
 function voler(x){const g=$('vol'),p=pos[x.id];if(!g||!p||matchMedia('(prefers-reduced-motion:reduce)').matches)return;

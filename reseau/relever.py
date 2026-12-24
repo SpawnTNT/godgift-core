@@ -77,5 +77,7 @@ except StopIteration:
     out["site"], out["site_lu"] = avant["site"], avant["site_lu"]
 except Exception as e:
     out["site_erreur"] = str(e)[:120]
+# Bancs de mise au point déjà vus (essai sans nom) : leurs annonces passées ne sont pas celles du réseau
+out["bancs"] = sorted(set(avant.get("bancs", [])) | {c["id"] for c in out["citadelles"] if c["essai"] and c["id"] not in out["noms"]})[-60:]
 json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False)
 print(json.dumps(out, ensure_ascii=False)[:600])
