@@ -38,7 +38,7 @@ nav{justify-content:center}nav button.d{background:none;border:0;color:var(--mu)
 </main>
 <nav><button class="fl" id="g" type="button" aria-label="Page précédente">‹</button><button class="d" type="button">En direct</button><button class="d" type="button">Messages</button><button class="d" type="button">Citadelles</button><button class="d" type="button">Versions</button><button class="fl" id="h" type="button" aria-label="Page suivante">›</button></nav>
 </div><script>
-const DONNEES='https://raw.githubusercontent.com/SpawnTNT/godgift-core/donnees/reseau.json',PERIODE=15;
+const DONNEES='https://raw.githubusercontent.com/SpawnTNT/godgift-core/donnees/',SECOURS='https://api.github.com/repos/SpawnTNT/godgift-core/contents/reseau.json?ref=donnees',PERIODE=15;
 const NOMS={'3893·58e5':'Mac','f9f4·52bc':'Citadelle-2','0b42·dc36':'PC'},TYPES={proposition:'message',resultat:'résultat',rejeu:'rejeu',alerte_securite:'alerte',liens:'liens',epreuve:'épreuve'};
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nom=c=>NOMS[c]||c,min=t=>(Date.now()-new Date(t))/6e4,TZ={timeZone:'Europe/Paris'};
@@ -49,8 +49,14 @@ const ver=v=>String(v||'?').replace('-candidat','');
 let D=null,err='',vus=null,neufs=new Set(),C=[],pos={},ph={};
 const cle=x=>x.k+x.id+x.t;
 function signaux(){const F=D.fil||[];return[...(D.annonces||[]).map(a=>({k:'a',id:a.id,t:a.t,x:`${nom(a.id)} s’annonce au phare`})),...F.map(m=>{const v=F.find(y=>m.vers&&y.e===m.vers);return{k:'m',id:m.de,t:m.t,vers:v&&v.de,x:`${nom(m.de)} ${v?'répond à '+nom(v.de):'écrit au réseau'} : ${m.quoi||TYPES[m.type]||m.type}`}})].sort((a,b)=>String(b.t).localeCompare(String(a.t)))}
-async function lire(){
- try{const r=await fetch(DONNEES+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d.maj)throw 0;D=d;err='';
+async function un(u,o){const a=new AbortController(),t=setTimeout(()=>a.abort(),8000);try{const r=await fetch(u,{cache:'no-store',signal:a.signal,...o});if(!r.ok)throw 0;const d=await r.json();if(!d.maj)throw 0;return d}finally{clearTimeout(t)}}
+// Le fichier de la minute, celui d'avant, puis le fichier fixe et l'interface de GitHub si le premier a vieilli.
+async function chercher(){const n=Math.floor(Date.now()/6e4);let d=null;
+ for(const f of[()=>un(DONNEES+'m/'+n+'.json'),()=>un(DONNEES+'m/'+(n-1)+'.json'),()=>un(DONNEES+'reseau.json'),()=>un(SECOURS,{headers:{Accept:'application/vnd.github.raw+json'}})]){try{const x=await f();if(!d||x.maj>d.maj)d=x}catch(e){}if(d&&min(d.maj)<6)return d}
+ if(!d)throw 0;return d}
+let enCours=false;async function lire(){if(enCours)return;enCours=true;try{await lire1()}finally{enCours=false}}
+async function lire1(){
+ try{const d=await chercher();if(!D||d.maj>D.maj)D=d;err='';
   const S=signaux(),k=new Set(S.map(cle));if(vus)for(const x of S)if(!vus.has(cle(x))){neufs.add(cle(x));setTimeout(()=>voler(x),200)}vus=k;
  }catch(e){err='lecture impossible, nouvel essai bientôt'}
  rendre()}
