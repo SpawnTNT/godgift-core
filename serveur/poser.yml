@@ -3,6 +3,7 @@ name: poser
 on:
   workflow_dispatch:
     inputs:
+      serveur: {description: "Serveur", required: true, type: choice, options: [aede-ia, citadelle-2]}
       empreinte: {description: "Empreinte donnée par Claude (64 caractères)", required: true}
 permissions: {contents: write, id-token: write}
 concurrency: poser
@@ -11,16 +12,16 @@ jobs:
     if: github.actor_id == '130414769' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
-      - env: {E: "${{ inputs.empreinte }}", GH_TOKEN: "${{ github.token }}"}
+      - env: {E: "${{ inputs.empreinte }}", V: "${{ inputs.serveur }}", GH_TOKEN: "${{ github.token }}"}
         run: |
           set -euo pipefail
-          E=$(tr -d '[:space:]' <<<"$E"); [[ "$E" =~ ^[0-9a-f]{64}$ ]] || { echo "empreinte mal recopiée"; exit 1; }
+          E=$(tr -d '[:space:]' <<<"$E"); [[ "$V" =~ ^[a-z0-9-]{1,30}$ ]] || exit 1; [[ "$E" =~ ^[0-9a-f]{64}$ ]] || { echo "empreinte mal recopiée"; exit 1; }
           B=https://raw.githubusercontent.com/SpawnTNT/godgift-core/main/serveur
-          N=$(curl -fsS "$B/A_POSER.txt" | tr -d '[:space:]'); [[ "$N" =~ ^[A-Za-z0-9_.-]{1,80}\.sh$ ]] || { echo "nom refusé"; exit 1; }
+          N=$(curl -fsS "$B/A_POSER_$V.txt" | tr -d '[:space:]'); [[ "$N" =~ ^[A-Za-z0-9_.-]{1,80}\.sh$ ]] || { echo "nom refusé"; exit 1; }
           curl -fsS "$B/$N" -o s
           [ "$(sha256sum s | cut -d' ' -f1)" = "$E" ] || { echo "ce script n'est pas celui que tu approuves"; exit 1; }
-          J=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=aede-ia:poser:$E" | jq -r .value)
+          J=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$V:poser:$E" | jq -r .value)
           git clone -q "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" d; cd d
-          base64 -w0 ../s > ../s64; jq -n --arg n "$N" --rawfile s ../s64 --arg j "$J" '{nom:$n,script:$s,jeton:$j}' > ordre.json
-          git add ordre.json; git -c user.name=poser -c user.email=p@users.noreply.github.com commit -qm "Approuvé : $N ${E:0:8}"; git push -q
+          base64 -w0 ../s > ../s64; jq -n --arg n "$N" --rawfile s ../s64 --arg j "$J" '{nom:$n,script:$s,jeton:$j}' > ordre_$V.json
+          git add ordre_$V.json; git -c user.name=poser -c user.email=p@users.noreply.github.com commit -qm "Approuvé : $N ${E:0:8}"; git push -q
           echo "## Approuvé : $N" >> "$GITHUB_STEP_SUMMARY"

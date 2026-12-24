@@ -1,9 +1,9 @@
 #!/usr/bin/python3 -I
-# Poseur aede-ia v1 : pose en root UN script, seulement si Arthur l'a approuvé depuis GitHub.
+# Poseur v1 : sur CE serveur, pose en root UN script, seulement si Arthur l'a approuvé depuis GitHub.
 # L'approbation est un jeton signé par GitHub, lié à l'empreinte du script. Aucun secret ici, aucun port ouvert : le serveur va chercher.
 import base64, fcntl, hashlib, http.client, json, os, re, shutil, signal, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
-ORDRE = "https://raw.githubusercontent.com/SpawnTNT/serveur/main/ordre.json"
+ORDRE = "https://raw.githubusercontent.com/SpawnTNT/serveur/main/ordre_%s.json"
 CLES = "https://token.actions.githubusercontent.com/.well-known/jwks"
 ETAT = "/var/lib/aede-poseur"
 ATTENDU = {"iss": "https://token.actions.githubusercontent.com", "repository": "SpawnTNT/serveur", "repository_owner_id": "130414769",
@@ -34,7 +34,7 @@ def b64(s):
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
-def verifier_jeton(jeton, cles, empreinte, attendu, maintenant):
+def verifier_jeton(jeton, cles, empreinte, attendu, maintenant, serveur="aede-ia"):
     p = jeton.split(".") if isinstance(jeton, str) and len(jeton) < 10000 else []
     if len(p) != 3:
         raise Refus("jeton mal formé")
@@ -51,7 +51,7 @@ def verifier_jeton(jeton, cles, empreinte, attendu, maintenant):
     suite = PREFIXE + hashlib.sha256((p[0] + "." + p[1]).encode()).digest()
     if pow(int.from_bytes(sig, "big"), e, n).to_bytes(t, "big") != b"\0\1" + b"\xff" * (t - 3 - len(suite)) + b"\0" + suite:
         raise Refus("signature GitHub fausse")
-    for c, v in dict(attendu, aud="aede-ia:poser:" + empreinte).items():
+    for c, v in dict(attendu, aud=serveur + ":poser:" + empreinte).items():
         if corps.get(c) != v:
             raise Refus(f"champ {c} inattendu : {str(corps.get(c))[:80]}")
     if not isinstance(corps.get("iat"), int) or not -300 <= maintenant - corps["iat"] <= AGE_MAX:
@@ -81,7 +81,8 @@ def passage():
     if os.path.exists(os.path.join(ETAT, "STOP")):
         return print("en arrêt (fichier STOP)")
     try:
-        o = json.loads(lire(ORDRE, 2_000_000))
+        serveur = open(os.path.join(ETAT, "nom")).read().strip()  # une approbation ne vaut que pour le serveur nommé
+        o = json.loads(lire(ORDRE % serveur, 2_000_000))
     except urllib.error.HTTPError as x:
         return print("aucun ordre" if x.code == 404 else f"GitHub répond {x.code}")
     except PANNE as x:
@@ -102,12 +103,12 @@ def passage():
             raise Refus("ordre mal formé")
         script = base64.b64decode(o["script"], validate=True)
         empreinte = hashlib.sha256(script).hexdigest()
-        run = verifier_jeton(o.get("jeton"), cles, empreinte, ATTENDU, time.time())
+        run = verifier_jeton(o.get("jeton"), cles, empreinte, ATTENDU, time.time(), serveur)
         if run <= dernier:
             raise Refus("approbation déjà utilisée")
     except (Refus, ValueError, KeyError, TypeError, AttributeError) as x:
         ecrire(vu, h)
-        deposer(f"RAPPORT_POSEUR_{heure()}_REFUS.md", f"# Poseur aede-ia : ordre REFUSÉ, rien lancé\nRaison : {str(x)[:200]}\n")
+        deposer(f"RAPPORT_POSEUR_{heure()}_REFUS.md", f"# Poseur {serveur} : ordre REFUSÉ, rien lancé\nRaison : {str(x)[:200]}\n")
         return print("REFUS :", x)
     ecrire(c, str(run))  # noté sur le disque AVANT de lancer : une coupure ne fait jamais rejouer
     ecrire(vu, h)
@@ -129,7 +130,7 @@ def passage():
         sortie = so.read()
     shutil.rmtree(d, ignore_errors=True)
     deposer(f"RAPPORT_POSEUR_{debut}_{'VERT' if code == 0 else 'ROUGE'}.md",
-            f"# Poseur aede-ia : {o['nom']}\nDébut {debut}, fin {heure()} (Paris). Approbation GitHub n° {run}. SHA-256 {empreinte}. Code : {code}\n\n```\n"
+            f"# Poseur {serveur} : {o['nom']}\nDébut {debut}, fin {heure()} (Paris). Approbation GitHub n° {run}. SHA-256 {empreinte}. Code : {code}\n\n```\n"
             + sortie.decode("utf-8", "replace") + "\n```\n")
     print("lancé, code", code)
 
