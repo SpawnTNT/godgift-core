@@ -2,17 +2,9 @@
 
 Connecté à GitHub. Rien de secret sur cette page.
 
-## A. Passer citadelle-2 en v0.2.31
+## A. Citadelle-2 en v0.2.31 : FAIT
 
-Le premier échange du réseau est réussi : Mac et citadelle-2, le 24/12 à 19:07.
-
-**[Ouvrir le bouton](https://github.com/SpawnTNT/serveur/actions/workflows/poser.yml)** : *Run workflow*, serveur **citadelle-2**, coller, *Run workflow*.
-
-```
-6e85d2c0778c10c85bc7d860d560f9699de1fa8a64f8d102926913b373f8d536
-```
-
-Prend la v0.2.31 sur le site, vérifie son empreinte et garde l'identité, les clés et le registre. Si elle ne démarre pas, l'ancienne version revient seule. [Lire le script](https://github.com/SpawnTNT/godgift-core/blob/main/serveur/CITADELLE_2_V0231_2026-12-24.sh).
+Vue par le phare en v0.2.31 le 24/12 à 21:42. Rien à refaire ici.
 
 ## B. Signer la v0.2.31 pour Windows
 
