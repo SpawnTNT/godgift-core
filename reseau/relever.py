@@ -50,7 +50,7 @@ try:
 except Exception as e:
     out["relais_erreur"] = str(e)[:120]
 # Noms d'affichage des citadelles d'essai (branches essai-*), écrits par citadelle_essai.py
-out["noms"] = {}
+out["noms"] = dict(avant.get("noms", {}))  # une lecture ratée ne fait pas oublier un nom
 for b in ("windows", "mac"):
     try:
         with urllib.request.urlopen("https://raw.githubusercontent.com/SpawnTNT/godgift-core/essai-" + b + "/nom.json", timeout=10) as r:
@@ -78,6 +78,6 @@ except StopIteration:
 except Exception as e:
     out["site_erreur"] = str(e)[:120]
 # Bancs de mise au point déjà vus (essai sans nom) : leurs annonces passées ne sont pas celles du réseau
-out["bancs"] = sorted(set(avant.get("bancs", [])) | {c["id"] for c in out["citadelles"] if c["essai"] and c["id"] not in out["noms"]})[-60:]
+out["bancs"] = sorted(set(avant.get("bancs", [])) | {c["id"] for c in out["citadelles"] if c["essai"]} - set(out["noms"]))[-60:]
 json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False)
 print(json.dumps(out, ensure_ascii=False)[:600])
