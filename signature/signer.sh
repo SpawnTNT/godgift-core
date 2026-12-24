@@ -16,7 +16,13 @@ for i in $(seq 150); do
     C=$(jq -r .body <<<"$J" | tr -d '[:space:]')
     if [[ "$C" =~ ^[0-9]{6}$ ]]; then
       echo "::add-mask::$C"
-      if CERTUM_TOKEN="$C" "$RUNNER_TEMP/s/bin/ssign" -o "out/GodGift_Core_v$V.exe" "in/GodGift_Core_v$V.exe"; then exit 0; fi
+      rm -rf sortie; mkdir sortie  # v5 (E108) : -o de ssign est un DOSSIER ; on y prend l'exe signé, où qu'il soit, et il doit être seul
+      if CERTUM_TOKEN="$C" "$RUNNER_TEMP/s/bin/ssign" -o sortie "in/GodGift_Core_v$V.exe"; then
+        mapfile -t F < <(find sortie -type f -name '*.exe')
+        [ "${#F[@]}" = 1 ] || { echo "ssign a rendu ${#F[@]} exe au lieu d'un : arrêt"; exit 1; }
+        [ "$(sha256sum "${F[0]}" | cut -d' ' -f1)" != "$HE" ] || { echo "l'exe rendu n'est pas signé : arrêt"; exit 1; }
+        mv "${F[0]}" "out/GodGift_Core_v$V.exe"; echo "signé"; exit 0
+      fi
       echo "signature refusée (code expiré ?) : envoie un nouveau code"
     fi
   fi
