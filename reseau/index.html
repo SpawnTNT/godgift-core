@@ -3,46 +3,95 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#090e1e">
 <title>Réseau GodGift en direct</title>
 <style>
-:root{color-scheme:dark;--bg:#090e1e;--pan:#111a33;--ln:#24314f;--or:#d4af5a;--ink:#eef1f7;--mu:#9aa6c2;--vert:#3ecf8e;--rouge:#ff5a5f;--jaune:#f2c94c}
+:root{color-scheme:dark;--bg:#090e1e;--pan:#111a33;--ln:#24314f;--or:#d4af5a;--ink:#eef1f7;--mu:#a5b0ca;--vert:#3ecf8e;--rouge:#ff6b6f;--jaune:#f2c94c}
 *{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:clamp(13px,2.1vh,17px)/1.3 system-ui,-apple-system,sans-serif;overflow:hidden}
-#app{height:100dvh;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:1.2vh;padding:max(1.5vh,env(safe-area-inset-top)) 4vw max(1.5vh,env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:8px}h1{font:600 clamp(17px,3vh,24px) Georgia,serif;color:var(--or);margin:0;flex:1}
-button{font:inherit;font-weight:600;background:var(--pan);color:var(--or);border:1px solid var(--or);border-radius:10px;min-height:44px;padding:0 12px}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:1vh 3vw}
-.k{background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:1.2vh 3vw}
-.k span{color:var(--mu);font-size:.85em;display:block}.k b{font:700 clamp(22px,4.4vh,36px) Georgia,serif;color:var(--or)}
-.ok{color:var(--vert)!important}.ko{color:var(--rouge)!important}.wa{color:var(--jaune)!important}
-.et{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.et div{background:var(--pan);border:1px solid var(--ln);border-radius:10px;text-align:center;padding:.8vh 0;font-size:.85em;color:var(--mu)}
-.et div b{display:block;font-size:1.5em;color:var(--ink)}.et div.on{border-color:var(--or)}.et div.on b{color:var(--or)}
-#fil{background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:1vh 3vw;overflow:hidden}
-#fil h2{font:600 1em Georgia,serif;color:var(--or);margin:0 0 .6vh}#fil li{list-style:none;padding:.5vh 0;border-bottom:1px solid var(--ln);display:flex;gap:8px}
-#fil ul{margin:0;padding:0}#fil li span:first-child{color:var(--mu);flex:none;width:3.2em}
-footer{color:var(--mu);font-size:.8em;text-align:center}
-</style></head><body><div id="app">
-<header><h1>Réseau GodGift</h1><button id="r" type="button" aria-label="Actualiser">↻</button><button id="f" type="button" aria-label="Plein écran">⛶</button></header>
-<div class="g"><div class="k"><span>Phare</span><b id="ph">…</b><span id="phv"></span></div><div class="k"><span>Citadelles vues (2 h)</span><b id="nc">…</b><span id="ncv"></span></div></div>
-<div class="g"><div class="k"><span>Site</span><b id="sv">…</b><span>angedeleau.com</span></div><div class="k"><span>Versions servies</span><b id="vv" style="font-size:clamp(16px,2.8vh,22px)">…</b><span id="vw"></span></div></div>
-<div class="et" aria-label="Les quatre temps du chantier"><div id="e1"><b>–</b>Proposer</div><div id="e2"><b>–</b>Construire</div><div id="e3"><b>–</b>Rejouer</div><div id="e4"><b>–</b>Adopter*</div></div>
-<div id="fil"><h2>Dernières nouvelles du réseau</h2><ul id="ul"><li><span></span><span>Lecture…</span></li></ul></div>
-<footer id="ft">Données publiques du phare d'AEDE · relevées toutes les 5 min · *l'adoption reste chez chaque humain, elle ne passe pas par le réseau</footer>
+body{background:var(--bg);color:var(--ink);font:clamp(14px,2vh,18px)/1.35 system-ui,-apple-system,sans-serif;overflow:hidden}
+#app{height:100vh;height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:1.2vh;padding:max(1.4vh,env(safe-area-inset-top)) 0 max(1vh,env(safe-area-inset-bottom))}
+header,nav{padding:0 max(14px,3vw);display:flex;align-items:center;gap:8px}header>div{flex:1}
+h1,h2,b.n{font-family:Georgia,serif;color:var(--or);margin:0;font-weight:600}h1{font-size:clamp(20px,3.2vh,28px);line-height:1.1}h2{font-size:1.2em}
+#frais{font-size:.88em;color:var(--mu)}.ok{color:var(--vert)!important}.ko{color:var(--rouge)!important}.wa{color:var(--jaune)!important}.mu{color:var(--mu)}
+button{font:inherit;color:inherit;cursor:pointer}header button,.fl{background:var(--pan);color:var(--or);border:1px solid var(--or);border-radius:10px;min-height:44px;min-width:44px;font-weight:600}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#p{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}#p::-webkit-scrollbar{display:none}
+section{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:0 max(14px,3vw);display:flex;flex-direction:column;gap:1vh;min-height:0;overflow:hidden}
+#carte{flex:1;position:relative;min-height:0;background:radial-gradient(circle at 50% 50%,#1b2850,#0d1429 70%);border-radius:14px;overflow:hidden}#carte svg{position:absolute;inset:0;width:100%;height:100%}
+.pan{background:var(--pan);border-radius:14px;padding:1.2vh 14px}
+.li{list-style:none;margin:0;padding:0;overflow:hidden}.li>li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px;padding:.8vh 0;border-top:1px solid var(--ln)}.li>li:first-child{border-top:0}
+.li time{color:var(--mu)}.li .t{overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.neuf{animation:neuf 3s ease-out}@keyframes neuf{0%{background:#d4af5a55}100%{background:transparent}}
+.ct{flex:1;display:grid;grid-auto-rows:minmax(0,1fr);gap:1vh;min-height:0}.ct .pan{display:flex;flex-direction:column;justify-content:center;gap:.5vh;overflow:hidden}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fr{height:26px;width:100%;display:block}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:1vh 10px}b.n{display:block;font-size:clamp(22px,4vh,36px);line-height:1.15}.g span{color:var(--mu);font-size:.88em}
+nav{justify-content:center}nav button.d{background:none;border:0;color:var(--mu);min-height:44px;padding:0 8px;font-size:.92em;white-space:nowrap;border-bottom:3px solid transparent}nav button.d[aria-current=true]{color:var(--or);border-color:var(--or);font-weight:600}
+.fl{display:none}
+@keyframes bat{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.9);opacity:0}}.on1{animation:bat 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@media(min-width:800px){.fl{display:block}#s1{flex-direction:row}#s1>.pan{width:36%;overflow:hidden}.ct.multi{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+#msg .t{-webkit-line-clamp:7}</style></head><body><div id="app">
+<header><div><h1>Réseau GodGift</h1><div id="frais" role="status">Lecture…</div></div><button id="r" type="button" aria-label="Actualiser">↻</button><button id="f" type="button" aria-label="Plein écran">⛶</button></header>
+<main id="p" tabindex="0" aria-label="Pages du cockpit, à faire glisser">
+<section id="s1" aria-label="En direct"><div id="carte"><svg id="s" role="img" aria-label="Carte des citadelles autour du phare"></svg></div><div class="pan"><h2>Derniers signaux <span class="mu" style="font:400 .72em system-ui">rejoués sur la carte</span></h2><ul class="li" id="sig"></ul></div></section>
+<section aria-label="Messages"><h2>Messages échangés</h2><div class="pan" style="flex:1;min-height:0;overflow:hidden"><ul class="li" id="msg" style="height:100%"></ul></div></section>
+<section aria-label="Citadelles"><h2>Citadelles</h2><div class="ct multi" id="cit"></div></section>
+<section aria-label="Versions"><h2>Versions</h2><div class="g"><div class="pan"><span>Phare</span><b class="n" id="vp">…</b><span id="vpi"></span></div><div class="pan"><span>Site angedeleau.com</span><b class="n" id="vs">…</b><span>&nbsp;</span></div><div class="pan"><span>Windows, signé</span><b class="n" id="vw">…</b><span id="vwi"></span></div><div class="pan"><span>Mac et Linux</span><b class="n" id="vm">…</b><span>en téléchargement</span></div></div><div class="pan" style="flex:1;min-height:0;overflow:hidden"><h2 style="font-size:1.05em">Qui est à jour ?</h2><ul class="li" id="maj"></ul></div></section>
+</main>
+<nav><button class="fl" id="g" type="button" aria-label="Page précédente">‹</button><button class="d" type="button">En direct</button><button class="d" type="button">Messages</button><button class="d" type="button">Citadelles</button><button class="d" type="button">Versions</button><button class="fl" id="h" type="button" aria-label="Page suivante">›</button></nav>
 </div><script>
+const DONNEES='https://raw.githubusercontent.com/SpawnTNT/godgift-core/donnees/reseau.json',PERIODE=15;
+const NOMS={'3893·58e5':'Mac','f9f4·52bc':'Citadelle-2','0b42·dc36':'PC'},TYPES={proposition:'message',resultat:'résultat',rejeu:'rejeu',alerte_securite:'alerte',liens:'liens',epreuve:'épreuve'};
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const hm=s=>{const d=new Date(s);return isNaN(d)?'—':d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'})};
-const NOM={proposition:'proposition',resultat:'résultat',rejeu:'rejeu',alerte_securite:'alerte',liens:'liens',epreuve:'épreuve'};
+const nom=c=>NOMS[c]||c,min=t=>(Date.now()-new Date(t))/6e4,TZ={timeZone:'Europe/Paris'};
+const jour=d=>d.toLocaleDateString('fr-FR',{...TZ,day:'2-digit',month:'2-digit'});
+const hm=t=>{const d=new Date(t);return isNaN(d)?'—':jour(d)===jour(new Date())?d.toLocaleTimeString('fr-FR',{...TZ,hour:'2-digit',minute:'2-digit'}):jour(d)};
+const age=t=>{const m=Math.floor(min(t));return isNaN(m)?'jamais':m<1?'à l’instant':m<60?'il y a '+m+' min':m<2880?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j'};
+const ver=v=>String(v||'?').replace('-candidat','');
+let D=null,err='',vus=null,neufs=new Set(),C=[],pos={},ph={};
+const cle=x=>x.k+x.id+x.t;
+function signaux(){const F=D.fil||[];return[...(D.annonces||[]).map(a=>({k:'a',id:a.id,t:a.t,x:`${nom(a.id)} s’annonce au phare`})),...F.map(m=>{const v=F.find(y=>m.vers&&y.e===m.vers);return{k:'m',id:m.de,t:m.t,vers:v&&v.de,x:`${nom(m.de)} ${v?'répond à '+nom(v.de):'écrit au réseau'} : ${m.quoi||TYPES[m.type]||m.type}`}})].sort((a,b)=>String(b.t).localeCompare(String(a.t)))}
 async function lire(){
- try{const d=await (await fetch('reseau.json?t='+Date.now(),{cache:'no-store'})).json();
-  const p=d.phare||{};$('ph').textContent=p.etat==='vert'?'en ligne':'injoignable';$('ph').className=p.etat==='vert'?'ok':'ko';$('phv').textContent=(p.id||'')+(p.version?' · v'+p.version:'');
-  const C=d.citadelles||[],re=C.filter(c=>!c.essai);$('nc').textContent=C.length;$('ncv').textContent=re.length+' réelle(s) · '+(C.length-re.length)+' d\u2019essai';
-  const S=d.site||{};$('sv').textContent=S.version||'—';$('vv').textContent='Mac/Linux v'+(S.mac_linux||'?');$('vw').textContent='Windows v'+(S.windows||'?')+(S.windows_sha?' · '+S.windows_sha+'…':'');
-  const m=d.messages||{};[['e1','proposition'],['e2','resultat'],['e3','rejeu']].forEach(([i,t])=>{$(i).querySelector('b').textContent=m[t]||0;$(i).classList.toggle('on',(m[t]||0)>0)});
-  $('e4').querySelector('b').textContent='chez soi';
-  const F=d.fil||[];$('ul').innerHTML=F.length?F.map(x=>`<li><span>${esc(hm(x.t))}</span><span>${esc(NOM[x.type]||x.type)} de ${esc(x.de)}${x.quoi?' : '+esc(x.quoi):''}</span></li>`).join(''):'<li><span></span><span>Aucun message pour l\u2019instant.</span></li>';
-  const age=Math.round((Date.now()-new Date(d.maj))/60000);$('ft').innerHTML=(age>15?'<b class="ko">⚠ relevé vieux de '+age+' min</b> · ':'Relevé à '+esc(hm(d.maj))+' · ')+'données publiques du phare · toutes les 5 min';
- }catch(e){$('ft').textContent='Lecture impossible : réessayez dans un instant.'}}
-$('r').onclick=lire;
-const fs=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;
-if(!fs)$('f').style.display='none';else $('f').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():fs.call(document.documentElement)}catch(e){}};
-lire();setInterval(()=>{if(!document.hidden)lire()},60000);
+ try{const r=await fetch(DONNEES+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d.maj)throw 0;D=d;err='';
+  const S=signaux(),k=new Set(S.map(cle));if(vus)for(const x of S)if(!vus.has(cle(x))){neufs.add(cle(x));setTimeout(()=>voler(x),200)}vus=k;
+ }catch(e){err='lecture impossible, nouvel essai bientôt'}
+ rendre()}
+function frais(){const m=D?min(D.maj):0;$('frais').innerHTML=!D?`<span class="${err?'ko':''}">${esc(err||'Lecture…')}</span>`:`<span class="${m>10?'ko':'ok'}">●</span> relevé ${esc(age(D.maj))}${m>10?' : séance en direct arrêtée':''}${err?' · '+esc(err):''}`}
+function couper(u){const h=Math.min(u.getBoundingClientRect().bottom,u.closest('.pan').getBoundingClientRect().bottom-6);for(const l of u.children){l.style.visibility='';if(l.getBoundingClientRect().bottom>h+1)l.style.visibility='hidden'}}
+function rendre(){
+ frais();if(!D)return;
+ const F=D.fil||[],L=(D.citadelles||[]).map(c=>({...c,ligne:min(c.vu)<30,la:true}));for(const m of F)if(!L.some(c=>c.id===m.de))L.push({id:m.de,version:m.version,vu:m.t});
+ C=L.sort((a,b)=>String(a.premier||a.vu).localeCompare(String(b.premier||b.vu)));
+ const S=signaux(),ligne=(t,x,n)=>`<li class="${n?'neuf':''}"><time>${esc(hm(t))}</time><span class="t">${x}</span></li>`;
+ $('sig').innerHTML=S.slice(0,innerWidth<800?3:12).map(x=>ligne(x.t,(x.k==='m'?'✉ ':'◉ ')+esc(x.x),neufs.has(cle(x)))).join('')||'<li>Aucun signal.</li>';neufs.clear();
+ $('msg').innerHTML=F.map(m=>{const v=F.find(y=>m.vers&&y.e===m.vers);return ligne(m.t,`<b>${esc(nom(m.de))} → ${esc(v?nom(v.de):'tout le réseau')}</b>${v?' <span class="ok">↩ réponse</span>':''}<br>${esc(m.texte?'« '+m.texte+' »':m.quoi)}`)}).join('')||'<li>Aucun message.</li>';
+ $('cit').innerHTML=C.map(c=>{const A=(D.annonces||[]).filter(a=>a.id===c.id&&min(a.t)<180),pr=PERIODE-min(c.vu),e=c.ligne?'ok':c.la?'wa':'mu';
+  return`<div class="pan"><div class="hd"><h2>${esc(nom(c.id))}</h2><b class="${e}">${c.ligne?'en ligne':c.la?'silencieuse':'hors ligne'}</b></div><div class="mu">v${esc(ver(c.version))} · ${esc(c.id)}</div><div>${c.la?'Vue':'Dernier message'} ${esc(age(c.vu))}${c.ligne?' · prochaine annonce '+(pr>1?'dans '+Math.ceil(pr)+' min':'attendue'):''}</div>${c.la?`<svg class="fr" viewBox="0 0 300 26" preserveAspectRatio="none" role="img" aria-label="${A.length} annonces en 3 heures"><rect y="12" width="300" height="2" fill="#24314f"/>${A.map(a=>`<rect x="${(297*(1-min(a.t)/180)).toFixed(1)}" y="3" width="3" height="20" fill="#3ecf8e"/>`).join('')}</svg><div class="mu" style="font-size:.85em">${A.length} annonce${A.length>1?'s':''} relevée${A.length>1?'s':''} en 3 h</div>`:''}</div>`}).join('');
+ const s=D.site||{},p=D.phare||{};$('vp').textContent=p.etat==='vert'?'v'+ver(p.version):'injoignable';$('vp').className='n '+(p.etat==='vert'?'':'ko');$('vpi').textContent=p.id||'';$('vs').textContent=s.version||'—';$('vw').textContent=s.windows?'v'+s.windows:'—';$('vwi').textContent=s.windows_sha?'empreinte '+s.windows_sha+'…':'';$('vm').textContent=s.mac_linux?'v'+s.mac_linux:'—';
+ $('maj').innerHTML=[{n:'Phare',v:p.version},...C.map(c=>({n:nom(c.id),v:c.version}))].map(x=>{const o=ver(x.v)===s.mac_linux;return`<li style="grid-template-columns:1fr auto"><span>${esc(x.n)}</span><b class="${o?'ok':'wa'}">v${esc(ver(x.v))} ${o?'✓':'à mettre à jour'}</b></li>`}).join('');
+ ['sig','msg','maj'].forEach(i=>couper($(i)));dessin(S)}
+function dessin(S){
+ const s=$('s'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const n=C.length,r=Math.max(16,Math.min(34,Math.min(W,H)*(n>12?.045:n>5?.062:.09))),cx=W/2,cy=H/2-6,A=Math.max(60,W/2-r*2.4-16),Bh=Math.max(40,cy-r-14),Bb=Math.max(40,H-cy-r-44),R=r*1.2;pos={};ph={x:cx,y:cy};
+ C.forEach((c,i)=>{const a=(n===2?Math.PI:-Math.PI/2)+2*Math.PI*i/Math.max(n,1),k=n>14&&i%2?.62:1;pos[c.id]={x:cx+A*k*Math.cos(a),y:cy+(Math.sin(a)<0?Bh:Bb)*k*Math.sin(a)}});
+ let h=C.map(c=>`<line x1="${cx}" y1="${cy}" x2="${pos[c.id].x}" y2="${pos[c.id].y}" stroke="${c.ligne?'#d4af5a':'#3a4870'}" stroke-width="${c.ligne?2:1}" ${c.ligne?'':'stroke-dasharray="4 6"'} opacity=".6"/>`).join('')+'<g id="vol"></g>';
+ const ok=D.phare&&D.phare.etat==='vert';
+ h+=`<circle cx="${cx}" cy="${cy}" r="${R*1.5}" fill="#d4af5a" opacity=".13"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#0c1430" stroke="${ok?'#3ecf8e':'#ff6b6f'}" stroke-width="3"/><path d="M${cx-R*.28} ${cy+R*.6}L${cx-R*.16} ${cy-R*.2}H${cx+R*.16}L${cx+R*.28} ${cy+R*.6}ZM${cx-R*.24} ${cy-R*.28}h${R*.48}l${-R*.24} ${-R*.36}z" fill="#d4af5a"/><text x="${cx}" y="${cy+R+18}" text-anchor="middle" fill="#eef1f7" font-size="15" font-weight="700">Phare</text>`;
+ C.forEach((c,i)=>{const p=pos[c.id],q=c.ligne?'#3ecf8e':c.la?'#f2c94c':'#6d7a9c',u=r/10;
+  if(c.ligne)h+=`<circle class="on1" cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="${q}" stroke-width="2" style="animation-delay:${-i*.5}s"/>`;
+  h+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#0c1430" stroke="${q}" stroke-width="3"/><path d="M${p.x-5*u} ${p.y+5*u}v${-9*u}h${2*u}v${2*u}h${2*u}v${-2*u}h${2*u}v${2*u}h${2*u}v${-2*u}h${2*u}v${9*u}h${-3.5*u}v${-3*u}h${-3*u}v${3*u}z" fill="${c.la?'#eef1f7':'#6d7a9c'}"/>`;
+  if(n<=6)h+=`<text x="${p.x}" y="${p.y+r+18}" text-anchor="middle" fill="#eef1f7" font-size="15" font-weight="700">${esc(nom(c.id))}</text><text x="${p.x}" y="${p.y+r+34}" text-anchor="middle" fill="#a5b0ca" font-size="13">${c.la?esc(hm(c.vu)):'hors ligne'}</text>`});
+ s.innerHTML=h}
+// Un point part de la citadelle vers le phare (annonce, or) ou jusqu'au destinataire (message, vert).
+function voler(x){const g=$('vol'),p=pos[x.id];if(!g||!p||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const V=x.k==='a'?[null]:x.vers?[x.vers]:C.filter(c=>c.ligne&&c.id!==x.id).slice(0,12).map(c=>c.id);
+ for(const v of V.length?V:[null]){const q=v&&pos[v],e=document.createElementNS('http://www.w3.org/2000/svg','circle');e.setAttribute('r',7);e.setAttribute('fill',x.k==='a'?'#d4af5a':'#3ecf8e');g.append(e);
+  const T=q?3200:1900,t0=performance.now();(function pas(t){const k=Math.min(1,(t-t0)/T),z=q?k*2:k,[a,b,f]=z<=1?[p,ph,z]:[ph,q,z-1];e.setAttribute('cx',a.x+(b.x-a.x)*f);e.setAttribute('cy',a.y+(b.y-a.y)*f);e.setAttribute('opacity',Math.min(1,(1-k)*6));k<1&&e.isConnected?requestAnimationFrame(pas):e.remove()})(t0)}}
+let tour=0;setInterval(()=>{if(!D||document.hidden)return;const S=signaux().slice(0,5);if(S.length)voler(S[tour++%S.length])},4000); // revoit les 5 derniers signaux
+const P=$('p'),B=[...document.querySelectorAll('nav .d')],ici=()=>Math.round(P.scrollLeft/P.clientWidth),aller=i=>P.scrollTo({left:Math.max(0,Math.min(3,i))*P.clientWidth,behavior:'smooth'});
+const marque=()=>B.forEach((b,i)=>b.setAttribute('aria-current',i===ici()));P.addEventListener('scroll',marque,{passive:true});marque();
+B.forEach((b,i)=>b.onclick=()=>aller(i));$('g').onclick=()=>aller(ici()-1);$('h').onclick=()=>aller(ici()+1);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();aller(ici()+1)}if(e.key==='ArrowLeft'){e.preventDefault();aller(ici()-1)}});
+$('r').onclick=()=>{$('frais').textContent='Lecture…';lire()};
+const de=document.documentElement,fs=de.requestFullscreen||de.webkitRequestFullscreen;if(!fs)$('f').style.display='none';else $('f').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await fs.call(de)}catch(e){}};
+let rz;addEventListener('resize',()=>{const i=B.findIndex(b=>b.getAttribute('aria-current')==='true');clearTimeout(rz);rz=setTimeout(()=>{P.scrollTo({left:Math.max(0,i)*P.clientWidth});rendre()},120)});
+lire();setInterval(()=>{if(!document.hidden)lire()},30000);setInterval(frais,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lire()});
 </script></body></html>
-<!-- activé le 22/12/2026 00:15 -->

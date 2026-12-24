@@ -1,12 +1,16 @@
 """Relève PUBLIQUE du phare d'AEDE -> reseau.json (pour la page « Réseau GodGift en direct »).
 Aucune signature n'est faite ici ; les données sont celles que tout le monde peut lire au phare."""
-import json, sys, time, urllib.request
+import json, os, re, sys, urllib.request
 from datetime import datetime, timezone
 U, OUT = sys.argv[1].rstrip("/"), sys.argv[2]
 def lire(p):
     with urllib.request.urlopen(U + p, timeout=15) as r:
         return json.loads(r.read(2_000_000))
-out = {"maj": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "phare": {"etat": "rouge"}, "citadelles": [], "messages": {}, "fil": []}
+try:
+    avant = json.load(open(OUT, encoding="utf-8"))  # relevé d'avant : garde l'historique des annonces
+except (OSError, ValueError):
+    avant = {}
+out = {"maj": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "phare": {"etat": "rouge"}, "citadelles": [], "messages": {}, "fil": [], "annonces": avant.get("annonces", [])}
 try:
     c = lire("/gg/carte")
     out["phare"] = {"etat": "vert", "id": str(c.get("citadelle", ""))[:4] + "·" + str(c.get("citadelle", ""))[4:8], "version": c.get("version")}
@@ -18,19 +22,31 @@ try:
         cid = str(k.get("citadelle", ""))
         out["citadelles"].append({"id": cid[:4] + "·" + cid[4:8], "version": k.get("version"), "essai": bool(k.get("test")),
                                   "vu": p.get("vu"), "premier": p.get("premier")})
+        a = {"id": cid[:4] + "·" + cid[4:8], "t": str(p.get("vu"))[:20]}  # une annonce = le « vu » de cette citadelle a changé
+        if a not in out["annonces"]:
+            out["annonces"].append(a)
+    out["annonces"] = sorted(out["annonces"], key=lambda a: a["t"])[-80:]
 except Exception as e:
     out["presences_erreur"] = str(e)[:120]
 try:
-    r = lire("/gg/relais?depuis=0")
-    for x in (r.get("messages") or [])[:400]:
+    lus, depuis = [], 0
+    for _ in range(20):  # pages de 200
+        r = lire("/gg/relais?depuis=%d" % depuis)
+        lus += r.get("messages") or []
+        if not r.get("messages") or r.get("curseur", 0) <= depuis:
+            break
+        depuis = r["curseur"]
+    for x in lus:
         m = x.get("m", {}) if isinstance(x, dict) else {}
         t = m.get("type", "?")
         out["messages"][t] = out["messages"].get(t, 0) + 1
         cid = str(m.get("de", {}).get("citadelle", ""))
         c = m.get("corps", {}) if isinstance(m.get("corps"), dict) else {}
         quoi = c.get("sujet") or c.get("titre") or c.get("verdict") or ""
-        out["fil"].append({"t": m.get("t"), "type": t, "de": cid[:4] + "·" + cid[4:8], "quoi": str(quoi)[:80]})
-    out["fil"] = sorted(out["fil"], key=lambda x: str(x["t"]), reverse=True)[:8]
+        out["fil"].append({"t": m.get("t"), "type": t, "de": cid[:4] + "·" + cid[4:8], "quoi": str(quoi)[:80], "e": str(x.get("e", ""))[:64],
+                           "texte": str(c.get("texte") or c.get("note") or "")[:400], "version": m.get("de", {}).get("version"),
+                           "vers": str(c.get("reponse_a") or c.get("proposition") or c.get("resultat") or "")[:64]})
+    out["fil"] = sorted(out["fil"], key=lambda x: str(x["t"]), reverse=True)[:40]
 except Exception as e:
     out["relais_erreur"] = str(e)[:120]
 # État du déploiement, lu sur le site public (remplace le flux du PC pour le téléphone)
@@ -39,13 +55,17 @@ def site(chemin, n):
     with urllib.request.urlopen(urllib.request.Request("https://www.angedeleau.com" + chemin, headers=UA), timeout=15) as r:
         return r.read(n)
 try:
+    if out["maj"][:15] == str(avant.get("site_lu"))[:15] and avant.get("site"):  # le site est relu toutes les 10 min seulement
+        raise StopIteration
     d = json.loads(site("/telecharger/derniere.json", 100000))
     out["site"] = {"windows": d.get("version"), "windows_sha": str(d.get("windows_sha256", ""))[:8]}
     vt = site("/version.txt", 4000).decode("utf-8", "replace")
     out["site"]["version"] = next((l.split(":", 1)[1].strip() for l in vt.splitlines() if l.startswith("version:")), None)
-    import re
     m = re.search(r"GodGift_Core_v(\d+\.\d+\.\d+)_mac_linux\.tar\.gz", site("/installer-linux", 300000).decode("utf-8", "replace"))
     out["site"]["mac_linux"] = m.group(1) if m else None
+    out["site_lu"] = out["maj"]
+except StopIteration:
+    out["site"], out["site_lu"] = avant["site"], avant["site_lu"]
 except Exception as e:
     out["site_erreur"] = str(e)[:120]
 json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False)

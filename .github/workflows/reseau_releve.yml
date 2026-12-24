@@ -1,0 +1,33 @@
+# Relevé du phare d'AEDE vers la branche « donnees » (un seul fichier public, un seul commit). Lecture seule du phare, aucun secret.
+# Séance en direct : lancée à la main (Actions > reseau-releve > Run workflow) ou à une modification, un relevé par minute pendant 5 heures.
+# Hors séance : un relevé isolé, quand GitHub veut bien (toutes les 3 à 5 heures constatées).
+name: reseau-releve
+on:
+  schedule: [{cron: "17 * * * *"}]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [reseau/relever.py, .github/workflows/reseau_releve.yml]
+permissions: {contents: write}
+concurrency: {group: releve, cancel-in-progress: "${{ github.event_name != 'schedule' }}"}
+jobs:
+  relever:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 320
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - name: Relever
+        env: {TOURS: "${{ github.event_name == 'schedule' && 1 || 300 }}"}
+        run: |
+          mkdir d; cd d; git init -q -b donnees
+          git config user.name releve-reseau; git config user.email releve@users.noreply.github.com
+          git remote add origin "$(git -C .. remote get-url origin)"
+          git config http.https://github.com/.extraheader "$(git -C .. config --get http.https://github.com/.extraheader)"
+          git fetch -q --depth 1 origin donnees && git show FETCH_HEAD:reseau.json > reseau.json || echo '{}' > reseau.json
+          git commit -q --allow-empty -m debut; rate=0
+          for i in $(seq 1 $TOURS); do
+            python3 ../reseau/relever.py http://2.31.204.41:8790 reseau.json > /dev/null
+            git add reseau.json; git commit -q --amend -m "releve $(date -u +%FT%TZ)"
+            git push -qf origin donnees && rate=0 || rate=$((rate+1)); [ $rate -lt 5 ] || exit 1
+            [ $i = $TOURS ] || sleep 57
+          done

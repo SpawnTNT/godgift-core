@@ -1,9 +1,6 @@
-# Réseau GodGift en direct : toutes les 5 minutes, une machine de GitHub lit les données PUBLIQUES du phare d'AEDE
-# (/gg/carte, /gg/presences, /gg/relais) et publie une page qui tient sur un écran de téléphone. Aucun secret, aucune clé,
-# rien n'est écrit au phare. Ne dépend pas du PC d'Arthur.
+# Page « Réseau GodGift en direct » (GitHub Pages) : la page seulement. Ses données viennent de la branche « donnees » (voir reseau_releve.yml).
 name: reseau-en-direct
 on:
-  schedule: [{cron: "*/5 * * * *"}]
   workflow_dispatch:
   push:
     branches: [main]
@@ -17,8 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with: {persist-credentials: false}
-      - name: Lire le phare (lecture seule)
-        run: python3 reseau/relever.py http://2.31.204.41:8790 reseau/reseau.json
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b  # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa  # v3
         with: {path: reseau}
