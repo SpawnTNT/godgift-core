@@ -46,7 +46,7 @@ try:
         out["fil"].append({"t": m.get("t"), "type": t, "de": cid[:4] + "·" + cid[4:8], "quoi": str(quoi)[:80], "e": str(x.get("e", ""))[:64],
                            "texte": (("Contrôle de la v" + str(c.get("version")) + " : " + str(c.get("verdict")) + ". " + str(c.get("banc"))) if t == "rejeu" else str(c.get("texte") or c.get("note") or ""))[:400], "version": m.get("de", {}).get("version"),
                            "vers": str(c.get("reponse_a") or c.get("proposition") or c.get("resultat") or "")[:64]})
-    out["fil"] = sorted(out["fil"], key=lambda x: str(x["t"]), reverse=True)[:40]
+    out["fil"] = sorted(out["fil"], key=lambda x: str(x["t"]), reverse=True)[:80]
 except Exception as e:
     out["relais_erreur"] = str(e)[:120]
 # Noms d'affichage des citadelles d'essai (branches essai-*), écrits par citadelle_essai.py

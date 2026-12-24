@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [reseau/relever.py, .github/workflows/reseau_releve.yml]
-permissions: {contents: write}
+    paths: [reseau/relever.py, reseau/veille.py, .github/workflows/reseau_releve.yml]
+permissions: {contents: write, issues: write}  # issues : l'alerte de veille.py
 concurrency: {group: releve, cancel-in-progress: "${{ github.event_name != 'schedule' }}"}
 jobs:
   relever:
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - name: Relever
-        env: {TOURS: "${{ github.event_name == 'schedule' && 1 || 300 }}"}
+        env: {TOURS: "${{ github.event_name == 'schedule' && 1 || 300 }}", GH_TOKEN: "${{ github.token }}"}
         run: |
           mkdir d; cd d; git init -q -b donnees
           git config user.name releve-reseau; git config user.email releve@users.noreply.github.com
@@ -32,5 +32,7 @@ jobs:
             for f in m/*.json; do b=$(basename $f .json); [ $b -ge $((n-8)) ] || git rm -q --cached --ignore-unmatch $f; [ $b -ge $((n-8)) ] || mv $f /tmp/; done
             git add reseau.json m; git commit -q --amend -m "releve $(date -u +%FT%TZ)"
             git push -qf origin donnees && rate=0 || rate=$((rate+1)); [ $rate -lt 5 ] || exit 1
+            python3 ../reseau/veille.py reseau.json || echo "veille en panne, le relevé continue"
+            if [ $TOURS = 1 ] && [ -s reseau.json.veille ]; then sleep 90; python3 ../reseau/relever.py http://2.31.204.41:8790 reseau.json > /dev/null; python3 ../reseau/veille.py reseau.json; fi  # relevé isolé : confirmer avant d'alerter
             [ $i = $TOURS ] || sleep 57
           done
