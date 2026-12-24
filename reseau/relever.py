@@ -77,6 +77,29 @@ except StopIteration:
     out["site"], out["site_lu"] = avant["site"], avant["site_lu"]
 except Exception as e:
     out["site_erreur"] = str(e)[:120]
+# Historique : par jour (heure de Paris), heures où un relevé a eu lieu, heures où chaque citadelle réelle était en ligne, dernier contrôle. 8 jours gardés.
+from zoneinfo import ZoneInfo
+ici = datetime.now(ZoneInfo("Europe/Paris"))
+jours = avant.get("jours", {}) if isinstance(avant.get("jours"), dict) else {}
+if out["phare"]["etat"] == "vert" and "presences_erreur" not in out:
+    j = jours.setdefault(ici.strftime("%Y-%m-%d"), {"releves": [], "c": {}})
+    j["releves"] = sorted(set(j["releves"]) | {ici.hour})
+    for c in out["citadelles"]:
+        try:
+            vieux = (datetime.now(timezone.utc) - datetime.strptime(c["vu"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)).total_seconds()
+        except (TypeError, ValueError):
+            continue
+        if not c["essai"] and vieux < 1800:
+            x = j["c"].setdefault(c["id"], {"h": []})
+            x["h"] = sorted(set(x["h"]) | {ici.hour})
+    pris = set()
+    for m in out["fil"]:  # du plus récent au plus ancien : le dernier contrôle du jour gagne
+        if m["type"] == "rejeu" and m["t"]:
+            k = datetime.strptime(m["t"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).astimezone(ici.tzinfo).strftime("%Y-%m-%d")
+            if k in jours and (k, m["de"]) not in pris:
+                pris.add((k, m["de"]))
+                jours[k]["c"].setdefault(m["de"], {"h": []})["v"] = m["quoi"].split()[-1]
+out["jours"] = {k: jours[k] for k in sorted(jours)[-8:]}
 # Bancs de mise au point déjà vus (essai sans nom) : leurs annonces passées ne sont pas celles du réseau
 out["bancs"] = sorted(set(avant.get("bancs", [])) | {c["id"] for c in out["citadelles"] if c["essai"]} - set(out["noms"]))[-60:]
 json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False)
