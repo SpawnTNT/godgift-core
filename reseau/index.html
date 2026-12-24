@@ -23,7 +23,7 @@ section{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:0 
 .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .fr{height:26px;width:100%;display:block}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:1vh 10px}b.n{display:block;font-size:clamp(22px,4vh,36px);line-height:1.15}.g span{color:var(--mu);font-size:.88em}
-nav{justify-content:center}nav button.d{background:none;border:0;color:var(--mu);min-height:44px;padding:0 8px;font-size:.92em;white-space:nowrap;border-bottom:3px solid transparent}nav button.d[aria-current=true]{color:var(--or);border-color:var(--or);font-weight:600}
+nav{justify-content:center;gap:0;padding:0 4px}nav button.d{background:none;border:0;color:var(--mu);min-height:44px;padding:0 clamp(4px,1.5vw,10px);font-size:clamp(12.5px,3.5vw,16px);white-space:nowrap;border-bottom:3px solid transparent}nav button.d[aria-current=true]{color:var(--or);border-color:var(--or);font-weight:600}
 .fl{display:none}
 @keyframes bat{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.9);opacity:0}}.on1{animation:bat 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @media(min-width:800px){.fl{display:block}#s1{flex-direction:row}#s1>.pan{width:36%;overflow:hidden}.ct.multi{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
@@ -32,18 +32,19 @@ nav{justify-content:center}nav button.d{background:none;border:0;color:var(--mu)
 <header><div><h1>Réseau GodGift</h1><div id="frais" role="status">Lecture…</div></div><button id="r" type="button" aria-label="Actualiser">↻</button><button id="f" type="button" aria-label="Plein écran">⛶</button></header>
 <main id="p" tabindex="0" aria-label="Pages du cockpit, à faire glisser">
 <section id="s1" aria-label="En direct"><div id="carte"><svg id="s" role="img" aria-label="Carte des citadelles autour du phare"></svg></div><div class="pan"><h2>Derniers signaux <span class="mu" style="font:400 .72em system-ui">rejoués sur la carte</span></h2><ul class="li" id="sig"></ul></div></section>
+<section aria-label="Entraide"><h2>Entraide des dernières 24 h</h2><div class="g"><div class="pan"><span>Contrôles verts</span><b class="n" id="ec">…</b></div><div class="pan"><span>Confirmations reçues</span><b class="n" id="er">…</b></div></div><div class="ct multi" id="ent"></div></section>
 <section aria-label="Messages"><h2>Messages échangés</h2><div class="pan" style="flex:1;min-height:0;overflow:hidden"><ul class="li" id="msg" style="height:100%"></ul></div></section>
 <section aria-label="Citadelles"><h2>Citadelles</h2><div class="ct multi" id="cit"></div></section>
 <section aria-label="Versions"><h2>Versions</h2><div class="g"><div class="pan"><span>Phare</span><b class="n" id="vp">…</b><span id="vpi"></span></div><div class="pan"><span>Site angedeleau.com</span><b class="n" id="vs">…</b><span>&nbsp;</span></div><div class="pan"><span>Windows, signé</span><b class="n" id="vw">…</b><span id="vwi"></span></div><div class="pan"><span>Mac et Linux</span><b class="n" id="vm">…</b><span>en téléchargement</span></div></div><div class="pan" style="flex:1;min-height:0;overflow:hidden"><h2 style="font-size:1.05em">Qui est à jour ?</h2><ul class="li" id="maj"></ul></div></section>
 </main>
-<nav><button class="fl" id="g" type="button" aria-label="Page précédente">‹</button><button class="d" type="button">En direct</button><button class="d" type="button">Messages</button><button class="d" type="button">Citadelles</button><button class="d" type="button">Versions</button><button class="fl" id="h" type="button" aria-label="Page suivante">›</button></nav>
+<nav><button class="fl" id="g" type="button" aria-label="Page précédente">‹</button><button class="d" type="button">En direct</button><button class="d" type="button">Entraide</button><button class="d" type="button">Messages</button><button class="d" type="button">Citadelles</button><button class="d" type="button">Versions</button><button class="fl" id="h" type="button" aria-label="Page suivante">›</button></nav>
 </div><script>
 const DONNEES='https://raw.githubusercontent.com/SpawnTNT/godgift-core/donnees/',SECOURS='https://api.github.com/repos/SpawnTNT/godgift-core/contents/reseau.json?ref=donnees',PERIODE=15;
-const NOMS={'3893·58e5':'Mac','f9f4·52bc':'Citadelle-2','0b42·dc36':'PC'},TYPES={proposition:'message',resultat:'résultat',rejeu:'rejeu',alerte_securite:'alerte',liens:'liens',epreuve:'épreuve'};
+const NOMS={'3893·58e5':'Mac','f9f4·52bc':'Citadelle-2','0b42·dc36':'PC','cf20·dc13':'ChatGPT','0f10·a3f4':'Gemini'},SANS_IA={'cf20·dc13':1,'0f10·a3f4':1},TYPES={proposition:'message',resultat:'résultat',rejeu:'rejeu',alerte_securite:'alerte',liens:'liens',epreuve:'épreuve'};
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nom=c=>NOMS[c]||(D&&D.noms&&D.noms[c])||(D&&(D.citadelles||[]).some(x=>x.id===c&&x.essai)?'Essai '+c.slice(0,4):c),min=t=>(Date.now()-new Date(t))/6e4,TZ={timeZone:'Europe/Paris'};
 const jour=d=>d.toLocaleDateString('fr-FR',{...TZ,day:'2-digit',month:'2-digit'});
-const hm=t=>{const d=new Date(t);return isNaN(d)?'—':jour(d)===jour(new Date())?d.toLocaleTimeString('fr-FR',{...TZ,hour:'2-digit',minute:'2-digit'}):jour(d)};
+const hm=t=>{const d=new Date(t);return isNaN(d)?'—':min(t)<1200?d.toLocaleTimeString('fr-FR',{...TZ,hour:'2-digit',minute:'2-digit'}):jour(d)};
 const age=t=>{const m=Math.floor(min(t));return isNaN(m)?'jamais':m<1?'à l’instant':m<60?'il y a '+m+' min':m<2880?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j'};
 const ver=v=>String(v||'?').replace('-candidat','');
 let D=null,err='',vus=null,neufs=new Set(),C=[],pos={},ph={};
@@ -73,8 +74,13 @@ function rendre(){
  $('msg').innerHTML=F.map(m=>{const v=F.find(y=>m.vers&&y.e===m.vers);return ligne(m.t,`<b>${esc(nom(m.de))} → ${esc(v?nom(v.de):'tout le réseau')}</b>${v?' <span class="ok">↩ réponse</span>':''}<br>${esc(m.texte?'« '+m.texte+' »':m.quoi)}`)}).join('')||'<li>Aucun message.</li>';
  $('cit').innerHTML=C.map(c=>{const A=(D.annonces||[]).filter(a=>a.id===c.id&&min(a.t)<180),pr=PERIODE-min(c.vu),e=c.ligne?'ok':c.la?'wa':'mu';
   const serre=C.length>3,tete=`<div class="hd"><h2>${esc(nom(c.id))}</h2><b class="${e}">${c.ligne?'en ligne':c.la?'silencieuse':'hors ligne'}</b></div>`,barre=`<svg class="fr" viewBox="0 0 300 26" preserveAspectRatio="none" role="img" aria-label="${A.length} annonces en 3 heures"><rect y="12" width="300" height="2" fill="#24314f"/>${A.map(a=>`<rect x="${(297*(1-min(a.t)/180)).toFixed(1)}" y="3" width="3" height="20" fill="#3ecf8e"/>`).join('')}</svg>`;
-  if(serre)return`<div class="pan serre">${tete}<div class="mu">v${esc(ver(c.version))} · ${esc(c.la?'vue '+age(c.vu):'message '+age(c.vu))}${c.ligne?' · suivante '+(pr>1?Math.ceil(pr)+' min':'attendue'):''}</div>${c.la&&C.length<7?barre:''}</div>`;
+  if(serre)return`<div class="pan serre">${tete}<div class="mu">v${esc(ver(c.version))} · ${SANS_IA[c.id]?'IA à brancher · ':''}${esc(c.la?'vue '+age(c.vu):'message '+age(c.vu))}${c.ligne&&!SANS_IA[c.id]?' · suivante '+(pr>1?Math.ceil(pr)+' min':'attendue'):''}</div>${c.la&&C.length<7?barre:''}</div>`;
   return`<div class="pan">${tete}<div class="mu">v${esc(ver(c.version))} · ${esc(c.id)}</div><div>${c.la?'Vue':'Dernier message'} ${esc(age(c.vu))}${c.ligne?' · prochaine annonce '+(pr>1?'dans '+Math.ceil(pr)+' min':'attendue'):''}</div>${c.la?barre+`<div class="mu" style="font-size:.85em">${A.length} annonce${A.length>1?'s':''} relevée${A.length>1?'s':''} en 3 h</div>`:''}</div>`}).join('');
+ // Entraide : le dernier contrôle de chaque citadelle depuis 26 h, et qui l'a confirmé
+ const K={};for(const m of F)if(m.type==='rejeu'&&min(m.t)<1560&&!K[m.de])K[m.de]=m;
+ const E=C.filter(c=>K[c.id]).map(c=>{const m=K[c.id],q=F.filter(y=>y.vers===m.e&&y.de!==c.id),bon=/VERT/.test(m.quoi);return{c,m,bon,oui:q.filter(y=>/concordent/.test(y.texte)).map(y=>nom(y.de)),non:q.filter(y=>/diffèrent/.test(y.texte)).map(y=>nom(y.de))}}),at=E.length*(E.length-1),ou=E.reduce((a,x)=>a+x.oui.length,0),nn=E.some(x=>x.non.length);
+ $('ec').textContent=E.length?E.filter(x=>x.bon).length+' / '+E.length:'—';$('ec').className='n '+(E.length&&E.every(x=>x.bon)?'ok':E.length?'ko':'');$('er').textContent=at?ou+' / '+at:'—';$('er').className='n '+(nn?'ko':at&&ou>=at?'ok':'');
+ $('ent').innerHTML=E.map(x=>`<div class="pan serre"><div class="hd"><h2>${esc(nom(x.c.id))}</h2><b class="${x.bon?'ok':'ko'}">contrôle ${x.bon?'VERT ✓':'ROUGE'}</b></div><div class="mu">${esc(age(x.m.t))} · ${x.non.length?'<span class="ko">contesté par '+esc(x.non.join(', '))+'</span>':x.oui.length?'confirmé par '+esc(x.oui.join(' et ')):'pas encore confirmé'}</div></div>`).join('')||'<div class="pan mu">Aucun contrôle publié depuis 24 h.</div>';
  const s=D.site||{},p=D.phare||{};$('vp').textContent=p.etat==='vert'?'v'+ver(p.version):'injoignable';$('vp').className='n '+(p.etat==='vert'?'':'ko');$('vpi').textContent=p.id||'';$('vs').textContent=s.version||'—';$('vw').textContent=s.windows?'v'+s.windows:'—';$('vwi').textContent=s.windows_sha?'empreinte '+s.windows_sha+'…':'';$('vm').textContent=s.mac_linux?'v'+s.mac_linux:'—';
  $('maj').innerHTML=[{n:'Phare',v:p.version},...C.map(c=>({n:nom(c.id),v:c.version}))].map(x=>{const o=ver(x.v)===s.mac_linux;return`<li style="grid-template-columns:1fr auto"><span>${esc(x.n)}</span><b class="${o?'ok':'wa'}">v${esc(ver(x.v))} ${o?'✓':'à mettre à jour'}</b></li>`}).join('');
  ['sig','msg','maj'].forEach(i=>couper($(i)));dessin(S)}
@@ -96,7 +102,7 @@ function voler(x){const g=$('vol'),p=pos[x.id];if(!g||!p||matchMedia('(prefers-r
  for(const v of V.length?V:[null]){const q=v&&pos[v],e=document.createElementNS('http://www.w3.org/2000/svg','circle');e.setAttribute('r',7);e.setAttribute('fill',x.k==='a'?'#d4af5a':'#3ecf8e');g.append(e);
   const T=q?3200:1900,t0=performance.now();(function pas(t){const k=Math.min(1,(t-t0)/T),z=q?k*2:k,[a,b,f]=z<=1?[p,ph,z]:[ph,q,z-1];e.setAttribute('cx',a.x+(b.x-a.x)*f);e.setAttribute('cy',a.y+(b.y-a.y)*f);e.setAttribute('opacity',Math.min(1,(1-k)*6));k<1&&e.isConnected?requestAnimationFrame(pas):e.remove()})(t0)}}
 let tour=0;setInterval(()=>{if(!D||document.hidden)return;const S=signaux().slice(0,5);if(S.length)voler(S[tour++%S.length])},4000); // revoit les 5 derniers signaux
-const P=$('p'),B=[...document.querySelectorAll('nav .d')],ici=()=>Math.round(P.scrollLeft/P.clientWidth),aller=i=>P.scrollTo({left:Math.max(0,Math.min(3,i))*P.clientWidth,behavior:'smooth'});
+const P=$('p'),B=[...document.querySelectorAll('nav .d')],ici=()=>Math.round(P.scrollLeft/P.clientWidth),aller=i=>P.scrollTo({left:Math.max(0,Math.min(4,i))*P.clientWidth,behavior:'smooth'});
 const marque=()=>B.forEach((b,i)=>b.setAttribute('aria-current',i===ici()));P.addEventListener('scroll',marque,{passive:true});marque();
 B.forEach((b,i)=>b.onclick=()=>aller(i));$('g').onclick=()=>aller(ici()-1);$('h').onclick=()=>aller(ici()+1);
 addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();aller(ici()+1)}if(e.key==='ArrowLeft'){e.preventDefault();aller(ici()-1)}});
