@@ -1,0 +1,68 @@
+# Signeur GodGift Core v5 (24/12) : corrige E108 et E109. 64 caractères exigés, donc égalité complète. Scripts figés au commit 7c5ad99456abb56c85e59c2f44ae854231a56bcc de SpawnTNT/godgift-core, vérifiés par empreinte.
+name: signer v5
+on:
+  workflow_dispatch:
+    inputs:
+      version: {description: "version, ex. 0.2.18", required: true}
+      empreinte: {description: "empreinte COMPLÈTE de l'exe (64 caractères), affichée par un contrôle VERT", required: true}
+permissions: {contents: read}
+concurrency: {group: signer, cancel-in-progress: false}
+env: {R: "https://raw.githubusercontent.com/SpawnTNT/godgift-core/7c5ad99456abb56c85e59c2f44ae854231a56bcc/signature"}
+jobs:
+  refabriquer:
+    runs-on: windows-2022
+    outputs: {he: "${{ steps.r.outputs.he }}"}
+    env: {V: "${{ inputs.version }}", EMP: "${{ inputs.empreinte }}", PYTHONHASHSEED: "0", SOURCE_DATE_EPOCH: "1766275200"}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {path: prive, persist-credentials: false}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: "3.12"}
+      - id: r
+        shell: pwsh
+        run: |
+          if ("$env:EMP" -cnotmatch '\A[0-9a-f]{64}\z') { throw "empreinte : 64 caractères exigés, rien n'est signé" }
+          iwr "$env:R/refabriquer.ps1" -OutFile r.ps1
+          if ((Get-FileHash r.ps1).Hash.ToLower() -ne "a3a2627dee16917ba2e6ed6a417c3819c919a19f2d87cf28f19aa133fba25b49") { throw "script" }
+          ./r.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: in, path: "dist/*.exe", retention-days: 1}
+  signer:
+    needs: refabriquer
+    runs-on: ubuntu-24.04
+    permissions: {contents: read, issues: write}
+    env: {V: "${{ inputs.version }}", HE: "${{ needs.refabriquer.outputs.he }}", GH_TOKEN: "${{ github.token }}", CERTUM_EMAIL: "${{ secrets.CERTUM_EMAIL }}"}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: {name: in, path: in}
+      - id: c
+        shell: bash
+        run: |
+          curl -fsS "$R/signer.sh" -o s.sh
+          echo "5f740a1ff42d04115716a51b48cb3be06ef2ba3e7f2e531e0e9c42d03b2ee7f6  s.sh" | sha256sum -c
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/rt"; mkdir -p "$XDG_RUNTIME_DIR"; bash s.sh
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/rt" "$HOME/.cache/ssign"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: signe, path: out/*.exe}
+      - if: always()
+        run: '[ -n "${{ steps.c.outputs.n }}" ] && gh issue close -R "$GITHUB_REPOSITORY" "${{ steps.c.outputs.n }}" || true'
+  verifier:
+    needs: signer
+    runs-on: windows-2022
+    permissions: {contents: write}
+    env: {V: "${{ inputs.version }}"}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: {name: signe, path: signe}
+      - shell: pwsh
+        run: |
+          iwr "$env:R/verifier.ps1" -OutFile v.ps1
+          if ((Get-FileHash v.ps1).Hash.ToLower() -ne "717c6a912b369f1a6908fd6da745bc05cfb7976ae4f0d28bf63372fe8530ff2b") { throw "script" }
+          ./v.ps1
+          Set-Content DERNIERE_SIGNEE.txt $env:V
+          git add DERNIERE_SIGNEE.txt
+          git -c user.name=signeur -c user.email=s@users.noreply.github.com commit -qm "v$env:V signée par Arthur"
+          git push -q
+          if ($LASTEXITCODE) { throw "exe signé et VALIDE, mais DERNIERE_SIGNEE.txt n'est pas enregistré" }
