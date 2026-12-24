@@ -1,0 +1,44 @@
+# Deux citadelles d'ESSAI (vraies machines Windows et Mac prêtées par GitHub) : installation de la version publiée, annonce au phare, lecture du réseau.
+# Séance limitée, clés jetables, aucun message publié. Relancer : Actions > citadelles-essai > Run workflow.
+name: citadelles-essai
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [reseau/citadelle_essai.py, .github/workflows/citadelles_essai.yml]
+permissions: {contents: write}
+concurrency: {group: citadelles-essai, cancel-in-progress: true}
+env: {V: "0.2.31", MINUTES: "120", UA: "GodGift-essai/1.0 (+https://github.com/SpawnTNT/godgift-core)"}
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 140
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with: {persist-credentials: false}
+      - name: Télécharger et vérifier la signature d'Arthur
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"; $f = "GodGift_Core_v$($env:V).exe"
+          curl.exe -fsS --retry 3 -A $env:UA -o $f "https://www.angedeleau.com/telecharger/$f"; if ($LASTEXITCODE) { throw "telechargement" }
+          if ((Get-FileHash $f).Hash.ToLower() -cne "56c987a2b8c4f07a7ded6245d2de4ec473876c58d0f9f71993e7c56df544d2ca") { throw "empreinte" }
+          $s = Get-AuthenticodeSignature $f; "$($s.Status) $($s.SignerCertificate.Subject)"
+          if ($s.Status -ne "Valid" -or $s.SignerCertificate.SerialNumber -ne "0F38CDF02576DE3D25039E63D4270995") { throw "signature" }
+      - name: Séance
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: python reseau/citadelle_essai.py "[\"$(cygpath -m "$PWD")/GodGift_Core_v$V.exe\"]" "Windows (essai)" $MINUTES
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 140
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with: {persist-credentials: false}
+      - name: Télécharger et vérifier l'archive
+        run: |
+          curl -fsS --retry 3 -A "$UA" -o a.tgz "https://www.angedeleau.com/telecharger/GodGift_Core_v${V}_mac_linux.tar.gz"
+          echo "83389b8dd9e7bb605f0dd83c7f1a6496f8eabf7c93e30f5889ad905017c749c5  a.tgz" | shasum -a 256 -c -
+          tar xzf a.tgz
+      - name: Séance
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: python3 reseau/citadelle_essai.py "[\"python3\", \"$PWD/GodGift_Core_v$V/godgift.py\"]" "Mac (essai)" $MINUTES

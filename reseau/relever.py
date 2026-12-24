@@ -49,6 +49,15 @@ try:
     out["fil"] = sorted(out["fil"], key=lambda x: str(x["t"]), reverse=True)[:40]
 except Exception as e:
     out["relais_erreur"] = str(e)[:120]
+# Noms d'affichage des citadelles d'essai (branches essai-*), écrits par citadelle_essai.py
+out["noms"] = {}
+for b in ("windows", "mac"):
+    try:
+        with urllib.request.urlopen("https://raw.githubusercontent.com/SpawnTNT/godgift-core/essai-" + b + "/nom.json", timeout=10) as r:
+            n = json.loads(r.read(2000))
+            out["noms"][str(n["id"])[:9]] = str(n["nom"])[:24]
+    except Exception:
+        pass
 # État du déploiement, lu sur le site public (remplace le flux du PC pour le téléphone)
 UA = {"User-Agent": "GodGift-releve-reseau/1.0 (+https://github.com/SpawnTNT/godgift-core)"}
 def site(chemin, n):
