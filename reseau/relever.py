@@ -42,9 +42,9 @@ try:
         out["messages"][t] = out["messages"].get(t, 0) + 1
         cid = str(m.get("de", {}).get("citadelle", ""))
         c = m.get("corps", {}) if isinstance(m.get("corps"), dict) else {}
-        quoi = c.get("sujet") or c.get("titre") or c.get("verdict") or ""
+        quoi = ("contrôle " + str(c.get("verdict"))) if t == "rejeu" else c.get("sujet") or c.get("titre") or c.get("verdict") or ""
         out["fil"].append({"t": m.get("t"), "type": t, "de": cid[:4] + "·" + cid[4:8], "quoi": str(quoi)[:80], "e": str(x.get("e", ""))[:64],
-                           "texte": str(c.get("texte") or c.get("note") or "")[:400], "version": m.get("de", {}).get("version"),
+                           "texte": (("Contrôle de la v" + str(c.get("version")) + " : " + str(c.get("verdict")) + ". " + str(c.get("banc"))) if t == "rejeu" else str(c.get("texte") or c.get("note") or ""))[:400], "version": m.get("de", {}).get("version"),
                            "vers": str(c.get("reponse_a") or c.get("proposition") or c.get("resultat") or "")[:64]})
     out["fil"] = sorted(out["fil"], key=lambda x: str(x["t"]), reverse=True)[:40]
 except Exception as e:
