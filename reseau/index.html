@@ -42,7 +42,7 @@ nav{gap:0;padding:0 8px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scroll
 <nav id="nv"><button class="fl" id="g" type="button" aria-label="Page précédente">‹</button><button class="d" type="button">En direct</button><button class="d" type="button">Entraide</button><button class="d" type="button">Messages</button><button class="d" type="button">Citadelles</button><button class="d" type="button">Historique</button><button class="d" type="button">À faire</button><button class="d" type="button">Versions</button><button class="fl" id="h" type="button" aria-label="Page suivante">›</button></nav>
 </div><script>
 const DONNEES='https://raw.githubusercontent.com/SpawnTNT/godgift-core/donnees/',SECOURS='https://api.github.com/repos/SpawnTNT/godgift-core/contents/reseau.json?ref=donnees',PERIODE=15;
-const NOMS={'3893·58e5':'Mac','f9f4·52bc':'Citadelle-2','0b42·dc36':'PC','cf20·dc13':'ChatGPT','0f10·a3f4':'Gemini'},SANS_IA={'cf20·dc13':1,'0f10·a3f4':1},TYPES={proposition:'message',resultat:'résultat',rejeu:'rejeu',alerte_securite:'alerte',liens:'liens',epreuve:'épreuve'};
+const NOMS={'3893·58e5':'Mac','f9f4·52bc':'Citadelle-2','0b42·dc36':'PC','cf20·dc13':'ChatGPT','0f10·a3f4':'Gemini'},SANS_IA={'0f10·a3f4':1},TYPES={proposition:'message',resultat:'résultat',rejeu:'rejeu',alerte_securite:'alerte',liens:'liens',epreuve:'épreuve'};
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nom=c=>NOMS[c]||(D&&D.noms&&D.noms[c])||(D&&(D.citadelles||[]).some(x=>x.id===c&&x.essai)?'Essai '+c.slice(0,4):c),min=t=>(Date.now()-new Date(t))/6e4,TZ={timeZone:'Europe/Paris'};
 const jour=d=>d.toLocaleDateString('fr-FR',{...TZ,day:'2-digit',month:'2-digit'});
