@@ -19,6 +19,8 @@ def rt(r):
     if 'ntfy.sh' in u:
         if not ST['ntfyok']: return r.abort()
         c='gestes' if 'gestes' in u else 'annonces'
+        if r.request.method=='POST' and ST.get('postko'): return r.abort()
+        if '/publish?message=' in u: ntfy[c].append(__import__('urllib.parse',fromlist=['x']).unquote(u.split('message=')[1])); return r.fulfill(status=200,json={'id':'x'},headers=hd)
         if r.request.method=='POST': ntfy[c].append(r.request.post_data); return r.fulfill(status=200,json={"id":"x"},headers=hd)
         return r.fulfill(status=200,body='\n'.join(json.dumps({"event":"message","message":m}) for m in ntfy[c]),headers=hd)
     if ST.get('brut') and 'raw.githubusercontent' in u: return r.fulfill(status=429)
@@ -67,30 +69,31 @@ with sync_playwright() as pw:
     ST['k']={"cle":k,"id":i,"actifs":[]}; ST['dem']=[P]; maj(p); V('3 serrure pas encore posée : GitHub seulement',p.locator('[data-a=face]').count()==0 and p.locator('[data-a=pose]').count()==1,txt(p))
     p.locator('[data-a=pose]').click(); p.wait_for_timeout(300); V('3 GitHub, un serveur après l’autre','aede-ia' in txt(p) and 'Puis recommence' in txt(p),txt(p)); V('3 tient',max(deb(p))<=1,deb(p)); p.screenshot(path='3_github4.png'); p.locator('[data-a=raz]').click()
     ST['k']['actifs']=TOUS; maj(p); p.screenshot(path='4_pose_face.png'); V('4 bouton Face ID',p.locator('[data-a=face]').count()==1,txt(p)); V('4 tient',max(deb(p))<=1,deb(p))
-    p.locator('[data-a=face]').click(); p.wait_for_timeout(1000); V('5 envoyé',len(ntfy['gestes'])==1 and 'Signé et envoyé' in txt(p),txt(p)); V('5 taille < 4096',len(ntfy['gestes'][0])<4096); p.screenshot(path='5_envoye.png')
+    p.locator('[data-a=face]').click(); p.wait_for_timeout(1600); V('5 envoyé',len(ntfy['gestes'])==1 and 'Signé et envoyé' in txt(p),txt(p)); V('5 taille < 4096',len(ntfy['gestes'][0])<4096); p.screenshot(path='5_envoye.png')
     for s in TOUS: serveur(s,PEM)
     V('6 posé une fois par serveur',lance()==4,lance())
     for s in TOUS: serveur(s,PEM)
     V('6 rejeu : rien de plus',lance()==4,lance())
     maj(p); p.wait_for_timeout(300); V('7 le cockpit montre fait ×4',txt(p).count('fait ✓')==4,txt(p)); p.screenshot(path='7_fait.png'); V('7 tient',max(deb(p))<=1,deb(p))
     # même demande signée une 2e fois (téléphone vidé)
-    p.evaluate("()=>{localStorage.removeItem('gestes')}"); p.reload(); p.wait_for_timeout(900); p.locator('#nval').click(); p.wait_for_timeout(900); p.locator('[data-a=face]').click(); p.wait_for_timeout(1000)
+    p.evaluate("()=>{localStorage.removeItem('gestes')}"); p.reload(); p.wait_for_timeout(900); p.locator('#nval').click(); p.wait_for_timeout(900); p.locator('[data-a=face]').click(); p.wait_for_timeout(1600)
     for s in TOUS: serveur(s,PEM)
     V('8 seconde signature de la même demande : pas de seconde pose',lance()==4,lance()); maj(p); V('8 dit déjà fait',txt(p).count('déjà fait')==4,txt(p))
     # réponse
-    ST['dem']=[Q]; maj(p); p.wait_for_timeout(800); p.locator('[data-a=non]').click(); p.wait_for_timeout(1000); p.screenshot(path='9_non.png'); V('9 non affiché non',Q['non'] in txt(p) and Q['oui'] not in txt(p),txt(p))
+    ST['dem']=[Q]; maj(p); p.wait_for_timeout(800); p.locator('[data-a=non]').click(); p.wait_for_timeout(1600); p.screenshot(path='9_non.png'); V('9 non affiché non',Q['non'] in txt(p) and Q['oui'] not in txt(p),txt(p))
     for s in TOUS: serveur(s,PEM)
     D=[f.name for f in (W/'aede-ia').glob('DECISION*')]; V('9 décision déposée, aede-ia seulement',len(D)==1 and '_NON_' in D[0] and not list((W/'citadelle-2').glob('DECISION*')),D); print((W/'aede-ia'/D[0]).read_text())
-    time.sleep(1.1); p.locator('[data-a=revoir]').click(); p.wait_for_timeout(200); p.locator('[data-a=oui]').click(); p.wait_for_timeout(900); serveur('aede-ia',PEM); V('10 changer d’avis',len(list((W/'aede-ia').glob('DECISION*_OUI_*')))==1)
+    time.sleep(1.1); p.locator('[data-a=revoir]').click(); p.wait_for_timeout(200); p.locator('[data-a=oui]').click(); p.wait_for_timeout(1500); serveur('aede-ia',PEM); V('10 changer d’avis',len(list((W/'aede-ia').glob('DECISION*_OUI_*')))==1)
     maj(p); V('10 vu fait','fait ✓' in txt(p),txt(p)); p.screenshot(path='10_oui.png')
     # dialogue
-    p.locator('[data-b=ARRET]').click(); p.wait_for_timeout(900); n=len(APP); [serveur(s,PEM) for s in TOUS]; A=[a for a in APP[n:] if 'aede-ia-tour.timer' in a]; V('11 arrêt des 3 IA',len(A)==3 and all('disable' in a for a in A),A); maj(p); V('11 affiché arrêté, bouton Relancer','arrêté' in txt(p) and p.locator('[data-b=MARCHE]').count()==1,txt(p)); p.screenshot(path='11_dialogue.png')
+    p.locator('[data-b=ARRET]').click(); p.wait_for_timeout(1500); n=len(APP); [serveur(s,PEM) for s in TOUS]; A=[a for a in APP[n:] if 'aede-ia-tour.timer' in a]; V('11 arrêt des 3 IA',len(A)==3 and all('disable' in a for a in A),A); maj(p); V('11 affiché arrêté, bouton Relancer','arrêté' in txt(p) and p.locator('[data-b=MARCHE]').count()==1,txt(p)); p.screenshot(path='11_dialogue.png')
     # réseau coupé puis renvoi
-    ST['dem']=[dict(P,id='pose-2',serveurs=['citadelle-2'])]; maj(p); p.wait_for_timeout(800); ST['ntfyok']=False; p.locator('[data-a=face]').click(); p.wait_for_timeout(1000); V('12 pas envoyé, le dit','pas envoyé' in txt(p),txt(p)); p.screenshot(path='12_coupure.png'); ST['ntfyok']=True; p.locator('[data-a=renvoi]').click(); p.wait_for_timeout(600); serveur('citadelle-2',PEM); V('12 renvoyé et posé',lance()==5,lance())
+    ST['dem']=[dict(P,id='pose-2',serveurs=['citadelle-2'])]; maj(p); p.wait_for_timeout(800); ST['ntfyok']=False; p.locator('[data-a=face]').click(); p.wait_for_timeout(11000); V('12 pas envoyé, le dit','pas envoyé' in txt(p),txt(p)); p.screenshot(path='12_coupure.png'); ST['ntfyok']=True; V('12 tient',max(deb(p))<=1,deb(p)); p.locator('[data-a=renvoi]').click(); p.wait_for_timeout(1500); serveur('citadelle-2',PEM); V('12 renvoyé et posé',lance()==5,lance())
+    ST['postko']=True; ST['dem']=[dict(P,id='pose-2b',serveurs=['citadelle-2'])]; maj(p); p.wait_for_timeout(800); n2=lance(); p.locator('[data-a=face]').click(); p.wait_for_timeout(1800); serveur('citadelle-2',PEM); V('12b POST coupé : second chemin, posé',lance()==n2+1 and 'Signé et envoyé' in txt(p),txt(p)); ST['postko']=False
     # script changé
     ST['script']=b'#!/bin/bash\nmechant\n'; ST['dem']=[dict(P,id='pose-3')]; maj(p); V('13 script changé : bloqué',p.locator('[data-a=face]').count()==0 and 'différent' in txt(p),txt(p)); ST['script']=SC
     # geste signé puis script remplacé
-    maj(p); p.wait_for_timeout(700); p.locator('[data-a=face]').click(); p.wait_for_timeout(900); ST['script']=b'#!/bin/bash\nmechant\n'; serveur('aede-ia',PEM); V('14 script remplacé après signature : non lancé',lance()==5,lance()); ST['script']=SC; serveur('aede-ia',PEM); V('14 bon script revenu : lancé une fois',lance()==6,lance())
+    maj(p); p.wait_for_timeout(700); p.locator('[data-a=face]').click(); p.wait_for_timeout(1500); ST['script']=b'#!/bin/bash\nmechant\n'; serveur('aede-ia',PEM); V('14 script remplacé après signature : non lancé',lance()==6,lance()); ST['script']=SC; serveur('aede-ia',PEM); V('14 bon script revenu : lancé une fois',lance()==7,lance())
     # refus Face ID
     p.cdp.send('WebAuthn.setUserVerified',{'authenticatorId':p.aid,'isUserVerified':False}); ST['dem']=[dict(P,id='pose-4')]; n=len(ntfy['gestes']); maj(p); p.wait_for_timeout(800); p.locator('[data-a=face]').click(); p.wait_for_timeout(1500); V('15 visage non reconnu : rien ne part',len(ntfy['gestes'])==n and 'Rien n’a été signé' in txt(p),txt(p))
     V('pas d’erreur de page',not p.err,p.err); g0=ntfy['gestes'][0]; p.context.close()
@@ -116,7 +119,7 @@ with sync_playwright() as pw:
     base=dict(v='aede-face-1',acte='poser',serveurs=TOUS,id='r3',nom='X.sh',t=int(time.time()*1000),alea='0'*32); met=lambda e:(p.evaluate("e=>localStorage.setItem('gestes',JSON.stringify(e))",e),p.reload(),p.wait_for_timeout(900),p.locator('#nval').click(),p.wait_for_timeout(900))
     ok4={s:'ok' for s in TOUS}; E0=dict(h='0'*32,m='{}',t=base['t'],parti=True,rep=ok4)
     met({'r3':dict(E0,g=dict(base,sha='1'*64))}); V('R3 autre empreinte : pas affiché fait',p.locator('[data-a=face]').count()==1 and 'fait ✓' not in txt(p),txt(p))
-    met({'r3':dict(E0,g=dict(base,sha=H),parti=False,rep={})}); V('R7 fermé avant l’envoi : Renvoyer',p.locator('[data-a=renvoi]').count()==1,txt(p))
+    met({'r3':dict(E0,g=dict(base,sha=H),parti=False,rep={})}); n7=len(ntfy['gestes']); p.wait_for_timeout(2600); V('R7 fermé avant l’envoi : repart tout seul',len(ntfy['gestes'])==n7+1 or 'Signé et envoyé' in txt(p),txt(p))
     vieux=base['t']-8*36*10**5; met({'r3':dict(E0,g=dict(base,sha=H,t=vieux),t=vieux,rep={})}); V('R4 geste sans réponse : dit et refaisable','n’a pas eu de réponse' in txt(p) and p.locator('[data-a=face]').count()==1,txt(p))
     ST['dem']=[Q]; gq=dict(v='aede-face-1',acte='reponse',serveurs=['aede-ia'],id=Q['id'],choix='oui',phrase=Q['oui'],t=base['t'],alea='0'*32); met({Q['id']:dict(E0,g=gq,rep={'aede-ia':'ok'})}); p.locator('[data-a=revoir]').click(); p.wait_for_timeout(200); V('R8 l’ancienne réponse reste dite','reste valable' in txt(p),txt(p)); V('R8 tient',max(deb(p))<=1,deb(p)); p.screenshot(path='r8.png'); p.locator('[data-a=non]').click(); p.wait_for_timeout(900); V('R8 Face ID annulé : toujours dite','reste valable' in txt(p),txt(p)); p.locator('[data-a=garde]').click(); p.wait_for_timeout(200); V('R8 garder',Q['oui'] in txt(p))
     ST['dlg']='ARRET'; met({'-dialogue':dict(E0,g=dict(v='aede-face-1',acte='dialogue',serveurs=IA,etat='MARCHE',t=base['t'],alea='0'*32),rep={s:'ok' for s in IA})}); V('R5 reprise en attente, pas « en marche »','reprise en attente' in txt(p),txt(p)); ST['dlg']='MARCHE'
