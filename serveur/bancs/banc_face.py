@@ -5,11 +5,12 @@ sp=importlib.util.spec_from_file_location('face',G/'serveur/face.py'); F=importl
 SC=b"#!/bin/bash\necho essai >> %s/lance\n"%str(W).encode(); H=hashlib.sha256(SC).hexdigest(); IA=['citadelle-2','citadelle-chatgpt','citadelle-gemini']; TOUS=['aede-ia']+IA
 now=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())
 RES={"maj":now,"citadelles":[{"id":"f9f4·52bc","version":"0.2.31","vu":now,"premier":now}],"fil":[],"annonces":[],"phare":{"etat":"vert","version":"0.2.31","id":"da10"},"site":{"version":"v1","mac_linux":"0.2.31"}}
-Q=json.load(open(G/'reseau/valider.json'))['demandes'][0]
+Q=dict(id='v0232-solide',genre='reponse',titre='Préparer la v0.2.32 « solide »',quoi='Claude prépare et teste 5 renforts pour tenir une arrivée en masse : 21 premières places protégées, plus de mémoire, un phare plus solide.',risque="Faible : rien n'est publié ni signé, le vrai réseau n'est pas touché.",sinon='Le réseau reste en v0.2.31. Il suffit pour quelques dizaines de citadelles.',oui='Oui, prépare et teste la v0.2.32 « solide », sans rien publier ni signer.',non="Non, ne prépare pas la v0.2.32 pour l'instant.")
 P=dict(id="pose-1",genre="poser",titre="Mettre à jour le dialogue des IA",quoi="Installe le script qui passe à 3 débats rapides par jour, sur les quatre serveurs.",risque="Moyen : le script a tous les droits sur ces serveurs.",sinon="Le dialogue garde son rythme actuel.",serveurs=TOUS,script="X.sh",empreinte=H)
 ntfy={'gestes':[],'annonces':[]}; ST=dict(dem=[],k={"cle":"","id":"","actifs":[]},dlg='MARCHE',apos='X.sh',ntfyok=True,script=SC,ordre=None)
 def rt(r):
     u=r.request.url; hd={'access-control-allow-origin':'*'}
+    if 'spawntnt' in u.split('/')[2] and '/godgift-core/serveur/' in u: ST['sec']=ST.get('sec',0)+1; return r.fulfill(status=503) if ST.get('brut')==2 else r.fulfill(status=200,body=ST['script'] if 'X.sh' in u else ST['apos'])
     if u.startswith('https://spawntnt.github.io/'):
         f=u.split('?')[0].split('/godgift-core/')[-1] or 'index.html'
         if f=='valider.json': return r.fulfill(status=200,json={"demandes":ST['dem']}) if ST['dem'] is not None else r.fulfill(status=500)
@@ -20,7 +21,9 @@ def rt(r):
         c='gestes' if 'gestes' in u else 'annonces'
         if r.request.method=='POST': ntfy[c].append(r.request.post_data); return r.fulfill(status=200,json={"id":"x"},headers=hd)
         return r.fulfill(status=200,body='\n'.join(json.dumps({"event":"message","message":m}) for m in ntfy[c]),headers=hd)
+    if ST.get('brut') and 'raw.githubusercontent' in u: return r.fulfill(status=429)
     if 'A_POSER' in u: return r.fulfill(status=200,body=ST['apos'],headers=hd)
+    if ST.get('brut') and 'raw.githubusercontent' in u: return r.fulfill(status=429)
     if '/serveur/X.sh' in u: return r.fulfill(status=200,body=ST['script'],headers=hd)
     if 'ordre_' in u and ST.get('os') and ST['os'] not in u: return r.fulfill(status=404,headers=hd)
     if 'ordre_' in u: return r.fulfill(status=200,json=ST['ordre'],headers=hd) if ST['ordre'] else r.fulfill(status=404,headers=hd)
@@ -95,6 +98,8 @@ with sync_playwright() as pw:
     ST['k']={"cle":"","id":"","actifs":[]}; ST['dem']=[Q,P]; p=ouvrir(b,375,553); V('16 petit écran',max(deb(p))<=1,deb(p)); p.screenshot(path='16_petit.png'); p.locator('[data-a=oui]').click(); p.wait_for_timeout(300); V('16 secours par copie',p.evaluate('navigator.clipboard.readText()')==Q['oui']); p.context.close()
     ST['k']={"cle":k,"id":i,"actifs":TOUS}; p=ouvrir(b,375,553); p.locator('[data-a=suite]').click(); p.wait_for_timeout(300); V('17 petit écran pose',max(deb(p))<=1,deb(p)); p.screenshot(path='17_petit_pose.png'); p.context.close()
     ST['dem']=[dict(P,id='x',titre='<img src=x onerror=window.PWN=1>',serveurs=['evil']),dict(Q,id='y',titre='<img src=x onerror=window.PWN=1>')]; p=ouvrir(b,1280,720); V('18 injection sans effet',not p.evaluate('!!window.PWN') and 'illisible' in txt(p),txt(p)); p.evaluate("()=>{document.body.insertAdjacentHTML('beforeend','<img src=x onerror=window.PWN=2>');const s=document.createElement('script');s.textContent='window.PWN=3';document.body.append(s)}"); p.wait_for_timeout(300); V('18 même injecté, un script étranger ne s’exécute pas',not p.evaluate('window.PWN')); p.screenshot(path='18_ordi.png'); p.context.close()
+    ST['k']={"cle":k,"id":i,"actifs":[]}; ST['dem']=[P]; ST['brut']=1; p=ouvrir(b,375,553); V('S1 GitHub brut coupé : la copie suffit',p.locator('[data-a=pose]').count()==1,txt(p)); sc=ST['script']; ST['script']=b'mechant'; maj(p); V('S2 mauvaise copie : bloqué','différent' in txt(p) and p.locator('[data-a=pose]').count()==0,txt(p)); ST['script']=sc
+    ST['brut']=2; maj(p); V('S3 tout coupé : le dit, Réessayer','nouvel essai' in txt(p) and p.locator('[data-a=relire]').count()==1,txt(p)); V('S3 tient',max(deb(p))<=1,deb(p)); ST['brut']=0; p.wait_for_timeout(5500); V('S4 repart tout seul',p.locator('[data-a=pose]').count()==1,txt(p)); p.context.close(); ST['k']={"cle":k,"id":i,"actifs":TOUS}
     ST['dem']=None; p=ouvrir(b); V('19 panne dite','Lecture impossible' in txt(p)); p.context.close(); ST['dem']=[]; p=ouvrir(b); V('20 rien à valider','Rien à valider' in txt(p)); p.screenshot(path='20_vide.png')
     # --- défauts trouvés par le relecteur
     p.context.close(); ST['dem']=[]; J=lambda s:json.loads((W/s/'face.json').read_text()); ntfy['annonces'].clear()

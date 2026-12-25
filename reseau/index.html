@@ -130,7 +130,7 @@ const P=$('p'),B=[...document.querySelectorAll('nav .d')],ici=()=>Math.round(P.s
 let mk=-1;const marque=()=>{const k=ici();if(k===mk)return;mk=k;B.forEach((b,i)=>b.setAttribute('aria-current',i===k));const n=$('nv'),b=B[k];n.scrollTo({left:b.offsetLeft-n.offsetLeft-(n.clientWidth-b.offsetWidth)/2,behavior:'smooth'})};P.addEventListener('scroll',marque,{passive:true});marque();
 B.forEach((b,i)=>b.onclick=()=>aller(i));$('g').onclick=()=>aller(ici()-1);$('h').onclick=()=>aller(ici()+1);
 addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();aller(ici()+1)}if(e.key==='ArrowLeft'){e.preventDefault();aller(ici()-1)}});
-$('r').onclick=()=>{$('frais').textContent='Lecture…';lire();valider();gestes()};
+$('r').onclick=()=>{$('frais').textContent='Lecture…';CT={};essais=0;lire();valider();gestes()};
 const de=document.documentElement,fs=de.requestFullscreen||de.webkitRequestFullscreen;if(!fs)$('f').style.display='none';else $('f').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await fs.call(de)}catch(e){}};
 let rz;addEventListener('resize',()=>{const i=B.findIndex(b=>b.getAttribute('aria-current')==='true');clearTimeout(rz);rz=setTimeout(()=>{P.scrollTo({left:Math.max(0,i)*P.clientWidth});rendre()},120)});
 const gestes=()=>fetch('gestes.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{G=j.gestes||[];rendre()}).catch(()=>{});gestes();setInterval(()=>{if(!document.hidden)gestes()},3e5);
@@ -150,11 +150,15 @@ let E={};try{E=JSON.parse(localStorage.getItem('gestes')||'{}')||{}}catch(e){}fo
 let revoir={};
 const garder=()=>{for(const k in E)if(Date.now()-E[k].t>2592e6)delete E[k];try{localStorage.setItem('gestes',JSON.stringify(E))}catch(e){}};
 const faceIci=()=>isSecureContext&&!!window.PublicKeyCredential&&!!navigator.credentials,actif=l=>!!K&&!!K.cle&&faceIci()&&l.every(s=>(K.actifs||[]).includes(s));
-async function controler(d){ // le script servi est-il bien celui de l'empreinte ? celui que GitHub poserait (A_POSER) aussi ? l'approbation est-elle déjà passée ?
- const x={bon:null,git:[],fait:[]},B=BRUT+'godgift-core/main/serveur/';
- try{x.bon=await hex(await lireBrut(B+d.script,'arrayBuffer'))===d.empreinte}catch(e){if(e.code===404)x.bon=false}
+// Lecture d'un fichier de serveur/ : GitHub brut, puis la copie publiée avec la page si GitHub ne répond pas. L'empreinte est vérifiée dans les deux cas.
+const lireServ=async(f,o)=>{try{return await lireBrut(BRUT+'godgift-core/main/serveur/'+f,o)}catch(e){if(e.code===404)throw e;try{return await lireBrut('serveur/'+f,o)}catch(x){throw new Error('lecture')}}};
+let CT={},essais=0; // contrôles réussis gardés 3 min : la page ne relit pas tout chaque minute en 4G
+async function controler(d){const c=CT[d.empreinte+serv(d)];if(c&&Date.now()-c.t<18e4)return c.x;const x=await controler1(d);if(x.bon===true)CT[d.empreinte+serv(d)]={t:Date.now(),x};return x}
+async function controler1(d){ // le script servi est-il bien celui de l'empreinte ? celui que GitHub poserait (A_POSER) aussi ? l'approbation est-elle déjà passée ?
+ const x={bon:null,git:[],fait:[]};
+ try{x.bon=await hex(await lireServ(d.script,'arrayBuffer'))===d.empreinte}catch(e){if(e.code===404)x.bon=false}
  await Promise.all(serv(d).map(async s=>{
-  try{if((await lireBrut(B+'A_POSER_'+s+'.txt','text')).trim()===d.script)x.git.push(s)}catch(e){}
+  try{if((await lireServ('A_POSER_'+s+'.txt','text')).trim()===d.script)x.git.push(s)}catch(e){}
   try{const o=await lireBrut(BRUT+'serveur/main/ordre_'+s+'.json','json');if(o.nom===d.script&&await hex(oct(o.script))===d.empreinte)x.fait.push(s)}catch(e){}}));
  x.git.sort();x.fait.sort();return x}
 async function valider(){
@@ -162,7 +166,7 @@ async function valider(){
  try{k=await lireBrut('cle_face.json','json')}catch(e){}
  try{const j=await lireBrut('valider.json','json');if(!Array.isArray(j.demandes))throw 0;
   L=await Promise.all(j.demandes.map(async d=>{const b=bonne(d);return{d,k:JSON.stringify(d),b,x:b&&d.genre==='poser'?await controler(d):{fait:[],git:[]}}}))}catch(e){L=null}
- if(n===vTour){vErr=!L;if(L)V=L;if(k)K=k;dessinerV()}
+ if(n===vTour){vErr=!L;if(L)V=L;if(k)K=k;dessinerV();if((V||[]).some(v=>v.x.bon===null)&&essais<6){essais++;setTimeout(valider,4e3)}}
  try{const t=(await lireBrut(BRUT+'godgift-core/main/serveur/DIALOGUE.txt','text')).trim();dlgEtat=t==='MARCHE'||t==='ARRET'?t:''}catch(e){dlgEtat=''}
  suivre();dessinerD()}
 async function copier(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
@@ -208,7 +212,7 @@ function dessinerV(){
   const old=meme(v);if(!G&&old)h+=revoir[d.id]&&!perime(old)?`<p class="wa">Ta réponse « ${old.g.choix==='oui'?'Oui':'Non'} » reste valable jusqu’à la nouvelle.</p>`:'<p class="wa">Ton geste d’avant n’a pas eu de réponse en 2 h. Tu peux recommencer.</p>';
   if(G)h+=(P?'':cite(G.g.phrase))+etatGeste(d.id)+(P?'':'<button class="bt m" type="button" data-a="revoir">Changer d’avis</button>');
   else if(P&&!reste.length)h+='<p class="ok">Déjà approuvé sur GitHub. Résultat à confirmer par Claude : rien à refaire.</p>';
-  else if(P&&x.bon!==true)h+='<p class="ko">Validation bloquée tant que le script n’est pas vérifié.</p>';
+  else if(P&&x.bon!==true)h+=x.bon===false?'<p class="ko">Validation bloquée : préviens Claude.</p>':`<p class="wa">Lecture du script ratée${essais<6?', nouvel essai en cours…':'. Vérifie le réseau.'}</p><button class="bt m" type="button" data-a="relire">Réessayer</button>`;
   else if(P&&e)h+=`<p class="${e.ok?'ok':'wa'}" role="status">${e.ok?'Empreinte copiée :':'Copie refusée par le téléphone. Appuie longtemps pour copier :'}</p>${cite(d.empreinte)}<p>Sur GitHub : <b>Run workflow</b>, choisis <b>${esc(reste[0])}</b>, colle, valide.${reste.length>1?` Puis recommence pour : ${esc(reste.slice(1).join(', '))}.`:''}</p><a class="bt p" target="_blank" rel="noopener" href="${POSER}">Ouvrir GitHub pour valider</a><button class="bt m" type="button" data-a="raz">Revenir</button>`;
   else if(P)h+=(F?'<button class="bt p" type="button" data-a="face">Valider avec Face ID</button>':'')+(reste.every(s=>x.git.includes(s))?(F&&n>1?'':`<button class="bt ${F?'m':'p'}" type="button" data-a="pose">${F?'Passer par GitHub':'Valider par GitHub'}</button>`):F?'':'<p class="ko">GitHub poserait un autre script : préviens Claude.</p>');
   else if(e)h+=`<p class="${e.ok?'ok':'wa'}" role="status">${e.ok?'Copié. Colle cette phrase dans ta conversation avec Claude :':'Copie refusée par le téléphone. Écris cette phrase à Claude :'}</p>${cite(d[e.a])}<p class="mu">Tant qu’elle n’est pas envoyée, rien n’est décidé.</p><button class="bt" type="button" data-a="raz">Changer d’avis</button>`;
@@ -218,6 +222,7 @@ function dessinerV(){
  if((v&&v.k)!==(vue&&vue.k))vuT=Date.now();vue=v;if(h!==vHtml){vHtml=h;$('val').innerHTML=h}}
 $('val').onclick=async ev=>{const b=ev.target.closest('[data-a]'),v=vue;if(!b||!v||occupe||Date.now()-vuT<700)return; // la demande vient de changer sous le doigt : ce toucher ne compte pas
  const a=b.dataset.a,d=v.d;
+ if(a==='relire'){b.textContent='Lecture…';CT={};essais=0;return valider()}
  if(a==='suite'){avis='';vi=(vi+1)%V.filter(q=>q.b).length;dessinerV();vuT=0;return}
  const reste=serv(d).filter(s=>!v.x.fait.includes(s));
  if(a==='face')return v.x.bon===true&&reste.length&&actif(reste)?signer(d.id,{acte:'poser',serveurs:reste,id:d.id,nom:d.script,sha:d.empreinte}):0;
@@ -246,5 +251,5 @@ $('dlp').onclick=async ev=>{const b=ev.target.closest('[data-b]');if(!b||occupe)
  if(a==='renvoi'){await envoyer('-dialogue');return dessinerD()}
  signer('-dialogue',{acte:'dialogue',serveurs:IAS,etat:a})};
 valider();setInterval(()=>{if(!document.hidden)valider()},6e4);
-lire();setInterval(()=>{if(!document.hidden)lire()},30000);setInterval(frais,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){lire();valider()}});
+lire();setInterval(()=>{if(!document.hidden)lire()},30000);setInterval(frais,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){CT={};essais=0;lire();valider()}});
 </script></body></html>
