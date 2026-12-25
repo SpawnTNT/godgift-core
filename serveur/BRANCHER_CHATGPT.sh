@@ -9,12 +9,12 @@ I=/var/lib/aede-ia; L=/usr/local/lib/aede-ia; X=/opt/codex-0.180.0; U=/etc/syste
 [ "$(id -u)" = 0 ] && [ "$(hostname -s)" = citadelle-chatgpt ] && [ -f $U/godgift.service ] && [ -f /opt/godgift/citadelle/identite.json ] || { ko "0 ce script est pour citadelle-chatgpt : ARRÊT, rien touché"; exit 1; }
 # Petite réserve de mémoire : le serveur n'a que 1 Go
 if [ -z "$(swapon --noheadings --show)" ]; then { [ -f /swapfile ] || { fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null; }; } && swapon /swapfile && { grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab; } && ok "1 réserve de mémoire" || ko "1 réserve de mémoire (on continue)"; fi
-if [ ! -x $X/codex ]; then T=$(mktemp -d)
+if [ ! -x $X/codex ] || [ ! -x $X/codex-code-mode-host ]; then T=$(mktemp -d)
   curl -fsS --retry 5 --max-time 400 -o $T/c.tgz https://registry.npmjs.org/@openai/codex/-/codex-0.180.0-linux-x64.tgz
   [ "$(sha256sum $T/c.tgz | cut -d' ' -f1)" = 237ce4730665925c4d49d870daf3a26605a24fdc60987abc939c47085ab44571 ] || { ko "2 programme : empreinte, ARRÊT"; rm -rf "$T"; exit 1; }
-  V=package/vendor/x86_64-unknown-linux-musl; tar xzf $T/c.tgz -C $T --no-same-owner $V/bin/codex $V/codex-resources/bwrap
-  install -d -m 755 $X $X/codex-resources; install -m 755 $T/$V/bin/codex $X/codex; install -m 755 $T/$V/codex-resources/bwrap $X/codex-resources/bwrap; rm -rf "$T"; fi
-[ "$($X/codex --version 2>/dev/null)" = "codex-cli 0.180.0" ] && ok "2 programme OpenAI 0.180.0, empreinte vérifiée" || { ko "2 programme : ARRÊT"; exit 1; }
+  V=package/vendor/x86_64-unknown-linux-musl; tar xzf $T/c.tgz -C $T --no-same-owner $V/bin/codex $V/bin/codex-code-mode-host $V/codex-resources/bwrap
+  install -d -m 755 $X $X/codex-resources; install -m 755 $T/$V/bin/codex $X/codex.neuf; mv -f $X/codex.neuf $X/codex; install -m 755 $T/$V/bin/codex-code-mode-host $X/codex-code-mode-host; install -m 755 $T/$V/codex-resources/bwrap $X/codex-resources/bwrap; rm -rf "$T"; fi
+[ "$($X/codex --version 2>/dev/null)" = "codex-cli 0.180.0" ] && [ "$(sha256sum $X/codex-code-mode-host | cut -d' ' -f1)" = 9bfdaf2e6b076332cef23bc463e7546688400a5cb2ea9ccce45d31c0be907012 ] && ok "2 programme OpenAI 0.180.0 complet (avec son appel d'outils), empreintes vérifiées" || { ko "2 programme : ARRÊT"; exit 1; }
 id aede-ia >/dev/null 2>&1 || useradd --system --home-dir $I --no-create-home --shell /usr/sbin/nologin aede-ia
 install -d -o aede-ia -g aede-ia -m 700 $I $I/.codex $I/travail; install -d -m 755 $L
 # Seul passage de l'IA vers la citadelle : ce programme-ci, sans argument, sous le compte de la citadelle
@@ -68,6 +68,8 @@ browser_use_external = false
 computer_use = false
 image_generation = false
 skill_mcp_dependency_install = false
+[agents]
+enabled = false
 [apps._default]
 enabled = false
 [mcp_servers.godgift]
@@ -103,7 +105,7 @@ cat > $L/tour.sh <<EOS
 export HOME=$I CODEX_HOME=$I/.codex; cd $I/travail
 $X/codex login status >/dev/null 2>&1 || { echo "pas encore connecté"; exit 0; }
 timeout 900 $X/codex exec --skip-git-repo-check --ephemeral --color never -o $I/dernier.txt - < $L/consigne.txt > $I/journal.txt 2>&1; c=\$?
-{ printf '\033c\n  DERNIER TOUR DE CHATGPT (%s, code %s)\n\n' "\$(TZ=Europe/Paris date '+%d/%m %H:%M')" \$c; [ \$c = 0 ] && head -c 2500 $I/dernier.txt || tail -c 1200 $I/journal.txt; echo; } > /dev/tty1
+{ printf '\033c\n  DERNIER TOUR DE CHATGPT (%s, code %s)\n\n' "\$(TZ=Europe/Paris date '+%d/%m %H:%M')" \$c; grep -q 'mcp: godgift/.*completed' $I/journal.txt || echo "  ATTENTION : la citadelle n'a pas ete lue pendant ce tour."; [ \$c = 0 ] && head -c 2500 $I/dernier.txt || tail -c 1200 $I/journal.txt; echo; } > /dev/tty1
 # Connexion expirée ou révoquée : on range l'ancienne, un nouveau code s'affichera
 [ \$c != 0 ] && grep -qiE '401 Unauthorized|refresh token|token_expired|please (log|sign) ?in again|not logged in' $I/journal.txt && mv -f $I/.codex/auth.json $I/.codex/auth.expire
 exit \$c
@@ -172,6 +174,6 @@ R=$(printf '%s\n' '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name
 F=$(sudo -u aede-ia env HOME=$I CODEX_HOME=$I/.codex $X/codex features list 2>/dev/null)
 grep -qE '^apps +.*false' <<<"$F" && grep -qE '^shell_tool +.*false' <<<"$F" && grep -qE '^plugins +.*false' <<<"$F" && ok "6d connecteurs du compte coupés, outil de commandes coupé" || { ko "6d connecteurs non coupés : ARRÊT"; rm -f /etc/sudoers.d/aede-ia; exit 1; }
 systemctl enable aede-ia-connexion.service >/dev/null 2>&1; systemctl enable --now aede-ia-tour.timer >/dev/null 2>&1; systemctl restart aede-ia-connexion.service; sleep 12
-[ -s $I/.codex/auth.json ] && ok "7 déjà connecté" || { systemctl is-active --quiet aede-ia-connexion && ok "7 le code de connexion est à l'écran du serveur" || { ko "7 connexion : $(journalctl -u aede-ia-connexion -n 4 -o cat --no-pager | tr '\n' ' ')"; exit 1; }; }
+[ -s $I/.codex/auth.json ] && { systemctl start --no-block aede-ia-apres.service; ok "7 déjà connecté : un nouveau tour démarre, son résultat s'affiche à l'écran du serveur"; } || { systemctl is-active --quiet aede-ia-connexion && ok "7 le code de connexion est à l'écran du serveur" || { ko "7 connexion : $(journalctl -u aede-ia-connexion -n 4 -o cat --no-pager | tr '\n' ' ')"; exit 1; }; }
 systemctl is-active --quiet godgift && ok "8 godgift toujours actif" || { ko "8 godgift inactif"; exit 1; }
 echo "== FIN"

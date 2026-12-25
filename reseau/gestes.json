@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-25T09:35:00+01:00",
+ "maj": "2026-12-25T10:04:00+01:00",
  "gestes": [
   {
    "etat": "attente",
@@ -9,7 +9,7 @@
   {
    "etat": "attente",
    "titre": "Brancher ChatGPT",
-   "texte": "Page GESTES sur GitHub, partie E : ajouter les serveurs à la liste, puis approuver."
+   "texte": "Compte connecté. Dernière approbation : page GESTES sur GitHub, partie E."
   },
   {
    "etat": "attente",

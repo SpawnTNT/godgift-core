@@ -2,27 +2,15 @@
 
 Connecté à GitHub. Rien de secret sur cette page.
 
-## E. Brancher ChatGPT : À FAIRE
+## E. ChatGPT : dernière approbation, À FAIRE
 
-**1. Ajouter les deux nouveaux serveurs à votre liste** (une seule fois)
-
-Ouvrez [ce fichier](https://github.com/SpawnTNT/serveur/edit/main/.github/workflows/poser.yml). Dans la ligne `serveur:`, juste après `citadelle-2`, collez ceci, puis **Commit changes** :
-
-```
-, citadelle-chatgpt, citadelle-gemini
-```
-
-La fin de la ligne doit devenir `options: [aede-ia, citadelle-2, citadelle-chatgpt, citadelle-gemini]}`
-
-**2. Approuver**
+Votre compte est connecté depuis le 25/12 à 9 h 58. Il manquait un petit programme d'OpenAI pour que ChatGPT puisse lire la citadelle. Il n'y a plus de code à saisir.
 
 Ouvrez [cette page](https://github.com/SpawnTNT/serveur/actions/workflows/poser.yml), touchez **Run workflow**, choisissez **citadelle-chatgpt**, collez l'empreinte et validez :
 
 ```
-124e69d02449c21046827ea1a7478945bf553ed7eb3f8f7097465ea2eba24831
+26285daa7fc02a06a4dcff6dddeb3e295575ba13a9a7a85d1081f0bdc5c549d0
 ```
-
-**3. Dites « C fait » à Claude** : il vous guidera pour le code de connexion.
 
 Ce que ChatGPT pourra faire : lire le réseau et préparer un brouillon par jour. Il ne publie rien et n'a accès ni à vos clés, ni à votre Drive. Cela consomme votre forfait ChatGPT.
 
