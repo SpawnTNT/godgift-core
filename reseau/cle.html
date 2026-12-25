@@ -10,7 +10,7 @@ button{background:#e08a2b;color:#111;border:0;font-weight:700;min-height:52px}bu
 <div id="r" hidden style="display:flex;flex-direction:column;gap:12px;flex:1;min-height:0"><label class="mu" for="t">Texte chiffré : c'est lui, et lui seul, que vous donnez à Claude.</label><textarea id="t" readonly></textarea><button id="c">Copier le texte chiffré</button></div>
 <p class="mu">Cette page n'envoie rien : le navigateur lui interdit toute connexion.</p>
 <script>
-const COFFRE='0465923c2e14d3e9005bf85bb846932f89402793d3cf907e24719ff2a9b685e551a38756fa331629a8be72321bcd18bf0b35a0962376a06704c6ee235a58d45d9e';
+const COFFRE='@@PUB@@';
 const oct=h=>Uint8Array.from(h.match(/../g),x=>parseInt(x,16)),colle=(...a)=>{const r=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){r.set(x,i);i+=x.length}return r};
 const hm=async(k,d)=>new Uint8Array(await crypto.subtle.sign('HMAC',await crypto.subtle.importKey('raw',k,{name:'HMAC',hash:'SHA-256'},false,['sign']),d));
 async function chiffrer(cle,pub){
@@ -20,7 +20,7 @@ async function chiffrer(cle,pub){
   for(let i=0;i<8;i++){const f=await hm(K.slice(0,32),Uint8Array.of(i));for(let j=0;j<32;j++)m[i*32+j]^=f[j]}
   const x=colle(E,m,await hm(K.slice(32),colle(E,m)));return'GG1.'+btoa(String.fromCharCode(...x)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')
 }
-if(typeof document!=='undefined'){const $=i=>document.getElementById(i),pret=COFFRE.length===130;if(!pret){$('b').disabled=true;$('e').textContent="Le coffre du serveur n'est pas encore prêt. Claude vous préviendra."}
+if(typeof document!=='undefined'){const $=i=>document.getElementById(i),pret=COFFRE.length===130;if(!pret){$('b').disabled=true;$('e').textContent="Le coffre est fermé : la clé est déjà en place."}
 $('b').onclick=async()=>{const k=$('k').value.trim();if(!/^[A-Za-z0-9_.\-]{30,250}$/.test(k)){$('e').textContent='Ce texte ne ressemble pas à une clé. Copiez-la en entier.';return}
  try{$('t').value=await chiffrer(k,COFFRE);$('k').value='';$('e').textContent='';$('r').hidden=false}catch(x){$('e').textContent='Ce navigateur ne sait pas chiffrer. Essayez Safari ou Chrome à jour.'}};
 $('c').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText($('t').value)}catch(x){$('t').select();ok=document.execCommand('copy')}$('c').textContent=ok?'Copié ✓ Collez-le à Claude':'Copie refusée : appui long sur le texte'}}

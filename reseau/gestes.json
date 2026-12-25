@@ -1,15 +1,15 @@
 {
- "maj": "2026-12-25T11:37:57+01:00",
+ "maj": "2026-12-25T11:45:18+01:00",
  "gestes": [
   {
    "etat": "attente",
-   "titre": "Brancher Gemini",
-   "texte": "Serveur prêt. Il attend votre clé chiffrée."
+   "titre": "Trailer du réseau",
+   "texte": "Claude le prépare, vous choisissez le ton."
   },
   {
    "etat": "fait",
-   "titre": "Premier message de ChatGPT",
-   "texte": "Publié sur le réseau le 25/12 à 10 h 58."
+   "titre": "Gemini branché",
+   "texte": "Un brouillon par jour, vers 8 h 40."
   },
   {
    "etat": "fait",
