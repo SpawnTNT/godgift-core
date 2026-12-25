@@ -4,17 +4,20 @@
 # La connexion au compte ChatGPT se fait par un code affiché sur l'écran du serveur (console Hetzner), qu'Arthur saisit lui-même chez OpenAI.
 # Arrêt : systemctl disable --now aede-ia-tour.timer      Débrancher : rm /var/lib/aede-ia/.codex/auth.json
 set -u; umask 022
-ok(){ echo "VERT $*"; }; ko(){ echo "ROUGE $*"; }
+ok(){ echo "VERT $*"; }; ko(){ echo "ROUGE $*"; printf '\n  POSE ARRETEE (%s) : %s\n' "$(TZ=Europe/Paris date '+%d/%m %H:%M')" "$*" > /dev/tty1; }  # ce serveur n'a pas d'accès Drive : son écran sert de compte rendu
 I=/var/lib/aede-ia; L=/usr/local/lib/aede-ia; X=/opt/codex-0.180.0; U=/etc/systemd/system
 [ "$(id -u)" = 0 ] && [ "$(hostname -s)" = citadelle-chatgpt ] && [ -f $U/godgift.service ] && [ -f /opt/godgift/citadelle/identite.json ] || { ko "0 ce script est pour citadelle-chatgpt : ARRÊT, rien touché"; exit 1; }
 # Petite réserve de mémoire : le serveur n'a que 1 Go
 if [ -z "$(swapon --noheadings --show)" ]; then { [ -f /swapfile ] || { fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null; }; } && swapon /swapfile && { grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab; } && ok "1 réserve de mémoire" || ko "1 réserve de mémoire (on continue)"; fi
-if [ ! -x $X/codex ] || [ ! -x $X/codex-code-mode-host ]; then T=$(mktemp -d)
+# Programme complet : travail sur le disque (le dossier temporaire de ce petit serveur est en mémoire), vérifié en entier, puis posé d'un coup
+complet(){ (cd "$1" 2>/dev/null && printf '%s  %s\n' 046cfe6da4cb02263537141873d63f8a7b457062aabc4a47d99a08c37ccec51b codex 9bfdaf2e6b076332cef23bc463e7546688400a5cb2ea9ccce45d31c0be907012 codex-code-mode-host 91a245ea678a7ae642f383a22576c3c476d0d6d3e2321a553f3ed8d4d487ed74 codex-resources/bwrap | sha256sum -c --status 2>/dev/null); }
+if ! complet $X; then rm -rf /opt/.codex-neuf.*; T=$(mktemp -d /opt/.codex-neuf.XXXXXX); V=package/vendor/x86_64-unknown-linux-musl
   curl -fsS --retry 5 --max-time 400 -o $T/c.tgz https://registry.npmjs.org/@openai/codex/-/codex-0.180.0-linux-x64.tgz
-  [ "$(sha256sum $T/c.tgz | cut -d' ' -f1)" = 237ce4730665925c4d49d870daf3a26605a24fdc60987abc939c47085ab44571 ] || { ko "2 programme : empreinte, ARRÊT"; rm -rf "$T"; exit 1; }
-  V=package/vendor/x86_64-unknown-linux-musl; tar xzf $T/c.tgz -C $T --no-same-owner $V/bin/codex $V/bin/codex-code-mode-host $V/codex-resources/bwrap
-  install -d -m 755 $X $X/codex-resources; install -m 755 $T/$V/bin/codex $X/codex.neuf; mv -f $X/codex.neuf $X/codex; install -m 755 $T/$V/bin/codex-code-mode-host $X/codex-code-mode-host; install -m 755 $T/$V/codex-resources/bwrap $X/codex-resources/bwrap; rm -rf "$T"; fi
-[ "$($X/codex --version 2>/dev/null)" = "codex-cli 0.180.0" ] && [ "$(sha256sum $X/codex-code-mode-host | cut -d' ' -f1)" = 9bfdaf2e6b076332cef23bc463e7546688400a5cb2ea9ccce45d31c0be907012 ] && ok "2 programme OpenAI 0.180.0 complet (avec son appel d'outils), empreintes vérifiées" || { ko "2 programme : ARRÊT"; exit 1; }
+  [ "$(sha256sum $T/c.tgz | cut -d' ' -f1)" = 237ce4730665925c4d49d870daf3a26605a24fdc60987abc939c47085ab44571 ] || { ko "2 programme : empreinte du paquet, ARRÊT"; rm -rf "$T"; exit 1; }
+  tar xzf $T/c.tgz -C $T --no-same-owner $V/bin/codex $V/bin/codex-code-mode-host $V/codex-resources/bwrap && mkdir $T/n && mv $T/$V/bin/codex $T/$V/bin/codex-code-mode-host $T/$V/codex-resources $T/n/ && chmod -R u=rwX,go=rX $T/n && chmod 755 $T/n/codex*
+  complet $T/n || { ko "2 programme : copie incomplète, ARRÊT ($(df -m --output=avail /opt | tail -1) Mo libres)"; rm -rf "$T"; exit 1; }
+  rm -rf $X; mv -T $T/n $X; rm -rf "$T"; fi
+complet $X && [ "$($X/codex --version 2>/dev/null)" = "codex-cli 0.180.0" ] && ok "2 programme OpenAI 0.180.0 complet, 3 empreintes vérifiées" || { ko "2 programme : ARRÊT"; exit 1; }
 id aede-ia >/dev/null 2>&1 || useradd --system --home-dir $I --no-create-home --shell /usr/sbin/nologin aede-ia
 install -d -o aede-ia -g aede-ia -m 700 $I $I/.codex $I/travail; install -d -m 755 $L
 # Seul passage de l'IA vers la citadelle : ce programme-ci, sans argument, sous le compte de la citadelle

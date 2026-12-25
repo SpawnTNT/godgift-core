@@ -9,7 +9,7 @@ Votre compte est connecté depuis le 25/12 à 9 h 58. Il manquait un petit progr
 Ouvrez [cette page](https://github.com/SpawnTNT/serveur/actions/workflows/poser.yml), touchez **Run workflow**, choisissez **citadelle-chatgpt**, collez l'empreinte et validez :
 
 ```
-26285daa7fc02a06a4dcff6dddeb3e295575ba13a9a7a85d1081f0bdc5c549d0
+df154f049065ee15ea47f91cbdeec15f425de2f7dc92a19c5c2a2204d1242d7f
 ```
 
 Ce que ChatGPT pourra faire : lire le réseau et préparer un brouillon par jour. Il ne publie rien et n'a accès ni à vos clés, ni à votre Drive. Cela consomme votre forfait ChatGPT.
