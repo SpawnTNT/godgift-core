@@ -2,22 +2,6 @@
  "maj": "2026-12-25",
  "demandes": [
   {
-   "id": "face-id-1",
-   "genre": "poser",
-   "titre": "Brancher Face ID aux 4 serveurs",
-   "quoi": "Installe la serrure qui reconnaît ta clé Face ID. Tes prochaines validations se feront d'un seul geste.",
-   "risque": "Moyen : le script a tous les droits. Il ajoute un service à part ; GitHub reste en secours.",
-   "sinon": "Rien ne change : tu continues à valider par GitHub.",
-   "serveurs": [
-    "aede-ia",
-    "citadelle-2",
-    "citadelle-chatgpt",
-    "citadelle-gemini"
-   ],
-   "script": "FACE_ID_2026-12-25.sh",
-   "empreinte": "82bd64a0677b65ed041f7e390ef325225a3030a9cfb9024c2648d62262ad9aa0"
-  },
-  {
    "id": "v0232-solide",
    "genre": "reponse",
    "titre": "Préparer la v0.2.32 « solide »",
