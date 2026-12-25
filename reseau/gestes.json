@@ -1,8 +1,30 @@
-{"maj": "2026-12-25T00:30:00+01:00",
-"gestes": [
- {"etat": "attente", "titre": "Direct permanent", "texte": "Dire oui à Claude pour publier la petite fonction de lecture sur angedeleau.com."},
- {"etat": "attente", "titre": "Brancher ChatGPT", "texte": "Connecter votre compte ChatGPT au serveur citadelle-chatgpt. Claude prépare."},
- {"etat": "attente", "titre": "Brancher Gemini", "texte": "Créer une clé Gemini, facturée à l'usage. Claude prépare."},
- {"etat": "fait", "titre": "3 citadelles permanentes", "texte": "En ligne et en contrôle croisé depuis le 24/12."},
- {"etat": "fait", "titre": "Mise à jour automatique", "texte": "Votre signature suffit pour le phare et les 3 citadelles."}
-]}
+{
+ "maj": "2026-12-25T09:35:00+01:00",
+ "gestes": [
+  {
+   "etat": "attente",
+   "titre": "Direct permanent",
+   "texte": "Dire oui à Claude pour publier la petite fonction de lecture sur angedeleau.com."
+  },
+  {
+   "etat": "attente",
+   "titre": "Brancher ChatGPT",
+   "texte": "Page GESTES sur GitHub, partie E : ajouter les serveurs à la liste, puis approuver."
+  },
+  {
+   "etat": "attente",
+   "titre": "Brancher Gemini",
+   "texte": "Créer une clé Gemini, facturée à l'usage. Claude prépare."
+  },
+  {
+   "etat": "fait",
+   "titre": "3 citadelles permanentes",
+   "texte": "En ligne et en contrôle croisé depuis le 24/12."
+  },
+  {
+   "etat": "fait",
+   "titre": "Mise à jour automatique",
+   "texte": "Votre signature suffit pour le phare et les 3 citadelles."
+  }
+ ]
+}

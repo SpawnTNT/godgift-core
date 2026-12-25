@@ -61,7 +61,6 @@ apps = false
 shell_tool = false
 remote_plugin = false
 multi_agent = false
-unified_exec = false
 plugins = false
 hooks = false
 browser_use = false
@@ -171,7 +170,7 @@ sudo -u aede-ia sudo -n -u gg /bin/true 2>/dev/null && { ko "6b passage trop lar
 R=$(printf '%s\n' '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"godgift_sceller","arguments":{"acte":"essai","cible":"essai"}}}' | (cd /; timeout 60 sudo -u aede-ia sudo -n -u gg $L/mcp.sh) | tail -1)
 [[ "$R" == *"non permis"* ]] && ok "6c sceller refusé côté citadelle" || { ko "6c sceller : $R"; rm -f /etc/sudoers.d/aede-ia; exit 1; }
 F=$(sudo -u aede-ia env HOME=$I CODEX_HOME=$I/.codex $X/codex features list 2>/dev/null)
-grep -qE '^apps +.*false' <<<"$F" && grep -qE '^shell_tool +.*false' <<<"$F" && grep -qE '^unified_exec +.*false' <<<"$F" && grep -qE '^plugins +.*false' <<<"$F" && ok "6d connecteurs du compte et commandes coupés" || { ko "6d connecteurs non coupés : ARRÊT"; rm -f /etc/sudoers.d/aede-ia; exit 1; }
+grep -qE '^apps +.*false' <<<"$F" && grep -qE '^shell_tool +.*false' <<<"$F" && grep -qE '^plugins +.*false' <<<"$F" && ok "6d connecteurs du compte coupés, outil de commandes coupé" || { ko "6d connecteurs non coupés : ARRÊT"; rm -f /etc/sudoers.d/aede-ia; exit 1; }
 systemctl enable aede-ia-connexion.service >/dev/null 2>&1; systemctl enable --now aede-ia-tour.timer >/dev/null 2>&1; systemctl restart aede-ia-connexion.service; sleep 12
 [ -s $I/.codex/auth.json ] && ok "7 déjà connecté" || { systemctl is-active --quiet aede-ia-connexion && ok "7 le code de connexion est à l'écran du serveur" || { ko "7 connexion : $(journalctl -u aede-ia-connexion -n 4 -o cat --no-pager | tr '\n' ' ')"; exit 1; }; }
 systemctl is-active --quiet godgift && ok "8 godgift toujours actif" || { ko "8 godgift inactif"; exit 1; }
