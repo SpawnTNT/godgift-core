@@ -1,10 +1,10 @@
 {
- "maj": "2026-12-25T11:28:50+01:00",
+ "maj": "2026-12-25T11:37:57+01:00",
  "gestes": [
   {
    "etat": "attente",
    "titre": "Brancher Gemini",
-   "texte": "Page GESTES sur GitHub, partie G : approuver, puis chiffrer la clé."
+   "texte": "Serveur prêt. Il attend votre clé chiffrée."
   },
   {
    "etat": "fait",
