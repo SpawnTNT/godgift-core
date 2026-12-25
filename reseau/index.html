@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#090e1e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCEAU'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://www.angedeleau.com https://ntfy.sh; base-uri 'none'; form-action 'none'">
 <title>Réseau GodGift en direct</title>
 <style>
 :root{color-scheme:dark;--bg:#090e1e;--pan:#111a33;--ln:#24314f;--or:#d4af5a;--ink:#eef1f7;--mu:#a5b0ca;--vert:#3ecf8e;--rouge:#ff6b6f;--jaune:#f2c94c}
@@ -31,11 +32,11 @@ nav{gap:0;padding:0 8px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scroll
 #msg .t{-webkit-line-clamp:7}.ct .serre{padding:.4vh 14px;gap:.1vh}.serre .mu{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.92em}.serre .fr{height:clamp(12px,2.2vh,22px)}#his{display:grid;grid-template-columns:minmax(4.6em,1.3fr) repeat(7,minmax(0,1fr));gap:4px;align-items:center}#his b.j{color:var(--mu);font-weight:400;font-size:.8em;text-align:center}#his i{font-style:normal;text-align:center;border-radius:6px;min-height:clamp(30px,6.5vh,56px);display:flex;flex-direction:column;justify-content:center;font-size:clamp(11px,1.7vh,15px);line-height:1.15;color:#eef1f7;background:#0c1430}
 #val{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1vh}#val{font-size:1.08em}#val h2{font-size:1.25em;line-height:1.2}#val p{margin:0}#val dl{margin:0;display:grid;gap:.8vh}#val dt{color:var(--or);font-size:.85em}#val dd{margin:0}
 .bt{width:100%;min-height:54px;border-radius:12px;border:1px solid var(--or);background:none;color:var(--or);font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;padding:8px 12px;font-size:1.05em}.bt.p{background:var(--or);color:#141a2c}.bt:focus-visible{outline:3px solid var(--ink);outline-offset:2px}.bt.m{min-height:44px;font-size:.95em;font-weight:600}
-.cit{background:#0c1430;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}.bs{margin-top:auto;display:grid;gap:1vh}.b2{display:grid;grid-template-columns:1fr 1fr;gap:10px}</style></head><body><div id="app">
+.cit{background:#0c1430;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}.bs{margin-top:auto;display:grid;gap:1vh}.b2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cit.cle{font-size:.75em;margin:0 0 .8vh;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-height:620px){#val{font-size:.9em;gap:.6vh}#val h2{font-size:1.15em}#val dl{gap:.3vh}#val dt{font-size:.8em;line-height:1.2}#val dd{line-height:1.25}.bt{min-height:46px;padding:4px 10px}.bs{gap:.7vh}}</style></head><body><div id="app">
 <header><div><h1>Réseau GodGift</h1><div id="frais" role="status">Lecture…</div></div><button id="r" type="button" aria-label="Actualiser">↻</button><button id="f" type="button" aria-label="Plein écran">⛶</button></header>
 <main id="p" tabindex="0" aria-label="Pages du cockpit, à faire glisser">
 <section id="s1" aria-label="En direct"><div id="carte"><svg id="s" role="img" aria-label="Carte des citadelles autour du phare"></svg></div><div class="pan"><h2>Derniers signaux <span class="mu" style="font:400 .72em system-ui">rejoués sur la carte</span></h2><ul class="li" id="sig"></ul></div></section>
-<section aria-label="Valider"><h2>À valider <small id="vq" class="mu" style="font:400 .72em system-ui"></small></h2><div class="pan" id="val" aria-live="polite">Lecture…</div><div class="pan hd" style="align-items:center"><span>Dialogue des IA : <b id="dlg">…</b></span><a class="bt m" id="dlb" style="width:auto" target="_blank" rel="noopener" href="https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml">Régler</a></div></section>
+<section aria-label="Valider"><h2>À valider <small id="vq" class="mu" style="font:400 .72em system-ui"></small></h2><div class="pan" id="val" aria-live="polite">Lecture…</div><div class="pan" id="dlp" aria-live="polite">Lecture…</div></section>
 <section aria-label="Entraide"><h2>Entraide des dernières 24 h</h2><div class="g"><div class="pan"><span>Contrôles verts</span><b class="n" id="ec">…</b></div><div class="pan"><span>Confirmations reçues</span><b class="n" id="er">…</b></div></div><div class="ct multi" id="ent"></div></section>
 <section aria-label="Messages"><h2>Messages échangés <small id="bil" class="mu" style="display:block;font:400 14px system-ui"></small></h2><div class="pan" style="flex:1;min-height:0;overflow:hidden"><ul class="li" id="msg" style="height:100%"></ul></div></section>
 <section aria-label="Citadelles"><h2>Citadelles</h2><div class="ct multi" id="cit"></div></section>
@@ -133,50 +134,117 @@ $('r').onclick=()=>{$('frais').textContent='Lecture…';lire();valider();gestes(
 const de=document.documentElement,fs=de.requestFullscreen||de.webkitRequestFullscreen;if(!fs)$('f').style.display='none';else $('f').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await fs.call(de)}catch(e){}};
 let rz;addEventListener('resize',()=>{const i=B.findIndex(b=>b.getAttribute('aria-current')==='true');clearTimeout(rz);rz=setTimeout(()=>{P.scrollTo({left:Math.max(0,i)*P.clientWidth});rendre()},120)});
 const gestes=()=>fetch('gestes.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{G=j.gestes||[];rendre()}).catch(()=>{});gestes();setInterval(()=>{if(!document.hidden)gestes()},3e5);
-// ---- Page « Valider ». Cette page est publique et n'a AUCUN pouvoir : elle prépare le geste. Une pose s'approuve sur GitHub, avec le compte d'Arthur ;
-// une décision se répond dans la conversation avec Claude. Les adresses sont écrites ici, jamais lues dans valider.json.
-const BRUT='https://raw.githubusercontent.com/SpawnTNT/',POSER='https://github.com/SpawnTNT/serveur/actions/workflows/poser.yml',SERVEURS=['aede-ia','citadelle-2','citadelle-chatgpt','citadelle-gemini'];
-let V=null,vErr=false,vi=0,vTour=0,vue=null,vuT=0,etape={},vHtml=''; // V : liste contrôlée, remplacée d'un seul coup ; vue : la demande affichée, la seule que le clic utilise
+// ---- Page « Valider ». Cette page est publique et n'a AUCUN pouvoir à elle seule : le pouvoir est la signature faite par l'iPhone d'Arthur (clé d'accès, Face ID).
+// Les serveurs vérifient cette signature eux-mêmes (serveur/face.py). Le relais ntfy.sh ne fait que transporter ; les annonces des serveurs ne sont pas signées : affichage seulement.
+// Secours, toujours là : une pose s'approuve sur GitHub, une décision se répond dans la conversation avec Claude. Les adresses sont écrites ici, jamais lues dans valider.json.
+const BRUT='https://raw.githubusercontent.com/SpawnTNT/',POSER='https://github.com/SpawnTNT/serveur/actions/workflows/poser.yml',SERVEURS=['aede-ia','citadelle-2','citadelle-chatgpt','citadelle-gemini'],IAS=SERVEURS.slice(1);
+const RELAIS='https://ntfy.sh/aede-gestes-7c1f0b6e92d4',ANNONCES='https://ntfy.sh/aede-annonces-7c1f0b6e92d4';
+let V=null,vErr=false,vi=0,vTour=0,vue=null,vuT=0,etape={},vHtml='',K=null,occupe=false,dlgEtat='',avis=''; // V : liste contrôlée, remplacée d'un seul coup ; vue : la demande affichée, la seule que le clic utilise
 const hex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
-const lireBrut=async(u,o)=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),8000);try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store',signal:a.signal});if(!r.ok){const e=new Error('http');e.code=r.status;throw e}return await r[o]()}finally{clearTimeout(t)}};
-const T=(d,...k)=>k.every(i=>typeof d[i]==='string'&&d[i].trim().length>1&&d[i].length<400);
-const bonne=d=>!!d&&T(d,'titre','quoi','risque','sinon')&&(d.genre==='reponse'?T(d,'oui','non')&&/^Oui\b/.test(d.oui)&&/^Non\b/.test(d.non):d.genre==='poser'&&SERVEURS.includes(d.serveur)&&/^[A-Za-z0-9_.-]{1,80}\.sh$/.test(d.script)&&/^[0-9a-f]{64}$/.test(d.empreinte));
-async function controler(d){ // le script servi, et celui que GitHub posera (A_POSER), sont-ils bien ceux de l'empreinte ? l'approbation est-elle déjà passée ?
- const x={bon:null,fait:false},B=BRUT+'godgift-core/main/serveur/';
- try{const[s,n]=await Promise.all([lireBrut(B+d.script,'arrayBuffer'),lireBrut(B+'A_POSER_'+d.serveur+'.txt','text')]);x.bon=await hex(s)===d.empreinte&&n.trim()===d.script}catch(e){if(e.code===404)x.bon=false}
- try{const o=await lireBrut(BRUT+'serveur/main/ordre_'+d.serveur+'.json','json');x.fait=o.nom===d.script&&await hex(Uint8Array.from(atob(o.script),c=>c.charCodeAt(0)))===d.empreinte}catch(e){}
- return x}
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),oct=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const lireBrut=async(u,o,q)=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),8000);try{const r=await fetch(u+(q||'?t='+Date.now()),{cache:'no-store',signal:a.signal});if(!r.ok){const e=new Error('http');e.code=r.status;throw e}return await r[o]()}finally{clearTimeout(t)}};
+const T=(d,...k)=>k.every(i=>typeof d[i]==='string'&&d[i].trim().length>1&&d[i].length<400),serv=d=>Array.isArray(d.serveurs)?d.serveurs:[d.serveur];
+const bonne=d=>!!d&&T(d,'titre','quoi','risque','sinon')&&/^[a-z0-9._-]{1,60}$/.test(d.id)&&(d.genre==='reponse'?T(d,'oui','non')&&/^Oui\b/.test(d.oui)&&/^Non\b/.test(d.non):d.genre==='poser'&&serv(d).length>0&&new Set(serv(d)).size===serv(d).length&&serv(d).every(s=>SERVEURS.includes(s))&&/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,76}\.sh$/.test(d.script)&&/^[0-9a-f]{64}$/.test(d.empreinte));
+// Gestes signés depuis ce téléphone : gardés ici pour renvoyer après une coupure et suivre la réponse des serveurs.
+let E={};try{E=JSON.parse(localStorage.getItem('gestes')||'{}')||{}}catch(e){}for(const k in E)if(!E[k].parti)E[k].refus=true; // page fermée avant l'envoi : proposer de renvoyer
+let revoir={};
+const garder=()=>{for(const k in E)if(Date.now()-E[k].t>2592e6)delete E[k];try{localStorage.setItem('gestes',JSON.stringify(E))}catch(e){}};
+const faceIci=()=>isSecureContext&&!!window.PublicKeyCredential&&!!navigator.credentials,actif=l=>!!K&&!!K.cle&&faceIci()&&l.every(s=>(K.actifs||[]).includes(s));
+async function controler(d){ // le script servi est-il bien celui de l'empreinte ? celui que GitHub poserait (A_POSER) aussi ? l'approbation est-elle déjà passée ?
+ const x={bon:null,git:[],fait:[]},B=BRUT+'godgift-core/main/serveur/';
+ try{x.bon=await hex(await lireBrut(B+d.script,'arrayBuffer'))===d.empreinte}catch(e){if(e.code===404)x.bon=false}
+ await Promise.all(serv(d).map(async s=>{
+  try{if((await lireBrut(B+'A_POSER_'+s+'.txt','text')).trim()===d.script)x.git.push(s)}catch(e){}
+  try{const o=await lireBrut(BRUT+'serveur/main/ordre_'+s+'.json','json');if(o.nom===d.script&&await hex(oct(o.script))===d.empreinte)x.fait.push(s)}catch(e){}}));
+ x.git.sort();x.fait.sort();return x}
 async function valider(){
- const n=++vTour;let L=null;
+ const n=++vTour;let L=null,k=null;
+ try{k=await lireBrut('cle_face.json','json')}catch(e){}
  try{const j=await lireBrut('valider.json','json');if(!Array.isArray(j.demandes))throw 0;
-  L=await Promise.all(j.demandes.map(async d=>{const b=bonne(d);return{d,k:JSON.stringify(d),b,x:b&&d.genre==='poser'?await controler(d):{}}}))}catch(e){L=null}
- if(n===vTour){vErr=!L;if(L)V=L;dessinerV()}
- try{const t=(await lireBrut(BRUT+'godgift-core/main/serveur/DIALOGUE.txt','text')).trim(),m=t==='MARCHE';$('dlg').textContent=m?'en marche':t==='ARRET'?'arrêté':'inconnu';$('dlg').className=m?'ok':'wa';$('dlb').textContent=m?'Arrêter':t==='ARRET'?'Relancer':'Régler'}catch(e){$('dlg').textContent='inconnu';$('dlg').className='wa';$('dlb').textContent='Régler'}}
+  L=await Promise.all(j.demandes.map(async d=>{const b=bonne(d);return{d,k:JSON.stringify(d),b,x:b&&d.genre==='poser'?await controler(d):{fait:[],git:[]}}}))}catch(e){L=null}
+ if(n===vTour){vErr=!L;if(L)V=L;if(k)K=k;dessinerV()}
+ try{const t=(await lireBrut(BRUT+'godgift-core/main/serveur/DIALOGUE.txt','text')).trim();dlgEtat=t==='MARCHE'||t==='ARRET'?t:''}catch(e){dlgEtat=''}
+ suivre();dessinerD()}
 async function copier(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+// Signature : Face ID signe le texte exact du geste (demande, serveurs, empreinte ou phrase, heure). La signature est revérifiée ici avant l'envoi.
+async function signer(cle,g){
+ if(occupe)return;occupe=true;avis='';
+ g={v:'aede-face-1',...g,t:Date.now(),alea:[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('')};
+ const defi=new TextEncoder().encode(JSON.stringify(g));
+ try{
+  const r=(await navigator.credentials.get({publicKey:{challenge:defi,rpId:location.hostname,allowCredentials:[{type:'public-key',id:oct(K.id)}],userVerification:'required',timeout:12e4}})).response;
+  const a=new Uint8Array(r.authenticatorData),cd=new Uint8Array(await crypto.subtle.digest('SHA-256',r.clientDataJSON)),m=new Uint8Array(a.length+32);m.set(a);m.set(cd,a.length);
+  const der=new Uint8Array(r.signature),rs=new Uint8Array(64);let p=2;for(const z of[32,64]){const n=der[p+1],v=der.slice(p+2,p+2+n).slice(-32);rs.set(v,z-v.length);p+=2+n}
+  const pub=await crypto.subtle.importKey('spki',oct(K.cle),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  if(!(a[32]&4)||!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,rs,m))throw new Error('cle');
+  delete revoir[cle];E[cle]={g,h:(await hex(defi)).slice(0,32),m:JSON.stringify({c:b64(r.clientDataJSON),a:b64(a),s:b64(der)}),t:g.t,parti:false,rep:{}};garder();dessinerV();dessinerD();
+  await envoyer(cle)
+ }catch(e){avis=e&&e.message==='cle'?'Cette clé n’est pas celle des serveurs. Préviens Claude.':'Rien n’a été signé. Tu peux recommencer.'}
+ finally{occupe=false;dessinerV();dessinerD()}}
+async function envoyer(cle){const e=E[cle];if(!e)return;const a=new AbortController(),t=setTimeout(()=>a.abort(),1e4);
+ try{const r=await fetch(RELAIS,{method:'POST',body:e.m,signal:a.signal});if(!r.ok)throw 0;e.parti=true;e.refus=false}catch(x){e.refus=true}finally{clearTimeout(t)}
+ garder();setTimeout(suivre,15e3)}
+const fini=e=>e.g.serveurs.every(s=>/^(ok|echec|deja|inconnu|remplace)$/.test(e.rep[s])),perime=e=>!fini(e)&&Date.now()-e.t>72e5;
+let suT=0;async function suivre(){ // réponses des serveurs, tant qu'un geste envoyé n'est pas terminé
+ clearTimeout(suT);const L=Object.values(E).filter(e=>e.parti&&!fini(e)&&Date.now()-e.t<432e5);if(!L.length||document.hidden)return;
+ try{for(const l of(await lireBrut(ANNONCES,'text','/json?poll=1&since=12h')).split('\n').slice(-3000)){let m;try{m=JSON.parse(JSON.parse(l).message)}catch(e){continue}
+   const e=m&&L.find(x=>x.h===m.h);if(e&&e.g.serveurs.includes(m.s)&&/^(recu|ok|echec|deja|inconnu|remplace)$/.test(m.e)&&!(m.e==='recu'&&e.rep[m.s]))e.rep[m.s]=m.e}garder();dessinerV();dessinerD()}catch(e){}
+ suT=setTimeout(suivre,Date.now()-Math.max(...L.map(e=>e.t))<12e5?15e3:12e4)}
+const MOTS={recu:['wa','en cours…'],ok:['ok','fait ✓'],echec:['ko','échec : Claude regarde'],deja:['ok','déjà fait ✓'],inconnu:['wa','déjà lancé : demande à Claude'],remplace:['wa','remplacé par ta réponse suivante']};
+function etatGeste(cle){const e=E[cle];
+ return`<p class="${e.parti?'ok':'wa'}" role="status">${e.parti?'Signé et envoyé ✓':e.refus?'Signé, mais pas envoyé : pas de réseau ?':'Signé. Envoi…'}</p>`+(e.parti?'<ul class="li">'+e.g.serveurs.map(s=>{const m=MOTS[e.rep[s]]||['mu','attendu (1 à 2 min)'];return`<li style="grid-template-columns:1fr auto"><span>${esc(s)}</span><b class="${m[0]}">${m[1]}</b></li>`}).join('')+'</ul>':'')+(!e.parti&&e.refus?'<button class="bt p" type="button" data-a="renvoi">Renvoyer</button>':'')}
+const d0=v=>v.d.id;
 function dessinerV(){
- const L=(V||[]).filter(v=>v.b),ill=(V||[]).length-L.length,n=L.length,att=L.filter(v=>!v.x.fait).length+ill;
+ const L=(V||[]).filter(v=>v.b),ill=(V||[]).length-L.length,n=L.length,meme=v=>{const e=E[v.d.id],d=v.d;return e&&(d.genre==='poser'?e.g.acte==='poser'&&e.g.sha===d.empreinte&&e.g.nom===d.script&&e.g.serveurs.every(s=>serv(d).includes(s)):e.g.acte==='reponse'&&e.g.phrase===d[e.g.choix])?e:null},signe=v=>{const e=meme(v);return e&&!perime(e)&&!revoir[d0(v)]?e:null},faits=v=>v.d.genre==='poser'&&serv(v.d).every(s=>v.x.fait.includes(s)),att=L.filter(v=>!faits(v)&&!signe(v)).length+ill;
  $('nval').textContent='Valider'+(vErr?' (?)':att?' ('+att+')':'');$('nval').classList.toggle('wa',vErr||att>0);$('vq').textContent=n>1?n+' décisions':'';
  const alerte=ill?`<p class="ko">${ill} demande${ill>1?'s':''} illisible${ill>1?'s':''} : préviens Claude.</p>`:'';let h,v=null;
  if(vErr)h='<p class="ko">Lecture impossible : on ne sait pas si une décision t’attend. Touche ↻ pour réessayer.</p>';
  else if(!V)h='Lecture…';
  else if(!n)h=alerte||'<div style="margin:auto;text-align:center"><b class="n ok">✓</b><p>Rien à valider.</p><p class="mu">Quand une décision t’attend, elle s’affiche ici.</p></div>';
- else{vi=Math.min(vi,n-1);v=L[vi];const d=v.d,x=v.x,e=etape[v.k],P=d.genre==='poser',cite=t=>`<p class="cit">${esc(t)}</p>`;
+ else{vi=Math.min(vi,n-1);v=L[vi];const d=v.d,x=v.x,e=etape[v.k],P=d.genre==='poser',S=serv(d),reste=S.filter(s=>!x.fait.includes(s)),F=actif(P?reste:['aede-ia']),G=signe(v),cite=t=>`<p class="cit">${esc(t)}</p>`;
   h=alerte+`<h2>${esc(d.titre)}</h2>`;
-  if(!e)h+=`<dl><div><dt>Ce que ça fait</dt><dd>${esc(d.quoi)}</dd></div><div><dt>Le risque</dt><dd>${esc(d.risque)}</dd></div><div><dt>Si tu dis non</dt><dd>${esc(d.sinon)}</dd></div>${P?`<div><dt>Serveur et empreinte</dt><dd>${esc(d.serveur)} · ${esc(d.empreinte.slice(0,8))}… <b class="${x.bon?'ok':x.bon===false?'ko':'wa'}">${x.bon?'script conforme ✓':x.bon===false?'script différent : ne valide pas':'non vérifiée'}</b></dd></div>`:''}</dl>`;
-  h+='<div class="bs">';
-  if(P&&x.fait)h+='<p class="ok">Déjà approuvé sur GitHub. Résultat à confirmer par Claude : rien à refaire.</p>';
+  if(!e&&!G)h+=`<dl><div><dt>Ce que ça fait</dt><dd>${esc(d.quoi)}</dd></div><div><dt>Le risque</dt><dd>${esc(d.risque)}</dd></div><div><dt>Si tu dis non</dt><dd>${esc(d.sinon)}</dd></div>${P?`<div><dt>Serveur${S.length>1?'s':''} et empreinte</dt><dd>${S.length===4?'les 4 serveurs':esc(S.join(', '))} · ${esc(d.empreinte.slice(0,8))}… <b class="${x.bon?'ok':x.bon===false?'ko':'wa'}">${x.bon?'conforme ✓':x.bon===false?'script différent : ne valide pas':'non vérifiée'}</b></dd></div>`:''}</dl>`;
+  h+='<div class="bs">';if(avis)h+=`<p class="wa" role="status">${esc(avis)}</p>`;
+  const old=meme(v);if(!G&&old)h+=revoir[d.id]&&!perime(old)?`<p class="wa">Ta réponse « ${old.g.choix==='oui'?'Oui':'Non'} » reste valable jusqu’à la nouvelle.</p>`:'<p class="wa">Ton geste d’avant n’a pas eu de réponse en 2 h. Tu peux recommencer.</p>';
+  if(G)h+=(P?'':cite(G.g.phrase))+etatGeste(d.id)+(P?'':'<button class="bt m" type="button" data-a="revoir">Changer d’avis</button>');
+  else if(P&&!reste.length)h+='<p class="ok">Déjà approuvé sur GitHub. Résultat à confirmer par Claude : rien à refaire.</p>';
   else if(P&&x.bon!==true)h+='<p class="ko">Validation bloquée tant que le script n’est pas vérifié.</p>';
-  else if(P&&e)h+=`<p class="${e.ok?'ok':'wa'}" role="status">${e.ok?'Empreinte copiée :':'Copie refusée par le téléphone. Appuie longtemps pour copier :'}</p>${cite(d.empreinte)}<p>Sur GitHub : <b>Run workflow</b>, choisis <b>${esc(d.serveur)}</b>, colle, valide.</p><a class="bt p" target="_blank" rel="noopener" href="${POSER}">Ouvrir GitHub pour valider</a><button class="bt m" type="button" data-a="raz">Revenir</button>`;
-  else if(P)h+='<button class="bt p" type="button" data-a="pose">Valider</button>';
+  else if(P&&e)h+=`<p class="${e.ok?'ok':'wa'}" role="status">${e.ok?'Empreinte copiée :':'Copie refusée par le téléphone. Appuie longtemps pour copier :'}</p>${cite(d.empreinte)}<p>Sur GitHub : <b>Run workflow</b>, choisis <b>${esc(reste[0])}</b>, colle, valide.${reste.length>1?` Puis recommence pour : ${esc(reste.slice(1).join(', '))}.`:''}</p><a class="bt p" target="_blank" rel="noopener" href="${POSER}">Ouvrir GitHub pour valider</a><button class="bt m" type="button" data-a="raz">Revenir</button>`;
+  else if(P)h+=(F?'<button class="bt p" type="button" data-a="face">Valider avec Face ID</button>':'')+(reste.every(s=>x.git.includes(s))?(F&&n>1?'':`<button class="bt ${F?'m':'p'}" type="button" data-a="pose">${F?'Passer par GitHub':'Valider par GitHub'}</button>`):F?'':'<p class="ko">GitHub poserait un autre script : préviens Claude.</p>');
   else if(e)h+=`<p class="${e.ok?'ok':'wa'}" role="status">${e.ok?'Copié. Colle cette phrase dans ta conversation avec Claude :':'Copie refusée par le téléphone. Écris cette phrase à Claude :'}</p>${cite(d[e.a])}<p class="mu">Tant qu’elle n’est pas envoyée, rien n’est décidé.</p><button class="bt" type="button" data-a="raz">Changer d’avis</button>`;
-  else h+='<div class="b2"><button class="bt" type="button" data-a="non">Non</button><button class="bt p" type="button" data-a="oui">Oui</button></div>';
-  if(n>1)h+=`<button class="bt m" type="button" data-a="suite">Décision suivante (${vi+1} sur ${n})</button>`;h+='</div>'}
+  else h+=(revoir[d.id]&&old?'<button class="bt m" type="button" data-a="garde">Garder ma réponse</button>':'')+`<div class="b2"><button class="bt" type="button" data-a="non">Non</button><button class="bt p" type="button" data-a="oui">Oui</button></div>${F&&!old?'<p class="mu" style="text-align:center;font-size:.88em">Face ID signe ta réponse.</p>':''}`;
+  const git=n>1&&P&&F&&!e&&!G&&reste.length&&x.bon===true&&reste.every(s=>x.git.includes(s)),su=n>1?`<button class="bt m" type="button" data-a="suite">${git?'Suivante':'Décision suivante'} (${vi+1} sur ${n})</button>`:'';
+  h+=git?`<div class="b2"><button class="bt m" type="button" data-a="pose">Par GitHub</button>${su}</div>`:su;h+='</div>'}
  if((v&&v.k)!==(vue&&vue.k))vuT=Date.now();vue=v;if(h!==vHtml){vHtml=h;$('val').innerHTML=h}}
-$('val').onclick=async ev=>{const b=ev.target.closest('[data-a]'),v=vue;if(!b||!v||Date.now()-vuT<700)return; // la demande vient de changer sous le doigt : ce toucher ne compte pas
+$('val').onclick=async ev=>{const b=ev.target.closest('[data-a]'),v=vue;if(!b||!v||occupe||Date.now()-vuT<700)return; // la demande vient de changer sous le doigt : ce toucher ne compte pas
  const a=b.dataset.a,d=v.d;
- if(a==='suite'){vi=(vi+1)%V.filter(q=>q.b).length;dessinerV();vuT=0;return}
+ if(a==='suite'){avis='';vi=(vi+1)%V.filter(q=>q.b).length;dessinerV();vuT=0;return}
+ const reste=serv(d).filter(s=>!v.x.fait.includes(s));
+ if(a==='face')return v.x.bon===true&&reste.length&&actif(reste)?signer(d.id,{acte:'poser',serveurs:reste,id:d.id,nom:d.script,sha:d.empreinte}):0;
+ if((a==='oui'||a==='non')&&actif(['aede-ia']))return signer(d.id,{acte:'reponse',serveurs:['aede-ia'],id:d.id,choix:a,phrase:d[a]});
+ if(a==='renvoi'){await envoyer(d.id);return dessinerV()}
+ if(a==='revoir'||a==='garde'){revoir[d.id]=a==='revoir';avis='';return dessinerV()}
  if(a==='raz')delete etape[v.k];else etape[v.k]={a,ok:await copier(a==='pose'?d.empreinte:d[a])};
  dessinerV()};
+// Bas de page : l'interrupteur du dialogue, et la création de la clé tant que les serveurs ne la connaissent pas.
+let dHtml='';function dessinerD(){
+ let e=E['-dialogue'];if(e&&(perime(e)||fini(e)&&(dlgEtat===e.g.etat||Date.now()-e.t>432e5)))e=null;
+ const m=e?e.g.etat==='MARCHE':dlgEtat==='MARCHE',su=e||dlgEtat,F=actif(IAS),att=e&&m&&dlgEtat==='ARRET',mot=!su?'Régler':m?'Arrêter':'Relancer',ko=e&&Object.values(e.rep).includes('echec');
+ let h=`<div class="hd" style="align-items:center"><span>Dialogue des IA : <b class="${ko?'ko':!su||att||e&&!fini(e)?'wa':m?'ok':'wa'}">${!su?'inconnu':ko?'réglage en échec':e&&!fini(e)?(m?'reprise':'arrêt')+(e.parti?' envoyé…':e.refus?' non envoyé':'…'):att?'reprise en attente':m?'en marche':'arrêté'}</b></span>`+(e&&!e.parti&&e.refus?'<button class="bt m" type="button" data-b="renvoi" style="width:auto">Renvoyer</button>':F&&su?`<button class="bt m" type="button" data-b="${m?'ARRET':'MARCHE'}" style="width:auto">${mot}</button>`:`<a class="bt m" style="width:auto" target="_blank" rel="noopener" href="https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml">${mot}</a>`)+'</div>';
+ if(K&&!K.cle){let c='';try{c=localStorage.getItem('cle_face')||''}catch(x){}c=c||cleNeuve;
+  h+=!faceIci()?'<p class="mu" style="margin:.6vh 0 0">Pour activer Face ID, ouvre cette page dans Safari.</p>':c?`<p style="margin:.6vh 0">Clé créée ✓ Colle-la à Claude :</p><p class="cit cle">${esc(c)}</p><button class="bt p m" type="button" data-b="copie">${cleCopiee?'Copiée ✓':'Copier ma clé'}</button>`:`<button class="bt p m" type="button" data-b="creer" style="margin-top:.8vh">Activer Face ID</button>${cleErr?'<p class="wa" style="margin:.6vh 0 0">Rien n’a été créé. Tu peux recommencer.</p>':''}`}
+ if(h!==dHtml){dHtml=h;$('dlp').innerHTML=h}}
+let cleNeuve='',cleCopiee=false,cleErr=false;
+async function creer(){ // clé d'accès neuve : la moitié secrète reste dans le trousseau d'Arthur, seule la moitié publique sort d'ici
+ if(occupe)return;occupe=true;cleErr=false;
+ try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{id:location.hostname,name:'Cockpit GodGift'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'Arthur, cockpit GodGift',displayName:'Arthur, cockpit GodGift'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'required',userVerification:'required'},attestation:'none',timeout:12e4}}),p=c.response.getPublicKey();
+  if(!p||p.byteLength!==91)throw 0;cleNeuve='Ma clé Face ID : '+b64(c.rawId)+' '+b64(p);try{localStorage.setItem('cle_face',cleNeuve)}catch(e){}}catch(e){cleErr=true}
+ finally{occupe=false;dessinerD()}}
+$('dlp').onclick=async ev=>{const b=ev.target.closest('[data-b]');if(!b||occupe)return;const a=b.dataset.b;
+ if(a==='creer')return creer();
+ if(a==='copie'){const p=$('dlp').querySelector('.cit').textContent;cleCopiee=await copier(p);return dessinerD()}
+ if(a==='renvoi'){await envoyer('-dialogue');return dessinerD()}
+ signer('-dialogue',{acte:'dialogue',serveurs:IAS,etat:a})};
 valider();setInterval(()=>{if(!document.hidden)valider()},6e4);
 lire();setInterval(()=>{if(!document.hidden)lire()},30000);setInterval(frais,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){lire();valider()}});
 </script></body></html>

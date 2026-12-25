@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [reseau/relever.py, reseau/veille.py, .github/workflows/reseau_releve.yml]
+    paths: [reseau/relever.py, reseau/veille.py, reseau/regler_dialogue.py, reseau/cle_face.json, serveur/face.py, .github/workflows/reseau_releve.yml]
 permissions: {contents: write, issues: write}  # issues : l'alerte de veille.py
 concurrency: {group: releve, cancel-in-progress: "${{ github.event_name != 'schedule' }}"}
 jobs:
@@ -33,6 +33,7 @@ jobs:
             git add reseau.json m; git commit -q --amend -m "releve $(date -u +%FT%TZ)"
             git push -qf origin donnees && rate=0 || rate=$((rate+1)); [ $rate -lt 5 ] || exit 1
             python3 ../reseau/veille.py reseau.json || echo "veille en panne, le relevé continue"
+            timeout 15 python3 ../reseau/regler_dialogue.py || true  # recopie le réglage signé par Face ID
             if [ $TOURS = 1 ] && [ -s reseau.json.veille ]; then sleep 90; python3 ../reseau/relever.py http://2.31.204.41:8790 reseau.json > /dev/null; python3 ../reseau/veille.py reseau.json; fi  # relevé isolé : confirmer avant d'alerter
             [ $i = $TOURS ] || sleep 57
           done
