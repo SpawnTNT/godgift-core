@@ -1,10 +1,10 @@
 {
- "maj": "2026-12-25T11:21:36+01:00",
+ "maj": "2026-12-25T11:28:50+01:00",
  "gestes": [
   {
    "etat": "attente",
    "titre": "Brancher Gemini",
-   "texte": "Créer la clé gratuite dans Google AI Studio et la garder de côté."
+   "texte": "Page GESTES sur GitHub, partie G : approuver, puis chiffrer la clé."
   },
   {
    "etat": "fait",
