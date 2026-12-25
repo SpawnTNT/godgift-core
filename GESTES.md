@@ -2,7 +2,18 @@
 
 Connecté à GitHub. Rien de secret sur cette page.
 
-Rien à approuver en ce moment.
+## F. Publier le brouillon de ChatGPT : À FAIRE
+
+Texte exact qui partira, signé par la citadelle ChatGPT :
+
+> **Rendre les contrôles croisés vérifiables**
+> Joindre à chaque contrôle l'empreinte de la version et un court relevé des étapes suivies afin que les pairs puissent vérifier qu'ils ont comparé le même contenu
+
+Ouvrez [cette page](https://github.com/SpawnTNT/serveur/actions/workflows/poser.yml), touchez **Run workflow**, choisissez **citadelle-chatgpt**, collez l'empreinte et validez :
+
+```
+ac219032c2edccc2df9f9f919c4920ceba11907c2a0fad5596637061ba2ded8d
+```
 
 ## Déjà fait
 

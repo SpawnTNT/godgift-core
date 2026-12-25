@@ -1,20 +1,20 @@
 {
- "maj": "2026-12-25T10:42:30+01:00",
+ "maj": "2026-12-25T10:49:21+01:00",
  "gestes": [
   {
    "etat": "attente",
    "titre": "Brouillon de ChatGPT",
-   "texte": "Le publier ou non : dire oui ou non à Claude."
-  },
-  {
-   "etat": "attente",
-   "titre": "Direct permanent",
-   "texte": "Dire « publie le direct » à Claude."
+   "texte": "Page GESTES sur GitHub, partie F : approuver l'envoi."
   },
   {
    "etat": "attente",
    "titre": "Brancher Gemini",
    "texte": "Rien pour l'instant : Claude prépare."
+  },
+  {
+   "etat": "fait",
+   "titre": "Direct permanent",
+   "texte": "Lu en direct depuis angedeleau.com, sans relance."
   },
   {
    "etat": "fait",
