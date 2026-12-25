@@ -1,0 +1,30 @@
+# Arthur approuve ici, depuis son téléphone, l'installation d'un script. « les 3 IA » : une seule approbation pour les trois serveurs, même script, même empreinte.
+name: poser
+on:
+  workflow_dispatch:
+    inputs:
+      empreinte: {description: "Empreinte donnée par Claude (64 caractères)", required: true}
+      serveur: {description: "Serveur", required: true, type: choice, default: les 3 IA, options: [les 3 IA, aede-ia, citadelle-2, citadelle-chatgpt, citadelle-gemini]}
+permissions: {contents: write, id-token: write}
+concurrency: poser
+jobs:
+  poser:
+    if: github.actor_id == '130414769' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - env: {E: "${{ inputs.empreinte }}", S: "${{ inputs.serveur }}", GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          E=$(tr -d '[:space:]' <<<"$E"); [[ "$E" =~ ^[0-9a-f]{64}$ ]] || { echo "empreinte mal recopiée"; exit 1; }
+          case "$S" in "les 3 IA") L=(citadelle-2 citadelle-chatgpt citadelle-gemini);; *) [[ "$S" =~ ^[a-z0-9-]{1,30}$ ]] || exit 1; L=("$S");; esac
+          B=https://raw.githubusercontent.com/SpawnTNT/godgift-core/main/serveur
+          git clone -q "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" d
+          for V in "${L[@]}"; do
+            N=$(curl -fsS "$B/A_POSER_$V.txt" | tr -d '[:space:]'); [[ "$N" =~ ^[A-Za-z0-9_.-]{1,80}\.sh$ ]] || { echo "$V : nom refusé"; exit 1; }
+            curl -fsS "$B/$N" -o s
+            [ "$(sha256sum s | cut -d' ' -f1)" = "$E" ] || { echo "$V : ce script n'est pas celui que tu approuves, rien n'est envoyé"; exit 1; }
+            J=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$V:poser:$E" | jq -er .value)
+            base64 -w0 s > s64; jq -n --arg n "$N" --rawfile s s64 --arg j "$J" '{nom:$n,script:$s,jeton:$j}' > "d/ordre_$V.json"
+            echo "- $V : approuvé, $N" >> "$GITHUB_STEP_SUMMARY"
+          done
+          cd d; git add ordre_*.json; git -c user.name=poser -c user.email=p@users.noreply.github.com commit -qm "Approuvé : $N ${E:0:8} ($S)"; git push -q
