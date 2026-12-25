@@ -3,11 +3,6 @@
  "gestes": [
   {
    "etat": "attente",
-   "titre": "Brancher Claude",
-   "texte": "Pose faite. Il reste la connexion à votre compte Claude."
-  },
-  {
-   "etat": "attente",
    "titre": "Ancienne adresse du site",
    "texte": "Sur le PC : la commande de redirection, 5 à 10 minutes."
   },
@@ -15,6 +10,11 @@
    "etat": "attente",
    "titre": "Trailer du réseau",
    "texte": "Limite Metricool atteinte : à publier à la main."
+  },
+  {
+   "etat": "fait",
+   "titre": "Claude branché",
+   "texte": "Citadelle-2 a son IA depuis le 25/12 à 17 h."
   },
   {
    "etat": "fait",

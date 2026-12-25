@@ -6,7 +6,7 @@ Rien à approuver en ce moment.
 
 ## Déjà fait
 
-- H. Citadelle-2 prête à recevoir Claude, le 25/12 à 16:25.
+- H. Claude branché à Citadelle-2, premier brouillon le 25/12 à 17:00.
 - G. Gemini branché à sa citadelle, premier brouillon le 25/12 à 11:42.
 - F. Premier message de ChatGPT publié sur le réseau, le 25/12 à 10:58.
 - E. ChatGPT branché à sa citadelle, premier brouillon le 25/12 à 10:33.
