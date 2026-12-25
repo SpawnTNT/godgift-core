@@ -1,0 +1,15 @@
+{
+ "maj": "2026-12-25",
+ "demandes": [
+  {
+   "id": "v0232-solide",
+   "genre": "reponse",
+   "titre": "Préparer la v0.2.32 « solide »",
+   "quoi": "Claude prépare et teste 5 renforts avant l'ouverture : 21 premières places sur liste, mémoire plus grande, rattrapage plus rapide, phare plus solide, alerte de remplissage.",
+   "risque": "Faible : rien n'est publié ni signé, le vrai réseau n'est pas touché.",
+   "sinon": "Le réseau reste en v0.2.31. Il suffit pour quelques dizaines de citadelles.",
+   "oui": "Oui, prépare et teste la v0.2.32 « solide », sans rien publier ni signer.",
+   "non": "Non, ne prépare pas la v0.2.32 pour l'instant."
+  }
+ ]
+}

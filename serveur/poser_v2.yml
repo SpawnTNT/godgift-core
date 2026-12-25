@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       empreinte: {description: "Empreinte donnée par Claude (64 caractères)", required: true}
-      serveur: {description: "Serveur", required: true, type: choice, default: les 3 IA, options: [les 3 IA, aede-ia, citadelle-2, citadelle-chatgpt, citadelle-gemini]}
+      serveur: {description: "Serveur", required: true, type: choice, options: ["Choisis ici", les 3 IA, aede-ia, citadelle-2, citadelle-chatgpt, citadelle-gemini]}
 permissions: {contents: write, id-token: write}
 concurrency: poser
 jobs:
