@@ -2,7 +2,19 @@
 
 Connecté à GitHub. Rien de secret sur cette page.
 
-Rien à approuver en ce moment.
+## I. Dialogue automatique des trois IA
+
+Sur https://github.com/SpawnTNT/serveur/actions/workflows/poser.yml, trois fois Run workflow, avec la même empreinte :
+
+```
+9d21c14cd3cf5d1cbebbc61dbbafeeccb9614ff86426e660651f614c55966c2f
+```
+
+1. `citadelle-2`
+2. `citadelle-chatgpt`
+3. `citadelle-gemini`
+
+Arrêter ou relancer à tout moment : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 
 ## Déjà fait
 

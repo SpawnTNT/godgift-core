@@ -1,0 +1,20 @@
+# Interrupteur du dialogue des IA. Arthur : Run workflow, choisir MARCHE ou ARRET. Les trois serveurs le lisent à chaque passage (effet en 15 minutes au plus).
+name: dialogue
+on:
+  workflow_dispatch:
+    inputs:
+      etat: {description: "Dialogue des IA", type: choice, options: [ARRET, MARCHE], required: true}
+permissions: {contents: write}
+concurrency: {group: dialogue}
+jobs:
+  regler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - env: {ETAT: "${{ inputs.etat }}"}
+        run: |
+          case "$ETAT" in MARCHE|ARRET) ;; *) exit 1;; esac
+          printf '%s\n' "$ETAT" > serveur/DIALOGUE.txt; git diff --quiet && exit 0
+          git config user.name dialogue; git config user.email dialogue@users.noreply.github.com
+          git commit -qam "Dialogue des IA : $ETAT"; git pull -q --rebase; git push -q

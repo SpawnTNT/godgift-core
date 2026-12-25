@@ -1,6 +1,11 @@
 {
- "maj": "2026-12-25T15:52:15+01:00",
+ "maj": "2026-12-25T17:13:49+01:00",
  "gestes": [
+  {
+   "etat": "attente",
+   "titre": "Dialogue des IA",
+   "texte": "Trois approbations, une par serveur, même empreinte."
+  },
   {
    "etat": "attente",
    "titre": "Ancienne adresse du site",
