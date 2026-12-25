@@ -1,15 +1,15 @@
 {
- "maj": "2026-12-25T10:49:21+01:00",
+ "maj": "2026-12-25T11:21:36+01:00",
  "gestes": [
   {
    "etat": "attente",
-   "titre": "Brouillon de ChatGPT",
-   "texte": "Page GESTES sur GitHub, partie F : approuver l'envoi."
+   "titre": "Brancher Gemini",
+   "texte": "Créer la clé gratuite dans Google AI Studio et la garder de côté."
   },
   {
-   "etat": "attente",
-   "titre": "Brancher Gemini",
-   "texte": "Rien pour l'instant : Claude prépare."
+   "etat": "fait",
+   "titre": "Premier message de ChatGPT",
+   "texte": "Publié sur le réseau le 25/12 à 10 h 58."
   },
   {
    "etat": "fait",
