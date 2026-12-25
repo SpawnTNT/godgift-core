@@ -1,10 +1,20 @@
 {
- "maj": "2026-12-25T11:45:18+01:00",
+ "maj": "2026-12-25T15:52:15+01:00",
  "gestes": [
   {
    "etat": "attente",
+   "titre": "Brancher Claude",
+   "texte": "Approuver la pose sur citadelle-2, puis me le dire."
+  },
+  {
+   "etat": "attente",
+   "titre": "Ancienne adresse du site",
+   "texte": "Sur le PC : la commande de redirection, 5 à 10 minutes."
+  },
+  {
+   "etat": "fait",
    "titre": "Trailer du réseau",
-   "texte": "Claude le prépare, vous choisissez le ton."
+   "texte": "Version anglaise programmée le 25/12 à 16 h."
   },
   {
    "etat": "fait",
@@ -25,11 +35,6 @@
    "etat": "fait",
    "titre": "3 citadelles permanentes",
    "texte": "En ligne et en contrôle croisé depuis le 24/12."
-  },
-  {
-   "etat": "fait",
-   "titre": "Mise à jour automatique",
-   "texte": "Votre signature suffit pour le phare et les 3 citadelles."
   }
  ]
 }

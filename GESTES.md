@@ -2,7 +2,16 @@
 
 Connecté à GitHub. Rien de secret sur cette page.
 
-Rien à approuver en ce moment.
+## H. Brancher Claude à Citadelle-2
+
+1. Ouvrir https://github.com/SpawnTNT/serveur/actions/workflows/poser.yml
+2. Run workflow, choisir `citadelle-2`, coller cette empreinte :
+
+```
+ba7bdee8eecfa6dd3333b18d4df30053ba7222b5ac8ab8606b87b431926152c7
+```
+
+3. Bouton vert Run workflow, puis dire « fait » à Claude. Il vous donnera le lien de connexion.
 
 ## Déjà fait
 
