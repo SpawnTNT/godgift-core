@@ -1,10 +1,10 @@
 {
- "maj": "2026-12-26T13:25:53+01:00",
+ "maj": "2026-12-26T14:23:46+01:00",
  "gestes": [
   {
    "etat": "attente",
-   "titre": "Signer la v0.2.32",
-   "texte": "GitHub, dépôt « signature », « signer v5 ». Tout est écrit dans GESTES.md."
+   "titre": "Clé des visites",
+   "texte": "Cloudflare : coller la clé dans ANALYTIQUE, puis Save."
   },
   {
    "etat": "attente",
@@ -15,6 +15,11 @@
    "etat": "attente",
    "titre": "Trailer du réseau",
    "texte": "Rien à faire : programmé pour le 1er janvier à 16 h, sur 4 réseaux. Ne pas le publier à la main."
+  },
+  {
+   "etat": "fait",
+   "titre": "v0.2.32 signée et en ligne",
+   "texte": "Windows, Mac et Linux, le 26/12 à 14 h 23."
   },
   {
    "etat": "fait",
