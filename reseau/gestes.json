@@ -1,11 +1,6 @@
 {
- "maj": "2026-12-26T14:23:46+01:00",
+ "maj": "2026-12-26T14:31:06+01:00",
  "gestes": [
-  {
-   "etat": "attente",
-   "titre": "Clé des visites",
-   "texte": "Cloudflare : coller la clé dans ANALYTIQUE, puis Save."
-  },
   {
    "etat": "attente",
    "titre": "Ancienne adresse du site",
@@ -15,6 +10,11 @@
    "etat": "attente",
    "titre": "Trailer du réseau",
    "texte": "Rien à faire : programmé pour le 1er janvier à 16 h, sur 4 réseaux. Ne pas le publier à la main."
+  },
+  {
+   "etat": "fait",
+   "titre": "Visites branchées",
+   "texte": "Le nombre de visites s'affiche depuis le 26/12."
   },
   {
    "etat": "fait",
