@@ -2,7 +2,12 @@
 
 Connecté à GitHub. Rien de secret sur cette page.
 
-Rien à approuver en ce moment.
+## À faire : signer GodGift Core v0.2.33 pour Windows
+
+1. Ouvrir https://github.com/SpawnTNT/signature/actions, choisir « signer v5 », puis Run workflow.
+2. Version : `0.2.33`
+3. Empreinte : `13945df92593a9e3dd8204ec093212a596dd708ace347055a7ed817241086abd`
+4. Quand le ticket « Signature v0.2.33 » arrive, y répondre avec les 6 chiffres de SimplySign, rien d'autre.
 
 Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 
