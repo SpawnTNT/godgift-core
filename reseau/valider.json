@@ -2,20 +2,14 @@
  "maj": "2026-12-25",
  "demandes": [
   {
-   "id": "face-id-2",
-   "genre": "poser",
-   "titre": "Réparer Face ID sur les 4 serveurs",
-   "quoi": "Tes gestes passent par ton site angedeleau.com, et plus par ntfy.sh qui les refusait.",
-   "risque": "Moyen : le script a tous les droits. Il remplace seulement la serrure Face ID ; GitHub reste en secours.",
-   "sinon": "Face ID reste en panne : tu continues à valider par GitHub.",
-   "serveurs": [
-    "aede-ia",
-    "citadelle-2",
-    "citadelle-chatgpt",
-    "citadelle-gemini"
-   ],
-   "script": "FACE_ID_2026-12-26.sh",
-   "empreinte": "44f1874c8a6427525894dd48a5a7065620d2dd6afa5bc95650534e2908d5370b"
+   "id": "essai-face-1",
+   "genre": "reponse",
+   "titre": "Essai de Face ID",
+   "quoi": "Vérifie que ta réponse signée arrive jusqu'à ton Drive. Elle ne déclenche rien d'autre.",
+   "risque": "Aucun.",
+   "sinon": "Oui ou Non, l'essai marche pareil.",
+   "oui": "Oui, c'est un essai du bouton Face ID.",
+   "non": "Non, c'est un essai du bouton Face ID."
   }
  ]
 }
