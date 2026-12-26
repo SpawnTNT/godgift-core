@@ -33,9 +33,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         face.ETAT, p = d, d + "/cle.pem"
         open(p, "w").write("-----BEGIN PUBLIC KEY-----\n" + base64.b64encode(base64.urlsafe_b64decode(k + "=" * (-len(k) % 4))).decode() + "\n-----END PUBLIC KEY-----\n")
-        l = face.lire(face.GESTES + "/json?poll=1&since=12h", 2_000_000, coupe=True).split(b"\n")
-        t = [m["message"] for m in (json.loads(x) for x in l[:-1] if x) if m.get("event") == "message" and isinstance(m.get("message"), str)]
-        g = dernier(t, face, p, time.time())
+        g = dernier(face.recus(), face, p, time.time())
     if not g:
         return
     f = json.loads(gh(f"repos/{DEPOT}/contents/{F}"))

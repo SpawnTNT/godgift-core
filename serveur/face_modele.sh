@@ -49,11 +49,11 @@ printf '[Unit]\nDescription=Serrure Face ID, toutes les minutes\n[Timer]\nOnActi
 systemctl daemon-reload; systemctl enable aede-face.timer >/dev/null 2>&1; systemctl restart aede-face.timer
 systemctl is-active --quiet aede-face.timer && ok "4 serrure en route, un passage par minute" || { systemctl disable --now aede-face.timer 2>/dev/null; ko "4 minuterie : serrure arrêtée"; exit 1; }
 [ "$AVANT" = "$(sha256sum /usr/local/lib/aede-poseur/poseur.py)" ] && ok "5 secours GitHub inchangé" || ko "5 poseur modifié"
-python3 -I - $L/face.py <<'PYREL' && ok "6 relais joignable" || ko "6 relais injoignable pour l'instant : la serrure réessaie chaque minute"
+python3 -I - $L/face.py <<'PYREL' && ok "6 boîte à gestes joignable" || ko "6 boîte à gestes injoignable pour l'instant : la serrure réessaie chaque minute"
 import importlib.util, sys
 s = importlib.util.spec_from_file_location("face", sys.argv[1]); F = importlib.util.module_from_spec(s); s.loader.exec_module(F)
 try:
-    F.recus(); F.annoncer(open(F.ETAT + "/nom").read().strip(), "0" * 64, "pret")
+    F.recus(); F.annoncer(open(F.ETAT + "/nom").read().strip(), "0" * 64, "pret2")
 except F.Panne as x:
     sys.exit(str(x))
 PYREL

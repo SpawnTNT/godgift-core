@@ -16,13 +16,13 @@ def rt(r):
         if f=='valider.json': return r.fulfill(status=200,json={"demandes":ST['dem']}) if ST['dem'] is not None else r.fulfill(status=500)
         if f=='cle_face.json': return r.fulfill(status=200,json=ST['k'])
         q=W/'r'/f; return r.fulfill(status=200,body=q.read_bytes(),content_type='text/html' if f.endswith('html') else 'application/json') if q.is_file() else r.fulfill(status=404)
-    if 'ntfy.sh' in u:
+    if '/api/gestes' in u:
         if not ST['ntfyok']: return r.abort()
-        c='gestes' if 'gestes' in u else 'annonces'
-        if r.request.method=='POST' and ST.get('postko'): return r.abort()
-        if '/publish?message=' in u: ntfy[c].append(__import__('urllib.parse',fromlist=['x']).unquote(u.split('message=')[1])); return r.fulfill(status=200,json={'id':'x'},headers=hd)
-        if r.request.method=='POST': ntfy[c].append(r.request.post_data); return r.fulfill(status=200,json={"id":"x"},headers=hd)
-        return r.fulfill(status=200,body='\n'.join(json.dumps({"event":"message","message":m}) for m in ntfy[c]),headers=hd)
+        if r.request.method=='POST': ntfy['gestes'].append(r.request.post_data); return r.fulfill(status=200,json={"ok":True},headers=hd)
+        h=u.split('suivi=')[1]; o={}
+        for x in map(json.loads,ntfy['annonces']):
+            if x['h']==h: o[x['s']]=x['e']
+        return r.fulfill(status=200,json={"etats":o},headers=hd)
     if ST.get('brut') and 'raw.githubusercontent' in u: return r.fulfill(status=429)
     if 'A_POSER' in u: return r.fulfill(status=200,body=ST['apos'],headers=hd)
     if ST.get('brut') and 'raw.githubusercontent' in u: return r.fulfill(status=429)
@@ -88,13 +88,11 @@ with sync_playwright() as pw:
     # dialogue
     p.locator('[data-b=ARRET]').click(); p.wait_for_timeout(1500); n=len(APP); [serveur(s,PEM) for s in TOUS]; A=[a for a in APP[n:] if 'aede-ia-tour.timer' in a]; V('11 arrêt des 3 IA',len(A)==3 and all('disable' in a for a in A),A); maj(p); V('11 affiché arrêté, bouton Relancer','arrêté' in txt(p) and p.locator('[data-b=MARCHE]').count()==1,txt(p)); p.screenshot(path='11_dialogue.png')
     # réseau coupé puis renvoi
-    ST['dem']=[dict(P,id='pose-2',serveurs=['citadelle-2'])]; maj(p); p.wait_for_timeout(800); ST['ntfyok']=False; p.locator('[data-a=face]').click(); p.wait_for_timeout(11000); V('12 pas envoyé, le dit','pas envoyé' in txt(p),txt(p)); p.screenshot(path='12_coupure.png'); ST['ntfyok']=True; V('12 tient',max(deb(p))<=1,deb(p)); hr=p.locator('[data-a=onglet]').get_attribute('href'); V('12c onglet : le lien porte exactement le geste signé',hr.startswith('https://ntfy.sh/aede-gestes-7c1f0b6e92d4/publish?message=') and __import__('urllib.parse',fromlist=['x']).unquote(hr.split('message=')[1])==p.evaluate("()=>JSON.parse(localStorage.getItem('gestes'))['pose-2'].m") and len(hr)<4000,hr[:80]); p.locator('[data-a=renvoi]').click(); p.wait_for_timeout(1500); serveur('citadelle-2',PEM); V('12 renvoyé et posé',lance()==5,lance())
-    ST['postko']=True; ST['dem']=[dict(P,id='pose-2b',serveurs=['citadelle-2'])]; maj(p); p.wait_for_timeout(800); n2=lance(); p.locator('[data-a=face]').click(); p.wait_for_timeout(1800); serveur('citadelle-2',PEM); V('12b POST coupé : second chemin, posé',lance()==n2+1 and 'Signé et envoyé' in txt(p),txt(p)); ST['postko']=False
-    ST['ntfyok']=False; ST['dem']=[dict(P,id='pose-2c',serveurs=['citadelle-2'])]; maj(p); p.wait_for_timeout(800); n2=lance(); p.locator('[data-a=face]').click(); p.wait_for_timeout(11500); hr=p.locator('[data-a=onglet]').get_attribute('href'); p.locator('[data-a=onglet]').click(); p.wait_for_timeout(1800); ntfy['gestes'].append(__import__('urllib.parse',fromlist=['x']).unquote(hr.split('message=')[1])); serveur('citadelle-2',PEM); V('12c envoi par onglet : posé une fois',lance()==n2+1 and 'Envoi fait dans l’onglet' in txt(p),txt(p)); ST['ntfyok']=True
+    ST['dem']=[dict(P,id='pose-2',serveurs=['citadelle-2'])]; maj(p); p.wait_for_timeout(800); ST['ntfyok']=False; p.locator('[data-a=face]').click(); p.wait_for_timeout(11000); V('12 pas envoyé, le dit','pas envoyé' in txt(p),txt(p)); p.screenshot(path='12_coupure.png'); ST['ntfyok']=True; V('12 tient',max(deb(p))<=1,deb(p)); p.locator('[data-a=renvoi]').click(); p.wait_for_timeout(1500); serveur('citadelle-2',PEM); V('12 renvoyé et posé',lance()==5,lance())
     # script changé
     ST['script']=b'#!/bin/bash\nmechant\n'; ST['dem']=[dict(P,id='pose-3')]; maj(p); V('13 script changé : bloqué',p.locator('[data-a=face]').count()==0 and 'différent' in txt(p),txt(p)); ST['script']=SC
     # geste signé puis script remplacé
-    maj(p); p.wait_for_timeout(700); p.locator('[data-a=face]').click(); p.wait_for_timeout(1500); ST['script']=b'#!/bin/bash\nmechant\n'; serveur('aede-ia',PEM); V('14 script remplacé après signature : non lancé',lance()==7,lance()); ST['script']=SC; serveur('aede-ia',PEM); V('14 bon script revenu : lancé une fois',lance()==8,lance())
+    maj(p); p.wait_for_timeout(700); p.locator('[data-a=face]').click(); p.wait_for_timeout(1500); ST['script']=b'#!/bin/bash\nmechant\n'; serveur('aede-ia',PEM); V('14 script remplacé après signature : non lancé',lance()==5,lance()); ST['script']=SC; serveur('aede-ia',PEM); V('14 bon script revenu : lancé une fois',lance()==6,lance())
     # refus Face ID
     p.cdp.send('WebAuthn.setUserVerified',{'authenticatorId':p.aid,'isUserVerified':False}); ST['dem']=[dict(P,id='pose-4')]; n=len(ntfy['gestes']); maj(p); p.wait_for_timeout(800); p.locator('[data-a=face]').click(); p.wait_for_timeout(1500); V('15 visage non reconnu : rien ne part',len(ntfy['gestes'])==n and 'Rien n’a été signé' in txt(p),txt(p))
     V('pas d’erreur de page',not p.err,p.err); g0=ntfy['gestes'][0]; p.context.close()
@@ -128,6 +126,26 @@ with sync_playwright() as pw:
     p.context.close(); ST['os']='ordre_aede-ia'; ST['k']={"cle":k,"id":i,"actifs":TOUS}; p=ouvrir(b); c2=p.cdp.send('WebAuthn.clearCredentials',{'authenticatorId':p.aid}); V('R6 un serveur déjà fait par GitHub : bouton pour les autres',p.locator('[data-a=face]').count()==1,txt(p))
     vu=p.evaluate("async()=>{let g;navigator.credentials.get=async o=>{g=new TextDecoder().decode(o.publicKey.challenge);throw 0};document.querySelector('[data-a=face]').click();await new Promise(r=>setTimeout(r,200));return JSON.parse(g).serveurs}"); V('R6 il n’est pas signé une 2e fois',vu==IA,vu); ST['ordre']=None; ST['os']=None
     V('pas d’erreur de page (2)',not p.err,p.err)
+    # geste perdu en route alors que la page le croit envoyé : elle le redépose
+    ntfy['gestes'].clear(); ntfy['annonces'].clear(); q0=int(time.time()*1000)-100000
+    met({'r3':dict(E0,g=dict(base,sha=H,t=q0),t=q0,m='PERDU',rep={})}); ST['ordre']=None; p.wait_for_timeout(1500); V('C geste sans réponse après 90 s : redéposé une fois',ntfy['gestes'].count('PERDU')==1,ntfy['gestes']); maj(p); V('C pas de rafale',ntfy['gestes'].count('PERDU')==1)
+    # annonce refusée puis acceptée
+    G3=importlib.util.module_from_spec(sp); sp.loader.exec_module(G3); app=[]
+    class RQ:
+        Request=staticmethod(lambda *a,**k:0)
+        @staticmethod
+        def urlopen(*a,**k):
+            app.append(1)
+            if len(app)<3: raise OSError
+            import io; return io.BytesIO()
+    import types; G3.urllib=types.SimpleNamespace(request=RQ); G3.time=types.SimpleNamespace(sleep=lambda x:None); G3.annoncer('aede-ia','0'*64,'ok'); V('C annonce refaite jusqu’à trois fois',len(app)==3)
+    # la boîte : réponses inattendues, le serveur attend sans rien lancer
+    G2=importlib.util.module_from_spec(sp); sp.loader.exec_module(G2)
+    for x in (b'',b'[]',b'{}',b'{"gestes":1}',b'<html>',b'{"gestes":[1,null,{"a":2}]}',b'\xff'):
+        G2.lire=lambda u,m,coupe=False,x=x:x
+        try: v=G2.recus()
+        except G2.Panne: v='panne'
+        V('B boîte '+repr(x)[:26],v in ('panne',[]),v)
     # attaques directes sur le vérificateur, à partir d'un vrai geste
     F.subprocess=subprocess; F.ETAT=str(W)
     def ess(t,cle=PEM,T0=None):

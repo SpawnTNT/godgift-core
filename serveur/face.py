@@ -1,15 +1,15 @@
 #!/usr/bin/python3 -I
-# Serrure Face ID v1 : sur CE serveur, exécute UN geste signé par l'iPhone d'Arthur (clé d'accès, Face ID ou code du téléphone).
+# Serrure Face ID v1.1 : sur CE serveur, exécute UN geste signé par l'iPhone d'Arthur (clé d'accès, Face ID ou code du téléphone).
 # À côté du poseur v1, qui reste intact : l'approbation par GitHub est la porte de secours. Aucun secret ici, aucun port ouvert : le serveur va chercher.
-# Le relais (ntfy.sh) n'est PAS de confiance : n'importe qui peut y écrire. Seule compte la signature, vérifiée ici avec la clé publique posée en root.
+# La boîte à gestes (www.angedeleau.com/api/gestes) n'est PAS de confiance : seule compte la signature, vérifiée ici avec la clé publique posée en root.
 # Trois gestes, et rien d'autre : poser (un script précis, par son SHA-256), dialogue (MARCHE ou ARRET), reponse (une phrase, déposée pour Claude).
 # Arrêt de cette seule serrure : touch /var/lib/aede-poseur/FACE_STOP      Arrêt des deux : touch /var/lib/aede-poseur/STOP
 import base64, fcntl, hashlib, http.client, json, os, re, shutil, signal, subprocess, sys, tempfile, time, urllib.request
 
 ETAT = "/var/lib/aede-poseur"
 CLE = "/etc/aede-face/cle.pem"
-GESTES = "https://ntfy.sh/aede-gestes-7c1f0b6e92d4"
-ANNONCES = "https://ntfy.sh/aede-annonces-7c1f0b6e92d4"
+GESTES = "https://www.angedeleau.com/api/gestes"
+ANNONCES = GESTES + "?annonce"
 SCRIPTS = "https://raw.githubusercontent.com/SpawnTNT/godgift-core/main/serveur/"
 ORIGINE, DOMAINE, VERSION = "https://spawntnt.github.io", "spawntnt.github.io", "aede-face-1"
 REGLAGE = "https://raw.githubusercontent.com/SpawnTNT/godgift-core/main/serveur/DIALOGUE.txt"
@@ -158,29 +158,25 @@ def deposer(nom, texte):
 
 def annoncer(serveur, repere, etat):
     """Pour l'affichage du cockpit seulement : cette annonce n'est pas signée et ne prouve rien."""
-    try:
-        corps = json.dumps({"s": serveur, "h": repere[:32], "e": etat}).encode()
-        urllib.request.urlopen(urllib.request.Request(ANNONCES, data=corps, headers={"User-Agent": "aede-face/1"}), timeout=15).close()
-    except (OSError, http.client.HTTPException) as x:
-        print("annonce non partie :", type(x).__name__)
+    corps = json.dumps({"s": serveur, "h": repere[:32], "e": etat}).encode()
+    for essai in range(3):  # la boîte accepte une écriture par seconde : une annonce trop rapprochée est refaite
+        try:
+            return urllib.request.urlopen(urllib.request.Request(ANNONCES, data=corps, headers={"User-Agent": "aede-face/1"}), timeout=15).close()
+        except (OSError, http.client.HTTPException) as x:
+            print("annonce non partie :", type(x).__name__)
+            if essai < 2:
+                time.sleep(2)
 
 
 def recus():
-    """Les textes du relais, du plus ancien au plus récent. Si le relais est inondé, les dernières minutes sont relues à part."""
-    b = lire(GESTES + "/json?poll=1&since=2h", 2_000_000, coupe=True)
-    if len(b) > 2_000_000:
-        b += b"\n" + lire(GESTES + "/json?poll=1&since=3m", 2_000_000, coupe=True)
-    vus, l = set(), []
-    for x in b.split(b"\n"):
-        try:
-            m = json.loads(x)
-            t = m["message"] if m.get("event") == "message" else None
-        except (ValueError, KeyError, AttributeError, TypeError, RecursionError):
-            continue
-        if isinstance(t, str) and len(t) <= 4096 and t not in vus:
-            vus.add(t)
-            l.append(t)
-    return l
+    """Les gestes gardés par la boîte du site (12 h). Elle a déjà vérifié la signature, mais on ne la croit pas : verifier() refait tout ici."""
+    try:
+        l = json.loads(lire(GESTES + "?t=%d" % time.time(), 400_000).decode("utf-8"))["gestes"]
+    except (ValueError, KeyError, TypeError, RecursionError) as x:
+        raise Panne("boîte illisible : " + type(x).__name__)
+    if not isinstance(l, list):
+        raise Panne("boîte illisible")
+    return list(dict.fromkeys(t for t in l if isinstance(t, str) and len(t) <= 4096))
 
 
 def lancer(g, script):
@@ -277,7 +273,7 @@ def passage():
     try:
         textes = recus()
     except Panne as x:
-        return print("relais illisible, nouvel essai dans une minute :", x)
+        return print("boîte illisible, nouvel essai dans une minute :", x)
     maintenant = time.time()
     if maintenant < m["haut"] / 1000 - AVANCE_MAX - 60:
         return print("l'horloge a reculé : rien n'est exécuté")

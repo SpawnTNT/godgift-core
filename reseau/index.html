@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#090e1e">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCEAU'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://www.angedeleau.com https://ntfy.sh; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCEAU'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://www.angedeleau.com; base-uri 'none'; form-action 'none'">
 <title>Réseau GodGift en direct</title>
 <style>
 :root{color-scheme:dark;--bg:#090e1e;--pan:#111a33;--ln:#24314f;--or:#d4af5a;--ink:#eef1f7;--mu:#a5b0ca;--vert:#3ecf8e;--rouge:#ff6b6f;--jaune:#f2c94c}
@@ -135,10 +135,10 @@ const de=document.documentElement,fs=de.requestFullscreen||de.webkitRequestFulls
 let rz;addEventListener('resize',()=>{const i=B.findIndex(b=>b.getAttribute('aria-current')==='true');clearTimeout(rz);rz=setTimeout(()=>{P.scrollTo({left:Math.max(0,i)*P.clientWidth});rendre()},120)});
 const gestes=()=>fetch('gestes.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{G=j.gestes||[];rendre()}).catch(()=>{});gestes();setInterval(()=>{if(!document.hidden)gestes()},3e5);
 // ---- Page « Valider ». Cette page est publique et n'a AUCUN pouvoir à elle seule : le pouvoir est la signature faite par l'iPhone d'Arthur (clé d'accès, Face ID).
-// Les serveurs vérifient cette signature eux-mêmes (serveur/face.py). Le relais ntfy.sh ne fait que transporter ; les annonces des serveurs ne sont pas signées : affichage seulement.
+// Les serveurs vérifient cette signature eux-mêmes (serveur/face.py). La boîte du site (www.angedeleau.com/api/gestes) ne garde que des gestes signés et ne fait que transporter ; les annonces des serveurs ne sont pas signées : affichage seulement.
 // Secours, toujours là : une pose s'approuve sur GitHub, une décision se répond dans la conversation avec Claude. Les adresses sont écrites ici, jamais lues dans valider.json.
 const BRUT='https://raw.githubusercontent.com/SpawnTNT/',POSER='https://github.com/SpawnTNT/serveur/actions/workflows/poser.yml',SERVEURS=['aede-ia','citadelle-2','citadelle-chatgpt','citadelle-gemini'],IAS=SERVEURS.slice(1);
-const RELAIS='https://ntfy.sh/aede-gestes-7c1f0b6e92d4',ANNONCES='https://ntfy.sh/aede-annonces-7c1f0b6e92d4';
+const RELAIS='https://www.angedeleau.com/api/gestes';
 let V=null,vErr=false,vi=0,vTour=0,vue=null,vuT=0,etape={},vHtml='',K=null,occupe=false,dlgEtat='',avis=''; // V : liste contrôlée, remplacée d'un seul coup ; vue : la demande affichée, la seule que le clic utilise
 const hex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),oct=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -185,23 +185,22 @@ async function signer(cle,g){
   envoyer(cle)
  }catch(e){avis=e&&e.message==='cle'?'Cette clé n’est pas celle des serveurs. Préviens Claude.':'Rien n’a été signé. Tu peux recommencer.'}
  finally{occupe=false;dessinerV();dessinerD()}}
-// iOS coupe parfois la première requête quand la fenêtre Face ID se ferme : on attend un instant, puis on insiste, par deux chemins. Un doublon est sans effet.
+// iOS coupe parfois la première requête quand la fenêtre Face ID se ferme : on attend un instant, puis on insiste. Un doublon est sans effet.
 async function partir(u,o){const a=new AbortController(),t=setTimeout(()=>a.abort(),12e3);try{const r=await fetch(u,{...o,signal:a.signal});if(!r.ok)throw new Error('code '+r.status)}finally{clearTimeout(t)}}
 const enRoute=new Set();async function envoyer(cle){const e=E[cle];if(!e||e.parti||enRoute.has(cle))return;enRoute.add(cle);e.refus=false;dessinerV();dessinerD();
  for(const d of[500,2500,6e3]){await new Promise(r=>setTimeout(r,d));
-  try{await partir(RELAIS,{method:'POST',body:e.m});e.parti=true;break}catch(x){e.err=x.name==='AbortError'?'trop lent':x.message}
-  try{await partir(RELAIS+'/publish?message='+encodeURIComponent(e.m),{cache:'no-store'});e.parti=true;break}catch(x){if(!e.err.includes(' / '))e.err+=' / '+(x.name==='AbortError'?'trop lent':x.message)}}
+  try{await partir(RELAIS,{method:'POST',body:e.m});e.parti=true;break}catch(x){e.err=x.name==='AbortError'?'trop lent':x.message==='code 503'?'boîte indisponible, passe par GitHub':x.message}}
  enRoute.delete(cle);e.refus=!e.parti;garder();dessinerV();dessinerD();if(e.parti)setTimeout(suivre,15e3)}
-const relancer=()=>{for(const k in E)if(!E[k].parti&&!perime(E[k]))envoyer(k)};
+const relancer=async()=>{for(const k in E)if(!E[k].parti&&!perime(E[k]))await envoyer(k)}; // l'un après l'autre : deux dépôts simultanés pourraient s'écraser
 const fini=e=>e.g.serveurs.every(s=>/^(ok|echec|deja|inconnu|remplace)$/.test(e.rep[s])),perime=e=>!fini(e)&&Date.now()-e.t>72e5;
 let suT=0;async function suivre(){ // réponses des serveurs, tant qu'un geste envoyé n'est pas terminé
- clearTimeout(suT);const L=Object.values(E).filter(e=>e.parti&&!fini(e)&&Date.now()-e.t<432e5);if(!L.length||document.hidden)return;
- try{for(const l of(await lireBrut(ANNONCES,'text','/json?poll=1&since=12h')).split('\n').slice(-3000)){let m;try{m=JSON.parse(JSON.parse(l).message)}catch(e){continue}
-   const e=m&&L.find(x=>x.h===m.h);if(e&&e.g.serveurs.includes(m.s)&&/^(recu|ok|echec|deja|inconnu|remplace)$/.test(m.e)&&!(m.e==='recu'&&e.rep[m.s]))e.rep[m.s]=m.e}garder();dessinerV();dessinerD()}catch(e){}
+ clearTimeout(suT);const L=Object.values(E).filter(e=>e.parti&&!fini(e)&&Date.now()-e.t<432e5).sort((a,b)=>b.t-a.t);if(!L.length||document.hidden)return;
+ try{for(const e of L.slice(0,6)){const j=(await lireBrut(RELAIS,'json','?suivi='+e.h)).etats||{};for(const x of e.g.serveurs){const v=j[x];if(/^(recu|ok|echec|deja|inconnu|remplace)$/.test(v)&&!(v==='recu'&&e.rep[x]))e.rep[x]=v}
+  if(!Object.keys(e.rep).length&&!perime(e)&&Date.now()-(e.der||e.t)>9e4){e.der=Date.now();partir(RELAIS,{method:'POST',body:e.m}).catch(()=>{})}}garder();dessinerV();dessinerD()}catch(e){}
  suT=setTimeout(suivre,Date.now()-Math.max(...L.map(e=>e.t))<12e5?15e3:12e4)}
 const MOTS={recu:['wa','en cours…'],ok:['ok','fait ✓'],echec:['ko','échec : Claude regarde'],deja:['ok','déjà fait ✓'],inconnu:['wa','déjà lancé : demande à Claude'],remplace:['wa','remplacé par ta réponse suivante']};
 function etatGeste(cle){const e=E[cle];
- return`<p class="${e.parti?'ok':'wa'}" role="status">${e.onglet?'Envoi fait dans l’onglet : tu dois y voir « id » et ton message.':e.parti?'Signé et envoyé ✓':e.refus?'Signé, mais pas envoyé ('+esc(e.err||'coupure')+').':'Signé. Envoi…'}</p>`+(e.parti?'<ul class="li">'+e.g.serveurs.map(s=>{const m=MOTS[e.rep[s]]||['mu','attendu (1 à 2 min)'];return`<li style="grid-template-columns:1fr auto"><span>${esc(s)}</span><b class="${m[0]}">${m[1]}</b></li>`}).join('')+'</ul>':'')+(!e.parti&&e.refus?'<button class="bt p" type="button" data-a="renvoi">Renvoyer</button><a class="bt m" data-a="onglet" target="_blank" rel="noopener noreferrer" href="'+RELAIS+'/publish?message='+encodeURIComponent(e.m)+'">Envoyer par un onglet</a>':'')}
+ return`<p class="${e.parti?'ok':'wa'}" role="status">${e.parti?'Signé et envoyé ✓':e.refus?'Signé, mais pas envoyé ('+esc(e.err||'coupure')+').':'Signé. Envoi…'}</p>`+(e.parti?'<ul class="li">'+e.g.serveurs.map(s=>{const m=MOTS[e.rep[s]]||['mu','attendu (1 à 3 min)'];return`<li style="grid-template-columns:1fr auto"><span>${esc(s)}</span><b class="${m[0]}">${m[1]}</b></li>`}).join('')+'</ul>':'')+(!e.parti&&e.refus?'<button class="bt p" type="button" data-a="renvoi">Renvoyer</button>':'')}
 const d0=v=>v.d.id;
 function dessinerV(){
  const L=(V||[]).filter(v=>v.b),ill=(V||[]).length-L.length,n=L.length,meme=v=>{const e=E[v.d.id],d=v.d;return e&&(d.genre==='poser'?e.g.acte==='poser'&&e.g.sha===d.empreinte&&e.g.nom===d.script&&e.g.serveurs.every(s=>serv(d).includes(s)):e.g.acte==='reponse'&&e.g.phrase===d[e.g.choix])?e:null},signe=v=>{const e=meme(v);return e&&!perime(e)&&!revoir[d0(v)]?e:null},faits=v=>v.d.genre==='poser'&&serv(v.d).every(s=>v.x.fait.includes(s)),att=L.filter(v=>!faits(v)&&!signe(v)).length+ill;
@@ -233,7 +232,6 @@ $('val').onclick=async ev=>{const b=ev.target.closest('[data-a]'),v=vue;if(!b||!
  if(a==='face')return v.x.bon===true&&reste.length&&actif(reste)?signer(d.id,{acte:'poser',serveurs:reste,id:d.id,nom:d.script,sha:d.empreinte}):0;
  if((a==='oui'||a==='non')&&actif(['aede-ia']))return signer(d.id,{acte:'reponse',serveurs:['aede-ia'],id:d.id,choix:a,phrase:d[a]});
  if(a==='renvoi')return envoyer(d.id);
- if(a==='onglet'){const e=E[d.id];e.parti=e.onglet=true;garder();setTimeout(dessinerV,1500);setTimeout(suivre,15e3);return}
  if(a==='revoir'||a==='garde'){revoir[d.id]=a==='revoir';avis='';return dessinerV()}
  if(a==='raz')delete etape[v.k];else etape[v.k]={a,ok:await copier(a==='pose'?d.empreinte:d[a])};
  dessinerV()};
@@ -241,7 +239,7 @@ $('val').onclick=async ev=>{const b=ev.target.closest('[data-a]'),v=vue;if(!b||!
 let dHtml='';function dessinerD(){
  let e=E['-dialogue'];if(e&&(perime(e)||fini(e)&&(dlgEtat===e.g.etat||Date.now()-e.t>432e5)))e=null;
  const m=e?e.g.etat==='MARCHE':dlgEtat==='MARCHE',su=e||dlgEtat,F=actif(IAS),att=e&&m&&dlgEtat==='ARRET',mot=!su?'Régler':m?'Arrêter':'Relancer',ko=e&&Object.values(e.rep).includes('echec');
- let h=`<div class="hd" style="align-items:center"><span>Dialogue des IA : <b class="${ko?'ko':!su||att||e&&!fini(e)?'wa':m?'ok':'wa'}">${!su?'inconnu':ko?'réglage en échec':e&&!fini(e)?(m?'reprise':'arrêt')+(e.parti?' envoyé…':e.refus?' non envoyé':'…'):att?'reprise en attente':m?'en marche':'arrêté'}</b></span>`+(e&&!e.parti&&e.refus?'<button class="bt m" type="button" data-b="renvoi" style="width:auto">Renvoyer</button><a class="bt m" data-b="onglet" style="width:auto" target="_blank" rel="noopener noreferrer" href="'+RELAIS+'/publish?message='+encodeURIComponent(e.m)+'">Onglet</a>':F&&su?`<button class="bt m" type="button" data-b="${m?'ARRET':'MARCHE'}" style="width:auto">${mot}</button>`:`<a class="bt m" style="width:auto" target="_blank" rel="noopener" href="https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml">${mot}</a>`)+'</div>';
+ let h=`<div class="hd" style="align-items:center"><span>Dialogue des IA : <b class="${ko?'ko':!su||att||e&&!fini(e)?'wa':m?'ok':'wa'}">${!su?'inconnu':ko?'réglage en échec':e&&!fini(e)?(m?'reprise':'arrêt')+(e.parti?' envoyé…':e.refus?' non envoyé':'…'):att?'reprise en attente':m?'en marche':'arrêté'}</b></span>`+(e&&!e.parti&&e.refus?'<button class="bt m" type="button" data-b="renvoi" style="width:auto">Renvoyer</button>':F&&su?`<button class="bt m" type="button" data-b="${m?'ARRET':'MARCHE'}" style="width:auto">${mot}</button>`:`<a class="bt m" style="width:auto" target="_blank" rel="noopener" href="https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml">${mot}</a>`)+'</div>';
  if(K&&!K.cle){let c='';try{c=localStorage.getItem('cle_face')||''}catch(x){}c=c||cleNeuve;
   h+=!faceIci()?'<p class="mu" style="margin:.6vh 0 0">Pour activer Face ID, ouvre cette page dans Safari.</p>':c?`<p style="margin:.6vh 0">Clé créée ✓ Colle-la à Claude :</p><p class="cit cle">${esc(c)}</p><button class="bt p m" type="button" data-b="copie">${cleCopiee?'Copiée ✓':'Copier ma clé'}</button>`:`<button class="bt p m" type="button" data-b="creer" style="margin-top:.8vh">Activer Face ID</button>${cleErr?'<p class="wa" style="margin:.6vh 0 0">Rien n’a été créé. Tu peux recommencer.</p>':''}`}
  if(h!==dHtml){dHtml=h;$('dlp').innerHTML=h}}
@@ -255,7 +253,6 @@ $('dlp').onclick=async ev=>{const b=ev.target.closest('[data-b]');if(!b||occupe)
  if(a==='creer')return creer();
  if(a==='copie'){const p=$('dlp').querySelector('.cit').textContent;cleCopiee=await copier(p);return dessinerD()}
  if(a==='renvoi')return envoyer('-dialogue');
- if(a==='onglet'){const e=E['-dialogue'];e.parti=e.onglet=true;garder();setTimeout(dessinerD,1500);setTimeout(suivre,15e3);return}
  signer('-dialogue',{acte:'dialogue',serveurs:IAS,etat:a})};
 valider();setInterval(()=>{if(!document.hidden)valider()},6e4);
 lire();setInterval(()=>{if(!document.hidden)lire()},30000);setInterval(frais,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){CT={};essais=0;lire();valider();setTimeout(relancer,1500)}});addEventListener('online',relancer);setTimeout(relancer,2500);
