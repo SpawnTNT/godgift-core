@@ -29,6 +29,7 @@ def rt(r):
     if '/serveur/X.sh' in u: return r.fulfill(status=200,body=ST['script'],headers=hd)
     if 'ordre_' in u and ST.get('os') and ST['os'] not in u: return r.fulfill(status=404,headers=hd)
     if 'ordre_' in u: return r.fulfill(status=200,json=ST['ordre'],headers=hd) if ST['ordre'] else r.fulfill(status=404,headers=hd)
+    if 'DIALOGUE' in u and ST.get('dko'): return r.fulfill(status=429,headers=hd)
     if 'DIALOGUE' in u: return r.fulfill(status=200,body=ST['dlg'],headers=hd)
     if 'api/reseau' in u or 'donnees' in u or 'reseau.json' in u: return r.fulfill(status=200,json=RES,headers=hd)
     return r.abort()
@@ -126,6 +127,7 @@ with sync_playwright() as pw:
     p.context.close(); ST['os']='ordre_aede-ia'; ST['k']={"cle":k,"id":i,"actifs":TOUS}; p=ouvrir(b); c2=p.cdp.send('WebAuthn.clearCredentials',{'authenticatorId':p.aid}); V('R6 un serveur déjà fait par GitHub : bouton pour les autres',p.locator('[data-a=face]').count()==1,txt(p))
     vu=p.evaluate("async()=>{let g;navigator.credentials.get=async o=>{g=new TextDecoder().decode(o.publicKey.challenge);throw 0};document.querySelector('[data-a=face]').click();await new Promise(r=>setTimeout(r,200));return JSON.parse(g).serveurs}"); V('R6 il n’est pas signé une 2e fois',vu==IA,vu); ST['ordre']=None; ST['os']=None
     V('pas d’erreur de page (2)',not p.err,p.err)
+    p.evaluate("()=>localStorage.removeItem('gestes')"); p.reload(); p.wait_for_timeout(900); p.locator('#nval').click(); p.wait_for_timeout(900); ST['dko']=True; maj(p); V('D dialogue illisible : dernier état connu, et c’est dit','(dernier relevé)' in txt(p) and 'inconnu' not in txt(p),txt(p)); V('D tient',max(deb(p))<=1,deb(p)); p.evaluate("()=>localStorage.removeItem('dlg')"); maj(p); V('D jamais lu : inconnu','inconnu' in txt(p),txt(p)); ST['dko']=False; maj(p)
     # geste perdu en route alors que la page le croit envoyé : elle le redépose
     ntfy['gestes'].clear(); ntfy['annonces'].clear(); q0=int(time.time()*1000)-100000
     met({'r3':dict(E0,g=dict(base,sha=H,t=q0),t=q0,m='PERDU',rep={})}); ST['ordre']=None; p.wait_for_timeout(1500); V('C geste sans réponse après 90 s : redéposé une fois',ntfy['gestes'].count('PERDU')==1,ntfy['gestes']); maj(p); V('C pas de rafale',ntfy['gestes'].count('PERDU')==1)

@@ -1,15 +1,4 @@
 {
  "maj": "2026-12-25",
- "demandes": [
-  {
-   "id": "essai-face-1",
-   "genre": "reponse",
-   "titre": "Essai de Face ID",
-   "quoi": "Vérifie que ta réponse signée arrive jusqu'à ton Drive. Elle ne déclenche rien d'autre.",
-   "risque": "Aucun.",
-   "sinon": "Oui ou Non, l'essai marche pareil.",
-   "oui": "Oui, c'est un essai du bouton Face ID.",
-   "non": "Non, c'est un essai du bouton Face ID."
-  }
- ]
+ "demandes": []
 }

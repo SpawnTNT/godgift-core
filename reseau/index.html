@@ -167,7 +167,8 @@ async function valider(){
  try{const j=await lireBrut('valider.json','json');if(!Array.isArray(j.demandes))throw 0;
   L=await Promise.all(j.demandes.map(async d=>{const b=bonne(d);return{d,k:JSON.stringify(d),b,x:b&&d.genre==='poser'?await controler(d):{fait:[],git:[]}}}))}catch(e){L=null}
  if(n===vTour){vErr=!L;if(L)V=L;if(k)K=k;dessinerV();if((V||[]).some(v=>v.x.bon===null)&&essais<6){essais++;setTimeout(valider,4e3)}}
- try{const t=(await lireBrut(BRUT+'godgift-core/main/serveur/DIALOGUE.txt','text')).trim();dlgEtat=t==='MARCHE'||t==='ARRET'?t:''}catch(e){dlgEtat=''}
+ try{const t=(await lireBrut(BRUT+'godgift-core/main/serveur/DIALOGUE.txt','text')).trim();dlgEtat=t==='MARCHE'||t==='ARRET'?t:'';dlgVieux=false;if(dlgEtat)try{localStorage.setItem('dlg',JSON.stringify({e:dlgEtat,t:Date.now()}))}catch(e){}}catch(e){ // GitHub muet (fréquent en 4G) : dernier état connu, de moins de 24 h, et on le dit
+  let m=null;try{m=JSON.parse(localStorage.getItem('dlg'))}catch(x){}dlgVieux=!!m&&/^(MARCHE|ARRET)$/.test(m.e)&&Date.now()-m.t<864e5;dlgEtat=dlgVieux?m.e:''}
  suivre();dessinerD()}
 async function copier(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
 // Signature : Face ID signe le texte exact du geste (demande, serveurs, empreinte ou phrase, heure). La signature est revérifiée ici avant l'envoi.
@@ -239,11 +240,11 @@ $('val').onclick=async ev=>{const b=ev.target.closest('[data-a]'),v=vue;if(!b||!
 let dHtml='';function dessinerD(){
  let e=E['-dialogue'];if(e&&(perime(e)||fini(e)&&(dlgEtat===e.g.etat||Date.now()-e.t>432e5)))e=null;
  const m=e?e.g.etat==='MARCHE':dlgEtat==='MARCHE',su=e||dlgEtat,F=actif(IAS),att=e&&m&&dlgEtat==='ARRET',mot=!su?'Régler':m?'Arrêter':'Relancer',ko=e&&Object.values(e.rep).includes('echec');
- let h=`<div class="hd" style="align-items:center"><span>Dialogue des IA : <b class="${ko?'ko':!su||att||e&&!fini(e)?'wa':m?'ok':'wa'}">${!su?'inconnu':ko?'réglage en échec':e&&!fini(e)?(m?'reprise':'arrêt')+(e.parti?' envoyé…':e.refus?' non envoyé':'…'):att?'reprise en attente':m?'en marche':'arrêté'}</b></span>`+(e&&!e.parti&&e.refus?'<button class="bt m" type="button" data-b="renvoi" style="width:auto">Renvoyer</button>':F&&su?`<button class="bt m" type="button" data-b="${m?'ARRET':'MARCHE'}" style="width:auto">${mot}</button>`:`<a class="bt m" style="width:auto" target="_blank" rel="noopener" href="https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml">${mot}</a>`)+'</div>';
+ let h=`<div class="hd" style="align-items:center"><span>Dialogue des IA : <b class="${ko?'ko':!su||att||e&&!fini(e)?'wa':m?'ok':'wa'}">${!su?'inconnu':ko?'réglage en échec':e&&!fini(e)?(m?'reprise':'arrêt')+(e.parti?' envoyé…':e.refus?' non envoyé':'…'):att?'reprise en attente':(m?'en marche':'arrêté')+(dlgVieux&&!e?' (dernier relevé)':'')}</b></span>`+(e&&!e.parti&&e.refus?'<button class="bt m" type="button" data-b="renvoi" style="width:auto">Renvoyer</button>':F&&su?`<button class="bt m" type="button" data-b="${m?'ARRET':'MARCHE'}" style="width:auto">${mot}</button>`:`<a class="bt m" style="width:auto" target="_blank" rel="noopener" href="https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml">${mot}</a>`)+'</div>';
  if(K&&!K.cle){let c='';try{c=localStorage.getItem('cle_face')||''}catch(x){}c=c||cleNeuve;
   h+=!faceIci()?'<p class="mu" style="margin:.6vh 0 0">Pour activer Face ID, ouvre cette page dans Safari.</p>':c?`<p style="margin:.6vh 0">Clé créée ✓ Colle-la à Claude :</p><p class="cit cle">${esc(c)}</p><button class="bt p m" type="button" data-b="copie">${cleCopiee?'Copiée ✓':'Copier ma clé'}</button>`:`<button class="bt p m" type="button" data-b="creer" style="margin-top:.8vh">Activer Face ID</button>${cleErr?'<p class="wa" style="margin:.6vh 0 0">Rien n’a été créé. Tu peux recommencer.</p>':''}`}
  if(h!==dHtml){dHtml=h;$('dlp').innerHTML=h}}
-let cleNeuve='',cleCopiee=false,cleErr=false;
+var dlgVieux=false;let cleNeuve='',cleCopiee=false,cleErr=false;
 async function creer(){ // clé d'accès neuve : la moitié secrète reste dans le trousseau d'Arthur, seule la moitié publique sort d'ici
  if(occupe)return;occupe=true;cleErr=false;
  try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{id:location.hostname,name:'Cockpit GodGift'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'Arthur, cockpit GodGift',displayName:'Arthur, cockpit GodGift'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'required',userVerification:'required'},attestation:'none',timeout:12e4}}),p=c.response.getPublicKey();
