@@ -141,7 +141,7 @@ const nb=x=>Number.isFinite(x)?x.toLocaleString('fr-FR'):'—';
 async function visites(){
  await Promise.all([un(SITE+'telechargements').then(j=>{TE=j}).catch(()=>{}),fetch(SITE+'visites',{cache:'no-store'}).then(async r=>{const j=await r.json();if(!r.ok||!j.jours){VIe=r.status===503?'à brancher':'en panne';VI=null}else{VI=j;VIe=''}}).catch(()=>{VIe='illisible'})]);dessinerVi()}
 function dessinerVi(){
- $('vj').textContent=VI?nb(VI.aujourdhui):VIe||'…';$('vj').className='n'+(VI?'':' wa');$('vji').textContent=VI?nb(VI.sept_jours)+' en 7 jours':VIe==='à brancher'?'il manque la clé':'\u00a0';
+ $('vj').textContent=VI?nb(VI.aujourdhui):VIe||'…';$('vj').className='n'+(VI?'':' wa');$('vj').style.fontSize=VI?'':'1.25em';$('vji').textContent=VI?nb(VI.sept_jours)+' en 7 jours':VIe==='à brancher'?'il manque la clé':'\u00a0';
  const S=TE?Object.entries(TE.par_source||{}).filter(([k])=>k.startsWith('gc-')):[],bout=S.reduce((a,[,n])=>a+n,0),os=o=>S.filter(([k])=>k.startsWith('gc-'+o)).reduce((a,[,n])=>a+n,0);
  $('tj').textContent=TE?nb(TE.aujourdhui.externe):'—';$('tji').textContent=TE?nb(TE.total.externe)+' en tout':'compteur illisible';
  const J=[...Array(7)].map((_,k)=>new Date(Date.now()-(6-k)*864e5).toISOString().slice(0,10)),V7=J.map(k=>VI?((VI.jours[k]||{}).visites||0):null),T7=J.map(k=>TE?((TE.par_jour||{})[k]||0):null),mx=Math.max(1,...V7,...T7);

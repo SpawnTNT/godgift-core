@@ -1,6 +1,11 @@
 {
- "maj": "2026-12-25T17:49:04+01:00",
+ "maj": "2026-12-26T13:25:53+01:00",
  "gestes": [
+  {
+   "etat": "attente",
+   "titre": "Signer la v0.2.32",
+   "texte": "GitHub, dépôt « signature », « signer v5 ». Tout est écrit dans GESTES.md."
+  },
   {
    "etat": "attente",
    "titre": "Ancienne adresse du site",

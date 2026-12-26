@@ -10,7 +10,6 @@ case "$(hostname -s)" in citadelle-2) IA=Claude; D=0;; citadelle-chatgpt) IA=Cha
 [ "$(id -u)" = 0 ] && [ -f $U/godgift.service ] && [ -f $U/aede-ia-tour.service ] && id aede-ia >/dev/null 2>&1 || { ko "0 l'IA de ce serveur n'est pas encore branchée : rien touché"; exit 1; }
 [ -L $I/travail ] && rm -f $I/travail; install -d -o gg -g gg -m 700 $E; install -d -o aede-ia -g aede-ia -m 700 $I/travail
 systemctl disable --now aede-ia-tour.timer 2>/dev/null; systemctl stop aede-ia-tour.service 2>/dev/null   # rallumée seulement si tout est vert
-# Identités complètes des trois citadelles, lues dans les messages signés déjà vérifiés ici (une seule possible par identifiant court, sinon arrêt)
 cat > $L/dialogue.py.neuf <<'PYDIA'
 #!/usr/bin/python3 -B
 # Dialogue entre les IA des trois citadelles permanentes. Ce programme-ci tourne sous le compte de la citadelle ; l'IA ne peut que l'appeler, sans argument libre.
@@ -360,17 +359,11 @@ if __name__ == "__main__":
         sys.exit(1)
 PYTOUR
 mv -f $L/dialogue.py.neuf $L/dialogue.py; mv -f $L/tour_dialogue.py.neuf $L/tour_dialogue.py; chmod 644 $L/dialogue.py $L/tour_dialogue.py
-python3 -I - "$IA" $C/messages.json $C/identite.json <<'PY' || { ko "1 identités des trois citadelles : ARRET"; exit 1; }
+python3 -I - "$IA" $C/identite.json <<'PY' || { ko "1 identités des trois citadelles : ARRET"; exit 1; }
 import json, os, sys
-CO = {"Claude": "f9f452bc", "ChatGPT": "cf20dc13", "Gemini": "0f10a3f4"}
-ia, moi = sys.argv[1], json.load(open(sys.argv[3]))["citadelle"]
-vus = {v["m"]["de"]["citadelle"] for v in json.load(open(sys.argv[2])).values() if isinstance(v, dict) and "m" in v} | {moi}
-ids = {}
-for n, c in CO.items():
-    l = [x for x in vus if x.startswith(c)]
-    if len(l) != 1 or len(l[0]) != 16:
-        sys.exit("citadelle de " + n + " : " + str(len(l)) + " trouvée(s)")
-    ids[n] = l[0]
+# v0.2.32 : identifiants entiers écrits ici (mêmes que PREMIERES_PLACES du programme) ; messages.json n'existe plus
+ids = {"Claude": "f9f452bcb36e40c4", "ChatGPT": "cf20dc1364181811", "Gemini": "0f10a3f4527606a1"}
+ia, moi = sys.argv[1], json.load(open(sys.argv[2]))["citadelle"]
 if ids[ia] != moi:
     sys.exit("ce serveur n'est pas la citadelle de " + ia)
 p = "/etc/aede-dialogue.json"
