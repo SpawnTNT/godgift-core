@@ -1,11 +1,6 @@
 {
- "maj": "2026-12-26T16:59:31+01:00",
+ "maj": "2026-12-26T17:22:14+01:00",
  "gestes": [
-  {
-   "etat": "attente",
-   "titre": "Signer la v0.2.33",
-   "texte": "GitHub, dépôt « signature », « signer v5 ». Tout est écrit dans GESTES.md."
-  },
   {
    "etat": "attente",
    "titre": "Ancienne adresse du site",
@@ -18,13 +13,13 @@
   },
   {
    "etat": "fait",
-   "titre": "Visites branchées",
-   "texte": "Le nombre de visites s'affiche depuis le 26/12."
+   "titre": "v0.2.33 signée et en ligne",
+   "texte": "Windows, Mac et Linux, le 26/12 à 17 h 22."
   },
   {
    "etat": "fait",
-   "titre": "v0.2.32 signée et en ligne",
-   "texte": "Windows, Mac et Linux, le 26/12 à 14 h 23."
+   "titre": "Visites branchées",
+   "texte": "Le nombre de visites s'affiche depuis le 26/12."
   },
   {
    "etat": "fait",
