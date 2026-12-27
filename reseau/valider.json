@@ -1,33 +1,4 @@
 {
  "maj": "2026-12-27",
- "demandes": [
-  {
-   "id": "accueil-joueurs-2",
-   "genre": "poser",
-   "titre": "Message de bienvenue aux arrivants",
-   "quoi": "Chaque nouvelle citadelle du réseau reçoit une bienvenue, en français et en anglais, d’un seul de tes trois serveurs. Les réponses de niveau 2 continuent.",
-   "risque": "Faible : texte fixe, sans IA, un message par jour et par serveur au plus. Si la pose échoue, la version d’avant est remise.",
-   "sinon": "Celui qui arrive sans écrire ne reçoit aucun message.",
-   "serveurs": [
-    "citadelle-2",
-    "citadelle-chatgpt",
-    "citadelle-gemini"
-   ],
-   "script": "ACCUEILLIR.sh",
-   "empreinte": "4770890584802977ea03386ee8b33b23577f1def6daeb47bbd1a69762a21965b"
-  },
-  {
-   "id": "tour-de-guet-phare-1",
-   "genre": "poser",
-   "titre": "Tour de guet sur le phare",
-   "quoi": "Ton serveur principal compte les programmes GodGift Core allumés, même ceux qui n’ont pas rejoint le réseau.",
-   "risque": "Faible : il compte sans rien bloquer. Les adresses restent en mémoire une heure au plus ; seuls des nombres en sortent.",
-   "sinon": "On ne voit que ceux qui rejoignent le réseau.",
-   "serveurs": [
-    "aede-ia"
-   ],
-   "script": "COMPTER_LECTEURS.sh",
-   "empreinte": "7dda2a578965770f641ca433ab3ed81ecc3fc5414fe8f66fa3b0e7c323143532"
-  }
- ]
+ "demandes": []
 }
