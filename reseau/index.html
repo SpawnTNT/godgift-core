@@ -83,7 +83,7 @@ function alertes(){const P=[];if(D.phare&&D.phare.etat!=='vert')return['le phare
 function trier(d){const h=new Set((d.citadelles||[]).filter(c=>c.essai&&!(d.noms||{})[c.id]).map(c=>c.id));d.masques=h.size;d.bancs=[...(d.bancs||[]),...h];const B=new Set(d.bancs);d.citadelles=(d.citadelles||[]).filter(c=>!B.has(c.id));d.annonces=(d.annonces||[]).filter(a=>!B.has(a.id));d.fil=(d.fil||[]).filter(m=>!B.has(m.de));return d}
 let enCours=false;async function lire(){if(enCours)return;enCours=true;try{await lire1()}finally{enCours=false}}
 async function lire1(){
- try{const d=trier(await chercher());if(!D||d.maj>D.maj)D=d;err='';
+ try{const d=trier(await chercher());if(!D||d.maj>D.maj)D=d;err='';if(!dlgEtat){dlgDernier();if(dlgEtat)dessinerD()}
   const S=signaux(),k=new Set(S.map(cle));if(vus)for(const x of S)if(!vus.has(cle(x))){neufs.add(cle(x));setTimeout(()=>voler(x),200)}vus=k;
  }catch(e){err='lecture impossible, nouvel essai bientôt'}
  rendre()}
@@ -207,6 +207,8 @@ async function controler1(d){ // le script servi est-il bien celui de l'empreint
   try{if((await lireServ('A_POSER_'+s+'.txt','text')).trim()===d.script)x.git.push(s)}catch(e){}
   try{const o=await lireBrut(BRUT+'serveur/main/ordre_'+s+'.json','json');if(o.nom===d.script&&await hex(oct(o.script))===d.empreinte)x.fait.push(s)}catch(e){}}));
  x.git.sort();x.fait.sort();return x}
+// Dernier état connu de l'interrupteur, quand GitHub ne répond pas : celui de ce téléphone ou celui du relevé public, le plus récent
+function dlgDernier(){let m=null;try{m=JSON.parse(localStorage.getItem('dlg'))}catch(x){}const q=D&&D.dialogue;if(q&&q.etat&&(!m||Date.parse(q.maj)>m.t))m={e:q.etat,t:Date.parse(q.maj)};dlgVieux=!!m&&/^(MARCHE|ARRET)$/.test(m.e)&&Date.now()-m.t<864e5;dlgEtat=dlgVieux?m.e:''}
 async function valider(){
  const n=++vTour;let L=null,k=null;
  try{k=await lireBrut('cle_face.json','json')}catch(e){}
@@ -214,7 +216,7 @@ async function valider(){
   L=await Promise.all(j.demandes.map(async d=>{const b=bonne(d);return{d,k:JSON.stringify(d),b,x:b&&d.genre==='poser'?await controler(d):{fait:[],git:[]}}}))}catch(e){L=null}
  if(n===vTour){vErr=!L;if(L)V=L;if(k)K=k;dessinerV();if((V||[]).some(v=>v.x.bon===null)&&essais<6){essais++;setTimeout(valider,4e3)}}
  try{const t=(await lireBrut(BRUT+'godgift-core/main/serveur/DIALOGUE.txt','text')).trim();dlgEtat=t==='MARCHE'||t==='ARRET'?t:'';dlgVieux=false;if(dlgEtat)try{localStorage.setItem('dlg',JSON.stringify({e:dlgEtat,t:Date.now()}))}catch(e){}}catch(e){ // GitHub muet (fréquent en 4G) : dernier état connu, de moins de 24 h, et on le dit
-  let m=null;try{m=JSON.parse(localStorage.getItem('dlg'))}catch(x){}dlgVieux=!!m&&/^(MARCHE|ARRET)$/.test(m.e)&&Date.now()-m.t<864e5;dlgEtat=dlgVieux?m.e:''}
+  dlgDernier()}
  suivre();dessinerD()}
 async function copier(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
 // Signature : Face ID signe le texte exact du geste (demande, serveurs, empreinte ou phrase, heure). La signature est revérifiée ici avant l'envoi.

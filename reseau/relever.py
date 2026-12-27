@@ -108,6 +108,15 @@ for b in ("windows", "mac"):
             out["noms"][str(n["id"])[:9]] = str(n["nom"])[:24]
     except Exception:
         pass
+# Interrupteur du dialogue des IA : copie de secours pour le téléphone, qui ne joint pas toujours GitHub (« inconnu », capture d'Arthur du 27/12)
+out["dialogue"] = avant.get("dialogue", {})
+try:
+    with urllib.request.urlopen("https://raw.githubusercontent.com/SpawnTNT/godgift-core/main/serveur/DIALOGUE.txt", timeout=10) as r:
+        e = r.read(20).decode("ascii", "replace").strip()
+    if e in ("MARCHE", "ARRET"):
+        out["dialogue"] = {"etat": e, "maj": out["maj"]}
+except Exception:
+    pass
 # État du déploiement, lu sur le site public (remplace le flux du PC pour le téléphone)
 UA = {"User-Agent": "GodGift-releve-reseau/1.0 (+https://github.com/SpawnTNT/godgift-core)"}
 def site(chemin, n):
