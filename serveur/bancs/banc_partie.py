@@ -23,4 +23,8 @@ R.append(ok("un seul point du soir",P.message(d4,q,[(N,1,0),(soir-timedelta(minu
 d5=base(partie=q,accueils={"aaaa·0001":z(N),"ffff·9999":z(N),"f9f4·52bc":z(N)}); w=P.suivre(d5,N)
 R.append(ok("niveau 2 : seulement pour un joueur connu",list(w["niveau2"])==["aaaa·0001"]))
 m=P.message(d5,w,[(N,1,0)],N+timedelta(hours=2)); R.append(ok("niveau 2 annoncé une fois","niveau 2 : aaaa" in m and "niveau2=1" in m and P.message(d5,w,[(N,1,1)],N+timedelta(hours=2)) is None))
+v=P.suivre(base(c("aaaa·0001"),partie=w),N,{"aaaa·0001"}); R.append(ok("répétition ajoutée après coup : départ annulé",not v["joueurs"] and not v["niveau2"] and v["debut"] is None))
+v=P.suivre(base(c("eeee·0001"),partie=v),N,{"aaaa·0001"}); R.append(ok("... puis le vrai premier joueur lance la partie",list(v["joueurs"])==["eeee·0001"] and v["debut"]))
+A=P.suivre(base(),N); m=P.message(base(),A,[(N,1,0)],N+timedelta(minutes=2)); R.append(ok("retrait annoncé une fois","Répétition retirée" in m and "joueurs=0" in m and P.message(base(),A,[(N,1,0),(N+timedelta(minutes=2),0,0)],N+timedelta(hours=9)) is None))
+m=P.message(base(),v,[(N,1,0),(N+timedelta(minutes=2),0,0)],N+timedelta(hours=9)); R.append(ok("vrai premier joueur annoncé comme le départ après une répétition","commence" in m and "eeee" in m))
 sys.exit(not all(R))

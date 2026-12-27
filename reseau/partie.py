@@ -17,18 +17,29 @@ def date(t):
         return None
 
 
-def suivre(d, maintenant):
+def repetition():
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "repetition.txt"), encoding="utf-8") as f:
+            return {x.strip() for x in f if re.fullmatch(r"[0-9a-f]{4}·[0-9a-f]{4}", x.strip())}
+    except OSError:
+        return set()
+
+
+def suivre(d, maintenant, essais=frozenset()):
     """Ajoute les nouveaux joueurs. Un joueur parti reste compté ; nos citadelles, le phare et les essais ne jouent pas."""
     p = dict(d["partie"]) if isinstance(d.get("partie"), dict) else {}
     j = dict(p.get("joueurs") or {})
-    exclus = NOTRES | {d.get("phare", {}).get("id")} | set(d.get("noms", {})) | set(d.get("bancs", []))
+    if essais & set(j):  # une répétition ajoutée après coup est retirée, et le départ recalculé
+        j, p["debut"] = {i: t for i, t in j.items() if i not in essais}, None
+    exclus = NOTRES | essais | {d.get("phare", {}).get("id")} | set(d.get("noms", {})) | set(d.get("bancs", []))
     for c in d.get("citadelles", []):
         i = str(c.get("id"))
         if c.get("essai") or i in exclus or i in j or len(j) >= MAX or not re.fullmatch(r"[0-9a-f]{4}·[0-9a-f]{4}", i):
             continue
         t = date(c.get("premier"))
         j[i] = min(t or maintenant, maintenant).strftime("%Y-%m-%dT%H:%M:%SZ")
-    n2 = dict(p.get("niveau2") or {})
+    n2 = {i: t for i, t in (p.get("niveau2") or {}).items() if i in j}
+    p["repetition"] = sorted(essais)
     for i, t in (d.get("accueils") or {}).items():
         if i in j and i not in n2 and date(t):
             n2[i] = t
@@ -40,11 +51,13 @@ def suivre(d, maintenant):
 def message(d, p, dits, maintenant):
     """Le texte à envoyer maintenant, ou None. dits : [(heure, joueurs annoncés, niveaux 2 annoncés)] de nos messages passés."""
     j = p["joueurs"]
+    dernier, connus, connus2 = max(dits, default=(None, 0, 0))  # seul le dernier message compte : une répétition retirée fait redescendre le total
+    if dits and len(j) < connus:
+        return f"Répétition retirée. Joueurs : {len(j)}.\n<!-- joueurs={len(j)} niveau2={len(p.get('niveau2', {}))} -->"
     if not j:  # un seul message d'essai, puis silence jusqu'au premier joueur
         return None if dits else "Les notifications de la partie marchent. Prochaine nouvelle : la première citadelle extérieure.\n<!-- joueurs=0 niveau2=0 -->"
-    dernier, connus = max((x[0] for x in dits), default=None), max((x[1] for x in dits), default=0)
     n2 = p.get("niveau2", {})
-    k = len(n2) - max((x[2] for x in dits), default=0)
+    k = len(n2) - connus2
     n, ici = len(j) - connus, maintenant.astimezone(PARIS)
     if dernier and maintenant - dernier < timedelta(hours=1):
         return None
@@ -69,7 +82,7 @@ def gh(*a):
 def main():
     f = sys.argv[1]
     d, maintenant = json.load(open(f, encoding="utf-8")), datetime.now(timezone.utc)
-    p = d["partie"] = suivre(d, maintenant)
+    p = d["partie"] = suivre(d, maintenant, repetition())
     try:
         if os.environ.get("VEILLE_A_BLANC"):
             print("à blanc :", message(d, p, [], maintenant))

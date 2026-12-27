@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [reseau/relever.py, reseau/veille.py, reseau/partie.py, reseau/regler_dialogue.py, reseau/cle_face.json, serveur/face.py, .github/workflows/reseau_releve.yml]
+    paths: [reseau/relever.py, reseau/veille.py, reseau/partie.py, reseau/repetition.txt, reseau/regler_dialogue.py, reseau/cle_face.json, serveur/face.py, .github/workflows/reseau_releve.yml]
 permissions: {contents: write, issues: write}  # issues : l'alerte de veille.py
 concurrency: {group: releve, cancel-in-progress: "${{ github.event_name != 'schedule' }}"}
 jobs:
