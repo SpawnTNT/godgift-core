@@ -1,10 +1,15 @@
 {
- "maj": "2026-12-26T17:22:14+01:00",
+ "maj": "2026-12-27T14:46:00+01:00",
  "gestes": [
   {
    "etat": "attente",
+   "titre": "Ouvrir les 3 phares",
+   "texte": "Page Valider : un geste Face ID pour les trois serveurs."
+  },
+  {
+   "etat": "fait",
    "titre": "Ancienne adresse du site",
-   "texte": "Sur le PC : la commande de redirection, 5 à 10 minutes."
+   "texte": "angedeleau.com mène au nouveau site depuis le 27/12 à 10 h 37."
   },
   {
    "etat": "attente",

@@ -1,4 +1,20 @@
 {
- "maj": "2026-12-25",
- "demandes": []
+ "maj": "2026-12-27",
+ "demandes": [
+  {
+   "id": "phares-1",
+   "genre": "poser",
+   "titre": "Ouvrir les 3 phares",
+   "quoi": "Tes serveurs Claude, ChatGPT et Gemini deviennent aussi des phares. Si le phare principal tombe, les messages ont trois autres points de passage.",
+   "risque": "Moyen : une porte s'ouvre sur chaque serveur et leur registre signé devient lisible par tous. Le cockpit reste fermé. Au moindre échec, retour automatique.",
+   "sinon": "Le réseau continue avec un seul phare.",
+   "serveurs": [
+    "citadelle-2",
+    "citadelle-chatgpt",
+    "citadelle-gemini"
+   ],
+   "script": "OUVRIR_PHARE.sh",
+   "empreinte": "8a68b107f3e88879bb6206fa35ada681d5b7ec12e6b14df641156dfd6b163577"
+  }
+ ]
 }
