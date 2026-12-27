@@ -10,7 +10,7 @@ try:
     avant = json.load(open(OUT, encoding="utf-8"))  # relevé d'avant : garde l'historique des annonces
 except (OSError, ValueError):
     avant = {}
-out = {"maj": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "phare": {"etat": "rouge"}, "citadelles": [], "messages": {}, "fil": [], "annonces": avant.get("annonces", []), "partie": avant.get("partie", {})}  # partie : tenue par partie.py
+out = {"maj": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "phare": {"etat": "rouge"}, "citadelles": [], "messages": {}, "fil": [], "annonces": avant.get("annonces", []), "partie": avant.get("partie", {}), "guet": avant.get("guet", {})}  # partie : tenue par partie.py
 try:
     c = lire("/gg/carte")
     out["phare"] = {"etat": "vert", "id": str(c.get("citadelle", ""))[:4] + "·" + str(c.get("citadelle", ""))[4:8], "version": c.get("version")}
@@ -122,6 +122,11 @@ try:
     out["site"]["version"] = next((l.split(":", 1)[1].strip() for l in vt.splitlines() if l.startswith("version:")), None)
     m = re.search(r"GodGift_Core_v(\d+\.\d+\.\d+)_mac_linux\.tar\.gz", site("/installer-linux", 300000).decode("utf-8", "replace"))
     out["site"]["mac_linux"] = m.group(1) if m else None
+    try:  # tour de guet : lue avec le site, toutes les 10 min ; une panne ici ne casse rien
+        g = json.loads(site("/api/guet", 100000))["jours"]
+        out["guet"] = {**out["guet"], "maj": out["maj"], "jours": {k: g[k] for k in sorted(g)[-8:]}}
+    except Exception:
+        pass
     out["site_lu"] = out["maj"]
 except StopIteration:
     out["site"], out["site_lu"] = avant["site"], avant["site_lu"]

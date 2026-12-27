@@ -75,6 +75,21 @@ def message(d, p, dits, maintenant):
     return f"{t}\n\nJoueurs : {len(j)}, dont {len(n2)} au niveau 2. Messages des joueurs en 24 h : {actes}.\nCockpit : https://spawntnt.github.io/godgift-core/\nPour couper ces notifications, fermer ce ticket.\n<!-- joueurs={len(j)} niveau2={len(n2)} -->"
 
 
+MIENS = 2  # le PC et le Mac d'Arthur : les seuls ordinateurs attendus chez les particuliers
+
+
+def guetter(d, maintenant):
+    """Tour de guet : (texte, record) si on n'a jamais vu autant d'ordinateurs allumés le même jour, sinon None. Donc un message par nouveau record, jamais en boucle."""
+    g = d.get("guet") if isinstance(d.get("guet"), dict) else {}
+    j = g.get("jours") if isinstance(g.get("jours"), dict) else {}
+    k = maintenant.strftime("%Y-%m-%d")
+    n = (j.get(k) or {}).get("maison", 0)
+    if not isinstance(n, int) or n <= max(MIENS, g.get("record", 0)):
+        return None
+    pays = ", ".join(f"{c} {x}" for c, x in sorted((j[k].get("pays") or {}).items(), key=lambda y: -y[1])[:5] if re.fullmatch(r"[A-Z]{2}", str(c)) and isinstance(x, int))
+    return f"**Tour de guet** : {n} ordinateurs avec GodGift Core allumés aujourd'hui, dont {MIENS} au plus à Arthur ({pays}). Ils n'ont pas forcément rejoint le réseau. Indice, pas une preuve : le nom du programme peut être imité.", n
+
+
 def gh(*a):
     return subprocess.run(["gh", *a, "-R", DEPOT], capture_output=True, text=True, timeout=60, check=True).stdout
 
@@ -96,6 +111,10 @@ def main():
                 if x:
                     gh("issue", "comment", str(TICKET), "--body", x)
                     print("notification envoyée")
+                y = guetter(d, maintenant)
+                if y:
+                    gh("issue", "comment", str(TICKET), "--body", y[0])
+                    d["guet"]["record"] = y[1]
     except Exception as e:  # GitHub muet : la partie est quand même enregistrée
         print("notification impossible :", type(e).__name__)
     s = json.dumps(d, ensure_ascii=False)

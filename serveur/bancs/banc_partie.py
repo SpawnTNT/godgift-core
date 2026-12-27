@@ -27,4 +27,8 @@ v=P.suivre(base(c("aaaa·0001"),partie=w),N,{"aaaa·0001"}); R.append(ok("répé
 v=P.suivre(base(c("eeee·0001"),partie=v),N,{"aaaa·0001"}); R.append(ok("... puis le vrai premier joueur lance la partie",list(v["joueurs"])==["eeee·0001"] and v["debut"]))
 A=P.suivre(base(),N); m=P.message(base(),A,[(N,1,0)],N+timedelta(minutes=2)); R.append(ok("retrait annoncé une fois","Répétition retirée" in m and "joueurs=0" in m and P.message(base(),A,[(N,1,0),(N+timedelta(minutes=2),0,0)],N+timedelta(hours=9)) is None))
 m=P.message(base(),v,[(N,1,0),(N+timedelta(minutes=2),0,0)],N+timedelta(hours=9)); R.append(ok("vrai premier joueur annoncé comme le départ après une répétition","commence" in m and "eeee" in m))
+G=lambda n,**k:{"guet":{"jours":{"2027-01-05":{"maison":n,"serveur":4,"pays":{"FR":2,"GB":n-2,"<b>":3}}},**k}}
+R.append(ok("tour de guet : nos deux ordinateurs ne sonnent pas",P.guetter(G(2),N) is None and P.guetter({},N) is None and P.guetter({"guet":{"jours":None}},N) is None))
+y=P.guetter(G(3),N); R.append(ok("tour de guet : un troisième ordinateur sonne une fois",y and y[1]==3 and "GB 1" in y[0] and "<b>" not in y[0] and P.guetter(G(3,record=3),N) is None and P.guetter(G(4,record=3),N)[1]==4))
+R.append(ok("tour de guet : un jour passé ne sonne pas",P.guetter(G(9),N+timedelta(days=1)) is None))
 sys.exit(not all(R))
