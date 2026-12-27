@@ -6,12 +6,11 @@ Connecté à GitHub. Rien de secret sur cette page.
 
 Rien à signer. La v0.2.33 est en ligne sur Windows, Mac et Linux.
 
-Phare de la citadelle Claude : les phares Gemini et ChatGPT sont ouverts depuis le 27/12. Le troisième ne répond pas de l'extérieur. Se connecter à la console Hetzner, page Firewalls.
-
 Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 
 ## Déjà fait
 
+- Les 3 phares (Claude, ChatGPT, Gemini) sont ouverts et vérifiés de l'extérieur, le 27/12.
 - K. Signature Windows v0.2.33, le 26/12 à 17:14.
 - J. Signature Windows v0.2.32, le 26/12 à 14:14.
 - I. Dialogue automatique des trois IA en route, le 25/12 à 17:43.
