@@ -80,16 +80,23 @@ except Exception as e:  # une donnée anormale ne prive pas le cockpit de ses me
     out["accueils_erreur"] = str(e)[:120]
 # Épreuve du niveau 3 : les messages s'effacent du réseau au bout de 7 jours, l'épreuve en dure 14. On archive ici les messages signés entiers
 # (chacun peut revérifier la signature) : le premier engagement de chaque citadelle, et ses 3 premières réponses.
-out["niveau3"] = avant.get("niveau3") if isinstance(avant.get("niveau3"), dict) else {}
+# Fichier à part (niveau3.json) : une avalanche de réponses n'alourdit pas le cockpit.
+N3 = os.path.join(os.path.dirname(os.path.abspath(OUT)), "niveau3.json")
 try:
+    n3 = json.load(open(N3, encoding="utf-8")) if os.path.exists(N3) else {}
+    neuf = False
     for x in sorted((x for x in lus if isinstance(x, dict) and isinstance(x.get("m"), dict)), key=lambda x: x.get("seq", 0)):
         c = x["m"].get("corps") if isinstance(x["m"].get("corps"), dict) else {}
         t = {"Niveau 3 engagement": ("engagements", 1), "Niveau 3 réponse": ("reponses", 3)}.get(c.get("sujet"))
         cid = str(x["m"].get("de", {}).get("citadelle", ""))[:16]
-        if t and (cid in out["niveau3"] or len(out["niveau3"]) < 1000):
-            l = out["niveau3"].setdefault(cid, {}).setdefault(t[0], [])
+        if t and (cid in n3 or len(n3) < 1000):
+            l = n3.setdefault(cid, {}).setdefault(t[0], [])
             if len(l) < t[1] and all(y["seq"] != x["seq"] for y in l):
                 l.append({"seq": x["seq"], "m": x["m"]})
+                neuf = True
+    if neuf or not os.path.exists(N3):
+        json.dump(n3, open(N3 + ".neuf", "w", encoding="utf-8"), ensure_ascii=False)
+        os.replace(N3 + ".neuf", N3)
 except Exception as e:
     out["niveau3_erreur"] = str(e)[:120]
 # Noms d'affichage des citadelles d'essai (branches essai-*), écrits par citadelle_essai.py

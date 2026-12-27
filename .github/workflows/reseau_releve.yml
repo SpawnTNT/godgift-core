@@ -24,6 +24,7 @@ jobs:
           git remote add origin "$(git -C .. remote get-url origin)"
           git config http.https://github.com/.extraheader "$(git -C .. config --get http.https://github.com/.extraheader)"
           git fetch -q --depth 1 origin donnees && git show FETCH_HEAD:reseau.json > reseau.json || echo '{}' > reseau.json
+          git show FETCH_HEAD:niveau3.json > niveau3.json 2>/dev/null || rm -f niveau3.json  # archive du niveau 3
           git commit -q --allow-empty -m debut; rate=0
           for i in $(seq 1 $TOURS); do
             python3 ../reseau/relever.py http://2.31.204.41:8790 reseau.json > /dev/null
@@ -31,7 +32,7 @@ jobs:
             # GitHub garde chaque adresse 5 min en mémoire : un nom de fichier par minute (et les 2 suivantes) évite les vieilles réponses.
             n=$(($(date +%s)/60)); mkdir -p m; for k in 0 1 2; do cp reseau.json m/$((n+k)).json; done
             for f in m/*.json; do b=$(basename $f .json); [ $b -ge $((n-8)) ] || git rm -q --cached --ignore-unmatch $f; [ $b -ge $((n-8)) ] || mv $f /tmp/; done
-            git add reseau.json m; git commit -q --amend -m "releve $(date -u +%FT%TZ)"
+            git add reseau.json m; [ ! -f niveau3.json ] || git add niveau3.json; git commit -q --amend -m "releve $(date -u +%FT%TZ)"
             git push -qf origin donnees && rate=0 || rate=$((rate+1)); [ $rate -lt 5 ] || exit 1
             python3 ../reseau/veille.py reseau.json || echo "veille en panne, le relevé continue"
             timeout 15 python3 ../reseau/regler_dialogue.py || true  # recopie le réglage signé par Face ID
