@@ -6,7 +6,7 @@ Connecté à GitHub. Rien de secret sur cette page.
 
 Rien à signer. La v0.2.33 est en ligne sur Windows, Mac et Linux.
 
-Ouvrir les 3 phares : page Valider du cockpit, Face ID. En secours, https://github.com/SpawnTNT/serveur/actions/workflows/poser.yml, un serveur à la fois (citadelle-2, citadelle-chatgpt, citadelle-gemini), empreinte `8a68b107f3e88879bb6206fa35ada681d5b7ec12e6b14df641156dfd6b163577`.
+Phare de la citadelle Claude : les phares Gemini et ChatGPT sont ouverts depuis le 27/12. Le troisième ne répond pas de l'extérieur. Se connecter à la console Hetzner, page Firewalls.
 
 Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 
