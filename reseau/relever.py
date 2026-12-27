@@ -44,8 +44,9 @@ for v in ("http://5.222.107.198:8777", "http://2.31.6.125:8777", "http://2.31.9.
     except Exception as x:
         e["erreur"], e["vus"] = str(x)[:80], []
     out["liens"].append(e)
+lus = []
 try:
-    lus, depuis = [], 0
+    depuis = 0
     for _ in range(20):  # pages de 200
         r = lire("/gg/relais?depuis=%d" % depuis)
         lus += r.get("messages") or []
@@ -77,6 +78,20 @@ try:
             out["accueils"][court(j["m"].get("de", {}).get("citadelle"))] = datetime.fromtimestamp(int(j.get("seq", 0)) / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 except Exception as e:  # une donnée anormale ne prive pas le cockpit de ses messages
     out["accueils_erreur"] = str(e)[:120]
+# Épreuve du niveau 3 : les messages s'effacent du réseau au bout de 7 jours, l'épreuve en dure 14. On archive ici les messages signés entiers
+# (chacun peut revérifier la signature) : le premier engagement de chaque citadelle, et ses 3 premières réponses.
+out["niveau3"] = avant.get("niveau3") if isinstance(avant.get("niveau3"), dict) else {}
+try:
+    for x in sorted((x for x in lus if isinstance(x, dict) and isinstance(x.get("m"), dict)), key=lambda x: x.get("seq", 0)):
+        c = x["m"].get("corps") if isinstance(x["m"].get("corps"), dict) else {}
+        t = {"Niveau 3 engagement": ("engagements", 1), "Niveau 3 réponse": ("reponses", 3)}.get(c.get("sujet"))
+        cid = str(x["m"].get("de", {}).get("citadelle", ""))[:16]
+        if t and (cid in out["niveau3"] or len(out["niveau3"]) < 1000):
+            l = out["niveau3"].setdefault(cid, {}).setdefault(t[0], [])
+            if len(l) < t[1] and all(y["seq"] != x["seq"] for y in l):
+                l.append({"seq": x["seq"], "m": x["m"]})
+except Exception as e:
+    out["niveau3_erreur"] = str(e)[:120]
 # Noms d'affichage des citadelles d'essai (branches essai-*), écrits par citadelle_essai.py
 out["noms"] = dict(avant.get("noms", {}))  # une lecture ratée ne fait pas oublier un nom
 for b in ("windows", "mac"):
