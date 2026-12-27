@@ -56,8 +56,11 @@ const hm=t=>{const d=new Date(t);return isNaN(d)?'—':min(t)<1200?d.toLocaleTim
 const age=t=>{const m=Math.floor(min(t));return isNaN(m)?'jamais':m<1?'à l’instant':m<60?'il y a '+m+' min':m<2880?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j'};
 const ver=v=>String(v||'?').replace('-candidat','');
 let G=[],D=null,err='',vus=null,neufs=new Set(),C=[],pos={},ph={};
-const cle=x=>x.k+x.id+x.t;
-function signaux(){const F=D.fil||[];return[...(D.annonces||[]).map(a=>({k:'a',id:a.id,t:a.t,x:`${nom(a.id)} s’annonce au phare`})),...F.map(m=>{const v=F.find(y=>m.vers&&y.e===m.vers);return{k:'m',id:m.de,t:m.t,vers:v&&v.de,x:`${nom(m.de)} ${v?'répond à '+nom(v.de):'écrit au réseau'} : ${m.quoi||TYPES[m.type]||m.type}`}})].sort((a,b)=>String(b.t).localeCompare(String(a.t)))}
+const cle=x=>x.k+x.id+(x.vers||'')+x.t;
+// Liens réels : une ligne verte entre deux citadelles = l'une s'est présentée au phare de l'autre depuis moins de 30 min (relevé chez ce phare).
+const liens=()=>(D.liens||[]).filter(l=>l.etat==='vert'&&l.phare).flatMap(l=>l.vus.filter(v=>!v.essai&&min(v.vu)<30).map(v=>({de:v.id,a:l.phare,t:v.vu})));
+const dehors=()=>(D.citadelles||[]).filter(c=>!NOMS[c.id]&&!c.essai);
+function signaux(){const F=D.fil||[];return[...dehors().map(c=>({k:'n',id:c.id,t:c.premier,x:`Nouvelle citadelle : ${c.id}`})),...liens().map(l=>({k:'l',id:l.de,vers:l.a,t:l.t,x:`${nom(l.de)} se relie à ${nom(l.a)}`})),...(D.annonces||[]).map(a=>({k:'a',id:a.id,t:a.t,x:`${nom(a.id)} s’annonce au phare`})),...F.map(m=>{const v=F.find(y=>m.vers&&y.e===m.vers);return{k:'m',id:m.de,t:m.t,vers:v&&v.de,x:`${nom(m.de)} ${v?'répond à '+nom(v.de):'écrit au réseau'} : ${m.quoi||TYPES[m.type]||m.type}`}})].sort((a,b)=>String(b.t).localeCompare(String(a.t)))}
 async function un(u,o){const a=new AbortController(),t=setTimeout(()=>a.abort(),8000);try{const r=await fetch(u,{cache:'no-store',signal:a.signal,...o});if(!r.ok)throw 0;const d=await r.json();if(!d.maj)throw 0;return d}finally{clearTimeout(t)}}
 // Le fichier de la minute, celui d'avant, puis le fichier fixe et l'interface de GitHub si le premier a vieilli.
 async function chercher0(){const n=Math.floor(Date.now()/6e4);let d=null;
@@ -68,7 +71,7 @@ const DIRECT='https://www.angedeleau.com/api/reseau';let fond=null,fondT=0,sansD
 async function chercher(){
  if(Date.now()<sansDirect)return chercher0();
  let v;try{v=await un(DIRECT)}catch(e){sansDirect=Date.now()+6e5;return chercher0()}
- if(!fond||Date.now()-fondT>6e5){try{fond=await chercher0();fondT=Date.now()}catch(e){}}
+ if(!fond||Date.now()-fondT>9e4){try{fond=await chercher0();fondT=Date.now()}catch(e){}}
  const A=[...((fond&&fond.annonces)||[])];for(const c of v.citadelles)if(!A.some(a=>a.id===c.id&&a.t===c.vu))A.push({id:c.id,t:c.vu});
  if(fond)fond.annonces=A;return{...(fond||{}),...v,annonces:A}}
 const PERM=['f9f4·52bc','cf20·dc13','0f10·a3f4'];
@@ -89,7 +92,7 @@ function rendre(){
  const F=D.fil||[],L=(D.citadelles||[]).map(c=>({...c,ligne:min(c.vu)<30,la:true}));for(const m of F)if(!L.some(c=>c.id===m.de))L.push({id:m.de,version:m.version,vu:m.t});
  C=L.sort((a,b)=>String(a.premier||a.vu).localeCompare(String(b.premier||b.vu)));
  const S=signaux(),ligne=(t,x,n)=>`<li class="${n?'neuf':''}"><time>${esc(hm(t))}</time><span class="t">${x}</span></li>`;
- $('sig').innerHTML=S.slice(0,innerWidth<800?3:12).map(x=>ligne(x.t,(x.k==='m'?'✉ ':'◉ ')+esc(x.x),neufs.has(cle(x)))).join('')||'<li>Aucun signal.</li>';neufs.clear();
+ $('sig').innerHTML=S.slice(0,innerWidth<800?3:12).map(x=>ligne(x.t,({m:'✉ ',l:'⇄ ',n:'★ '}[x.k]||'◉ ')+esc(x.x),neufs.has(cle(x)))).join('')||'<li>Aucun signal.</li>';neufs.clear();
  $('msg').innerHTML=F.map(m=>{const v=F.find(y=>m.vers&&y.e===m.vers);return ligne(m.t,`<b>${esc(nom(m.de))} → ${esc(v?nom(v.de):'tout le réseau')}</b>${v?' <span class="ok">↩ réponse</span>':''}<br>${esc(m.texte?'« '+m.texte+' »':m.quoi)}`)}).join('')||'<li>Aucun message.</li>';
  $('cit').innerHTML=C.map(c=>{const A=(D.annonces||[]).filter(a=>a.id===c.id&&min(a.t)<180),pr=PERIODE-min(c.vu),e=c.ligne?'ok':c.la?'wa':'mu';
   const serre=C.length>3,tete=`<div class="hd"><h2>${esc(nom(c.id))}</h2><b class="${e}">${c.ligne?'en ligne':c.la?'silencieuse':'hors ligne'}</b></div>`,barre=`<svg class="fr" viewBox="0 0 300 26" preserveAspectRatio="none" role="img" aria-label="${A.length} annonces en 3 heures"><rect y="12" width="300" height="2" fill="#24314f"/>${A.map(a=>`<rect x="${(297*(1-min(a.t)/180)).toFixed(1)}" y="3" width="3" height="20" fill="#3ecf8e"/>`).join('')}</svg>`;
@@ -109,23 +112,29 @@ function rendre(){
  const s=D.site||{},p=D.phare||{};$('vp').textContent=p.etat==='vert'?'v'+ver(p.version):'injoignable';$('vp').className='n '+(p.etat==='vert'?'':'ko');$('vpi').textContent=p.id||'';$('vs').textContent=s.version||'—';$('vw').textContent=s.windows?'v'+s.windows:'—';$('vwi').textContent=s.windows_sha?'empreinte '+s.windows_sha+'…':'';$('vm').textContent=s.mac_linux?'v'+s.mac_linux:'—';
  $('maj').innerHTML=[{n:'Phare',v:p.version},...C.map(c=>({n:nom(c.id),v:c.version}))].map(x=>{const o=ver(x.v)===s.mac_linux;return`<li style="grid-template-columns:1fr auto"><span>${esc(x.n)}</span><b class="${o?'ok':'wa'}">v${esc(ver(x.v))} ${o?'✓':'à mettre à jour'}</b></li>`}).join('');
  ['sig','msg','maj','ges'].forEach(i=>couper($(i)));dessin(S)}
+// Arc entre deux citadelles, courbé vers l'extérieur pour contourner le phare du centre.
+const ctl=(p,q)=>{const mx=(p.x+q.x)/2,my=(p.y+q.y)/2,dx=mx-ph.x,dy=my-ph.y,d=Math.hypot(dx,dy)||1,f=Math.max(0,Math.min(ph.x,ph.y)*.62-d);return{x:mx+dx/d*f,y:my+dy/d*f}};
+const arc=(p,q)=>{const c=ctl(p,q);return`M${p.x} ${p.y}Q${c.x} ${c.y} ${q.x} ${q.y}`};
 function dessin(S){
  const s=$('s'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;s.setAttribute('viewBox',`0 0 ${W} ${H}`);
- const n=C.length,r=Math.max(16,Math.min(34,Math.min(W,H)*(n>12?.045:n>5?.062:.09))),cx=W/2,cy=H/2-6,A=Math.max(60,W/2-r*2.4-16),Bh=Math.max(40,cy-r-14),Bb=Math.max(40,H-cy-r-44),R=r*1.2;pos={};ph={x:cx,y:cy};
+ const n=C.length,r=Math.max(16,Math.min(34,Math.min(W,H)*(n>12?.045:n>5?.062:.09))),cx=W/2,cy=H/2-6,A=Math.max(60,W/2-r*2.4-16),Bh=Math.max(40,cy-r-14),Bb=Math.max(40,H-cy-r-62),R=r*1.2;pos={};ph={x:cx,y:cy};
  C.forEach((c,i)=>{const a=(n===2?Math.PI:-Math.PI/2)+2*Math.PI*i/Math.max(n,1),k=n>14&&i%2?.62:1;pos[c.id]={x:cx+A*k*Math.cos(a),y:cy+(Math.sin(a)<0?Bh:Bb)*k*Math.sin(a)}});
- let h=C.map(c=>`<line x1="${cx}" y1="${cy}" x2="${pos[c.id].x}" y2="${pos[c.id].y}" stroke="${c.ligne?'#d4af5a':'#3a4870'}" stroke-width="${c.ligne?2:1}" ${c.ligne?'':'stroke-dasharray="4 6"'} opacity=".6"/>`).join('')+'<g id="vol"></g>';
+ let h=C.map(c=>`<line x1="${cx}" y1="${cy}" x2="${pos[c.id].x}" y2="${pos[c.id].y}" stroke="${c.ligne?'#d4af5a':'#3a4870'}" stroke-width="${c.ligne?2:1}" ${c.ligne?'':'stroke-dasharray="4 6"'} opacity=".6"/>`).join('');
+ const vu2=new Set();for(const l of liens()){const p=pos[l.de],q=pos[l.a],k=[l.de,l.a].sort().join();if(!p||!q||vu2.has(k))continue;vu2.add(k);h+=`<path d="${arc(p,q)}" fill="none" stroke="#3ecf8e" stroke-width="2.5" opacity=".85"/>`}
+ h+='<g id="vol"></g>';const nl=vu2.size+' lien'+(vu2.size>1?'s':'')+' entre citadelles · '+dehors().length+' venue'+(dehors().length>1?'s':'')+' de l’extérieur';
  const ok=D.phare&&D.phare.etat==='vert';
  h+=`<circle cx="${cx}" cy="${cy}" r="${R*1.5}" fill="#d4af5a" opacity=".13"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#0c1430" stroke="${ok?'#3ecf8e':'#ff6b6f'}" stroke-width="3"/><path d="M${cx-R*.28} ${cy+R*.6}L${cx-R*.16} ${cy-R*.2}H${cx+R*.16}L${cx+R*.28} ${cy+R*.6}ZM${cx-R*.24} ${cy-R*.28}h${R*.48}l${-R*.24} ${-R*.36}z" fill="#d4af5a"/><text x="${cx}" y="${cy+R+18}" text-anchor="middle" fill="#eef1f7" font-size="15" font-weight="700">Phare</text>`;
  C.forEach((c,i)=>{const p=pos[c.id],q=c.ligne?'#3ecf8e':c.la?'#f2c94c':'#6d7a9c',u=r/10;
   if(c.ligne)h+=`<circle class="on1" cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="${q}" stroke-width="2" style="animation-delay:${-i*.5}s"/>`;
   h+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#0c1430" stroke="${q}" stroke-width="3"/><path d="M${p.x-5*u} ${p.y+5*u}v${-9*u}h${2*u}v${2*u}h${2*u}v${-2*u}h${2*u}v${2*u}h${2*u}v${-2*u}h${2*u}v${9*u}h${-3.5*u}v${-3*u}h${-3*u}v${3*u}z" fill="${c.la?'#eef1f7':'#6d7a9c'}"/>`;
   if(n<=9)h+=`<text x="${p.x}" y="${p.y+r+18}" text-anchor="middle" fill="#eef1f7" font-size="15" font-weight="700">${esc(nom(c.id))}</text><text x="${p.x}" y="${p.y+r+34}" text-anchor="middle" fill="#a5b0ca" font-size="13">${c.la?esc(hm(c.vu)):'hors ligne'}</text>`});
+ h+=`<text x="${cx}" y="${H-8}" text-anchor="middle" fill="#a5b0ca" font-size="13">${esc(nl)}</text>`;
  s.innerHTML=h}
 // Un point part de la citadelle vers le phare (annonce, or) ou jusqu'au destinataire (message, vert).
 function voler(x){const g=$('vol'),p=pos[x.id];if(!g||!p||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  const V=x.k==='a'?[null]:x.vers?[x.vers]:C.filter(c=>c.ligne&&c.id!==x.id).slice(0,12).map(c=>c.id);
- for(const v of V.length?V:[null]){const q=v&&pos[v],e=document.createElementNS('http://www.w3.org/2000/svg','circle');e.setAttribute('r',7);e.setAttribute('fill',x.k==='a'?'#d4af5a':'#3ecf8e');g.append(e);
-  const T=q?3200:1900,t0=performance.now();(function pas(t){const k=Math.min(1,(t-t0)/T),z=q?k*2:k,[a,b,f]=z<=1?[p,ph,z]:[ph,q,z-1];e.setAttribute('cx',a.x+(b.x-a.x)*f);e.setAttribute('cy',a.y+(b.y-a.y)*f);e.setAttribute('opacity',Math.min(1,(1-k)*6));k<1&&e.isConnected?requestAnimationFrame(pas):e.remove()})(t0)}}
+ for(const v of V.length?V:[null]){const q=v&&pos[v],e=document.createElementNS('http://www.w3.org/2000/svg','circle');e.setAttribute('r',7);e.setAttribute('fill',x.k==='a'?'#d4af5a':x.k==='l'?'#b8ffdc':'#3ecf8e');g.append(e);
+  const T=q?3200:1900,t0=performance.now();(function pas(t){const k=Math.min(1,(t-t0)/T),z=q?k*2:k,[a,b,f]=z<=1?[p,ph,z]:[ph,q,z-1],n=x.k==='l'&&q?ctl(p,q):null,B=i=>n?(1-k)*(1-k)*p[i]+2*k*(1-k)*n[i]+k*k*q[i]:a[i]+(b[i]-a[i])*f;e.setAttribute('cx',B('x'));e.setAttribute('cy',B('y'));e.setAttribute('opacity',Math.min(1,(1-k)*6));k<1&&e.isConnected?requestAnimationFrame(pas):e.remove()})(t0)}}
 let tour=0;setInterval(()=>{if(!D||document.hidden)return;const S=signaux().slice(0,5);if(S.length)voler(S[tour++%S.length])},4000); // revoit les 5 derniers signaux
 const P=$('p'),B=[...document.querySelectorAll('nav .d')],ici=()=>Math.round(P.scrollLeft/P.clientWidth),aller=i=>P.scrollTo({left:Math.max(0,Math.min(B.length-1,i))*P.clientWidth,behavior:'smooth'});
 let mk=-1;const marque=()=>{const k=ici();if(k===mk)return;mk=k;B.forEach((b,i)=>b.setAttribute('aria-current',i===k));const n=$('nv'),b=B[k];n.scrollTo({left:b.offsetLeft-n.offsetLeft-(n.clientWidth-b.offsetWidth)/2,behavior:'smooth'})};P.addEventListener('scroll',marque,{passive:true});marque();
@@ -147,7 +156,7 @@ function dessinerVi(){
  const J=[...Array(7)].map((_,k)=>new Date(Date.now()-(6-k)*864e5).toISOString().slice(0,10)),V7=J.map(k=>VI?((VI.jours[k]||{}).visites||0):null),T7=J.map(k=>TE?((TE.par_jour||{})[k]||0):null),mx=Math.max(1,...V7,...T7);
  
  const li=(a,b)=>`<li style="grid-template-columns:auto minmax(0,1fr)"><span class="mu">${a}</span><b style="text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b}</b></li>`,o=(VI&&VI.origines||[]).slice(0,2).map(x=>esc(x.nom||'directe')+' '+nb(x.n)).join(' · '),pg=(VI&&VI.pages||[]).slice(0,2).map(x=>esc(x.nom)+' '+nb(x.n)).join(' · ');
- $('vl').innerHTML=(TE?li('Par les boutons du site',nb(bout))+li('Windows · Mac · Linux',[os('win'),os('mac'),os('linux')].map(nb).join(' · ')):'')+(TE&&(TE.par_source||{}).direct?li('Sans origine, nos serveurs compris',nb(TE.par_source.direct)):'')+(o?li('Origines',o):'')+(pg?li('Pages vues',pg):'')
+ $('vl').innerHTML=(D?li('Citadelles venues de l’extérieur',nb(dehors().length)):'')+(TE?li('Par les boutons du site',nb(bout))+li('Windows · Mac · Linux',[os('win'),os('mac'),os('linux')].map(nb).join(' · ')):'')+(TE&&(TE.par_source||{}).direct?li('Sans origine, nos serveurs compris',nb(TE.par_source.direct)):'')+(o?li('Origines',o):'')+(pg?li('Pages vues',pg):'')
  const g=$('vg');g.innerHTML='';const W=g.clientWidth,H=g.clientHeight;if(W&&H){const L=W/7,b=Math.min(26,L*.34),hb=H-40;
   g.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">`+J.map((k,i)=>{const x=L*i+L/2,barre=(v,dx,c)=>v===null?'':`<rect x="${x+dx}" y="${20+hb*(1-v/mx)}" width="${b}" height="${Math.max(v?2:0,hb*v/mx)}" rx="3" fill="${c}"/><text x="${x+dx+b/2}" y="${14+hb*(1-v/mx)}" text-anchor="middle" fill="#eef1f7" font-size="12">${v||''}</text>`;
    return barre(V7[i],VI?-b-1:0,'#d4af5a')+barre(T7[i],VI?1:-b/2,'#3ecf8e')+`<text x="${x}" y="${H-4}" text-anchor="middle" fill="#a5b0ca" font-size="13">${k.slice(8)}/${k.slice(5,7)}</text>`}).join('')+'</svg>'}}

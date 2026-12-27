@@ -3,8 +3,8 @@ Aucune signature n'est faite ici ; les données sont celles que tout le monde pe
 import json, os, re, sys, urllib.request
 from datetime import datetime, timezone
 U, OUT = sys.argv[1].rstrip("/"), sys.argv[2]
-def lire(p):
-    with urllib.request.urlopen(U + p, timeout=15) as r:
+def lire(p, u=None, delai=15):
+    with urllib.request.urlopen((u or U) + p, timeout=delai) as r:
         return json.loads(r.read(2_000_000))
 try:
     avant = json.load(open(OUT, encoding="utf-8"))  # relevé d'avant : garde l'historique des annonces
@@ -28,6 +28,22 @@ try:
     out["annonces"] = sorted(out["annonces"], key=lambda a: a["t"])[-80:]
 except Exception as e:
     out["presences_erreur"] = str(e)[:120]
+# Liens réels entre citadelles : chaque autre phare publie la liste des citadelles qui se sont présentées chez lui.
+# Un phare qui ne répond pas est écrit « rouge » : aucun lien n'est supposé.
+out["liens"] = []
+for v in ("http://5.222.107.198:8777", "http://2.31.6.125:8777", "http://2.31.9.179:8777"):
+    e = {"adresse": v, "etat": "rouge", "phare": next((x.get("phare") for x in avant.get("liens", []) if x.get("adresse") == v), None), "vus": []}
+    try:
+        k = str(lire("/gg/carte", v, 6).get("citadelle", ""))
+        e["phare"] = k[:4] + "·" + k[4:8]
+        for p in lire("/gg/presences", v, 6)[:256]:
+            i = str(p.get("carte", {}).get("citadelle", ""))
+            if i != k:
+                e["vus"].append({"id": i[:4] + "·" + i[4:8], "vu": str(p.get("vu"))[:20], "premier": str(p.get("premier"))[:20], "essai": bool(p.get("carte", {}).get("test"))})
+        e["etat"] = "vert"
+    except Exception as x:
+        e["erreur"], e["vus"] = str(x)[:80], []
+    out["liens"].append(e)
 try:
     lus, depuis = [], 0
     for _ in range(20):  # pages de 200
