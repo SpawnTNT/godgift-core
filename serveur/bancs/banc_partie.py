@@ -1,0 +1,23 @@
+import sys; import os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../reseau'))
+import partie as P
+from datetime import datetime,timedelta,timezone
+N=datetime(2027,1,5,10,0,tzinfo=timezone.utc); z=lambda t:t.strftime("%Y-%m-%dT%H:%M:%SZ")
+c=lambda i,**k:{"id":i,"essai":False,"premier":z(N-timedelta(minutes=5)),**k}
+base=lambda *x,**k:{"phare":{"id":"da10·8079"},"citadelles":[c(i) for i in P.NOTRES]+list(x),**k}
+ok=lambda n,v:(print("VERT " if v else "ROUGE",n), v)[1]
+R=[]
+p=P.suivre(base(c("da10·8079"),c("aaaa·0001",essai=True),c("<b>x"),bancs=["aaaa·0002"]),N); R.append(ok("nos citadelles, phare, essais, id truqué ne lancent rien",not p["joueurs"] and p["debut"] is None))
+R.append(ok("aucun message sans joueur",P.message(base(),p,[(N,0)],N+timedelta(days=9)) is None and "marchent" in P.message(base(),p,[],N)))
+d=base(c("aaaa·0001")); p=P.suivre(d,N); m=P.message(d,p,[],N); print(m)
+R.append(ok("première extérieure : la partie commence","commence" in m and "joueurs=1" in m and p["debut"]))
+d2=base(partie=p); q=P.suivre(d2,N+timedelta(days=1)); R.append(ok("joueur parti : partie toujours lancée",q["debut"]==p["debut"] and len(q["joueurs"])==1))
+R.append(ok("pas de répétition",P.message(d2,q,[(N,1)],N+timedelta(hours=2)) is None))
+d3=base(*[c(f"bbbb·{k:04x}") for k in range(900)],partie=p); r=P.suivre(d3,N)
+R.append(ok("plafond de 500",len(r["joueurs"])==500))
+R.append(ok("un message par heure au plus",P.message(d3,r,[(N-timedelta(minutes=30),1)],N) is None))
+m=P.message(d3,r,[(N-timedelta(hours=2),1)],N); R.append(ok("arrivées regroupées","499 nouvelles" in m and len(m)<600))
+soir=datetime(2027,1,6,18,5,tzinfo=timezone.utc); d4=base(partie=p,fil=[{"de":"aaaa·0001","t":z(soir-timedelta(hours=1))}])
+R.append(ok("point du soir s'il y a eu de l'activité","Point du soir" in P.message(d4,q,[(N,1)],soir)))
+R.append(ok("pas de point du soir sans activité",P.message(d2,q,[(N,1)],soir) is None))
+R.append(ok("un seul point du soir",P.message(d4,q,[(N,1),(soir-timedelta(minutes=61),1)],soir) is None))
+sys.exit(not all(R))

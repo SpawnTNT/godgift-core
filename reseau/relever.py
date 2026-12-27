@@ -10,7 +10,7 @@ try:
     avant = json.load(open(OUT, encoding="utf-8"))  # relevé d'avant : garde l'historique des annonces
 except (OSError, ValueError):
     avant = {}
-out = {"maj": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "phare": {"etat": "rouge"}, "citadelles": [], "messages": {}, "fil": [], "annonces": avant.get("annonces", [])}
+out = {"maj": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "phare": {"etat": "rouge"}, "citadelles": [], "messages": {}, "fil": [], "annonces": avant.get("annonces", []), "partie": avant.get("partie", {})}  # partie : tenue par partie.py
 try:
     c = lire("/gg/carte")
     out["phare"] = {"etat": "vert", "id": str(c.get("citadelle", ""))[:4] + "·" + str(c.get("citadelle", ""))[4:8], "version": c.get("version")}

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [reseau/relever.py, reseau/veille.py, reseau/regler_dialogue.py, reseau/cle_face.json, serveur/face.py, .github/workflows/reseau_releve.yml]
+    paths: [reseau/relever.py, reseau/veille.py, reseau/partie.py, reseau/regler_dialogue.py, reseau/cle_face.json, serveur/face.py, .github/workflows/reseau_releve.yml]
 permissions: {contents: write, issues: write}  # issues : l'alerte de veille.py
 concurrency: {group: releve, cancel-in-progress: "${{ github.event_name != 'schedule' }}"}
 jobs:
@@ -27,6 +27,7 @@ jobs:
           git commit -q --allow-empty -m debut; rate=0
           for i in $(seq 1 $TOURS); do
             python3 ../reseau/relever.py http://2.31.204.41:8790 reseau.json > /dev/null
+            python3 ../reseau/partie.py reseau.json || echo "partie en panne, le relevé continue"
             # GitHub garde chaque adresse 5 min en mémoire : un nom de fichier par minute (et les 2 suivantes) évite les vieilles réponses.
             n=$(($(date +%s)/60)); mkdir -p m; for k in 0 1 2; do cp reseau.json m/$((n+k)).json; done
             for f in m/*.json; do b=$(basename $f .json); [ $b -ge $((n-8)) ] || git rm -q --cached --ignore-unmatch $f; [ $b -ge $((n-8)) ] || mv $f /tmp/; done

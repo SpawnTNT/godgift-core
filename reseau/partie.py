@@ -1,0 +1,85 @@
+"""La partie : elle commence quand la première citadelle extérieure rejoint le réseau (décision d'Arthur, 27/12/2026).
+Tient reseau.json["partie"] = {debut, joueurs: {id: arrivée}, notifs} et écrit de temps en temps dans UN ticket GitHub (donc une notification à Arthur).
+Interrupteur : ticket fermé = notifications coupées, ticket rouvert = remises. Au plus un message par heure, plus un point à 19 h s'il s'est passé quelque chose.
+Usage : partie.py reseau.json     Essai sans rien envoyer : VEILLE_A_BLANC=1"""
+import json, os, re, subprocess, sys
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+NOTRES = {"3893·58e5", "f9f4·52bc", "0b42·dc36", "cf20·dc13", "0f10·a3f4"}
+DEPOT, TICKET, MAX = "SpawnTNT/godgift-core", 1, 500
+PARIS = ZoneInfo("Europe/Paris")
+
+
+def date(t):
+    try:
+        return datetime.strptime(str(t)[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def suivre(d, maintenant):
+    """Ajoute les nouveaux joueurs. Un joueur parti reste compté ; nos citadelles, le phare et les essais ne jouent pas."""
+    p = dict(d["partie"]) if isinstance(d.get("partie"), dict) else {}
+    j = dict(p.get("joueurs") or {})
+    exclus = NOTRES | {d.get("phare", {}).get("id")} | set(d.get("noms", {})) | set(d.get("bancs", []))
+    for c in d.get("citadelles", []):
+        i = str(c.get("id"))
+        if c.get("essai") or i in exclus or i in j or len(j) >= MAX or not re.fullmatch(r"[0-9a-f]{4}·[0-9a-f]{4}", i):
+            continue
+        t = date(c.get("premier"))
+        j[i] = min(t or maintenant, maintenant).strftime("%Y-%m-%dT%H:%M:%SZ")
+    p["joueurs"], p["debut"] = j, p.get("debut") or (min(j.values()) if j else None)
+    return p
+
+
+def message(d, p, dits, maintenant):
+    """Le texte à envoyer maintenant, ou None. dits : [(heure, nombre de joueurs annoncés)] de nos messages passés."""
+    j = p["joueurs"]
+    if not j:  # un seul message d'essai, puis silence jusqu'au premier joueur
+        return None if dits else "Les notifications de la partie marchent. Prochaine nouvelle : la première citadelle extérieure.\n<!-- joueurs=0 -->"
+    dernier, connus = max((h for h, _ in dits), default=None), max((n for _, n in dits), default=0)
+    n, ici = len(j) - connus, maintenant.astimezone(PARIS)
+    if dernier and maintenant - dernier < timedelta(hours=1):
+        return None
+    actes = sum(1 for m in d.get("fil", []) if m.get("de") in j and date(m.get("t")) and maintenant - date(m["t"]) < timedelta(days=1))
+    if n > 0:
+        neufs = sorted(j, key=j.get)[-n:]
+        t = "**La partie commence !** La première citadelle extérieure est arrivée" if not connus else f"{n} nouvelle{'s' * (n > 1)} citadelle{'s' * (n > 1)}"
+        t += " : " + ", ".join(f"{i} ({date(j[i]).astimezone(PARIS):%d/%m à %H:%M})" for i in neufs[:5]) + (f" et {n - 5} autres" if n > 5 else "") + "."
+    elif actes and ici.hour == 19 and dernier.astimezone(PARIS).date() < ici.date():
+        t = "Point du soir."
+    else:
+        return None
+    return f"{t}\n\nJoueurs : {len(j)}. Messages des joueurs en 24 h : {actes}.\nCockpit : https://spawntnt.github.io/godgift-core/\nPour couper ces notifications, fermer ce ticket.\n<!-- joueurs={len(j)} -->"
+
+
+def gh(*a):
+    return subprocess.run(["gh", *a, "-R", DEPOT], capture_output=True, text=True, timeout=60, check=True).stdout
+
+
+def main():
+    f = sys.argv[1]
+    d, maintenant = json.load(open(f, encoding="utf-8")), datetime.now(timezone.utc)
+    p = d["partie"] = suivre(d, maintenant)
+    try:
+        if os.environ.get("VEILLE_A_BLANC"):
+            print("à blanc :", message(d, p, [], maintenant))
+        elif TICKET:
+            t = json.loads(gh("issue", "view", str(TICKET), "--json", "state,comments"))
+            p["notifs"] = "marche" if t["state"] == "OPEN" else "arret"
+            if p["notifs"] == "marche":
+                dits = [(date(c["createdAt"]), int(m.group(1))) for c in t["comments"] if c["author"]["login"] in ("github-actions", "github-actions[bot]")
+                        for m in [re.search(r"<!-- joueurs=(\d+) -->", c["body"])] if m]
+                x = message(d, p, dits, maintenant)
+                if x:
+                    gh("issue", "comment", str(TICKET), "--body", x)
+                    print("notification envoyée")
+    except Exception as e:  # GitHub muet : la partie est quand même enregistrée
+        print("notification impossible :", type(e).__name__)
+    s = json.dumps(d, ensure_ascii=False)
+    open(f + ".neuf", "w", encoding="utf-8").write(s)
+    os.replace(f + ".neuf", f)
+
+
+if __name__ == "__main__":
+    main()
