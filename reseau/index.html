@@ -118,7 +118,7 @@ function partie(){const p=D.partie||{},J={...(p.joueurs||{})};for(const c of deh
  const I=Object.keys(J).sort((a,b)=>String(J[b]).localeCompare(String(J[a]))),deb=p.debut||(I.length?J[I[I.length-1]]:''),on=i=>C.some(c=>c.id===i&&c.ligne);
  $('pe').textContent=I.length?'La partie est lancée':'En attente du premier joueur';$('pe').className='n '+(I.length?'ok':'');$('pi').textContent=I.length?'Commencée '+age(deb):'Elle commence quand une citadelle extérieure rejoint le réseau.';
  $('pj').textContent=nb(I.length);$('pl').textContent=nb(I.filter(on).length);
- $('pa').innerHTML=I.slice(0,20).map((i,k)=>`<li><time>${esc(hm(J[i]))}</time><span class="t">${k===I.length-1?'★ Première : ':''}<b>${esc(nom(i))}</b> <span class="${on(i)?'ok':'mu'}">${on(i)?'en ligne':'hors ligne'}</span></span></li>`).join('')||'<li style="display:block" class="mu">Personne pour l’instant. Nos trois serveurs sont prêts à aider.</li>';
+ $('pa').innerHTML=I.slice(0,20).map((i,k)=>`<li><time>${esc(hm(J[i]))}</time><span class="t">${k===I.length-1?'★ Première : ':''}<b>${esc(nom(i))}</b> · niveau ${(p.niveau2||{})[i]?2:1} <span class="${on(i)?'ok':'mu'}">${on(i)?'en ligne':'hors ligne'}</span></span></li>`).join('')||'<li style="display:block" class="mu">Personne pour l’instant. Nos trois serveurs sont prêts à aider.</li>';
  const m=p.notifs==='marche',a=p.notifs==='arret';$('pn').textContent=m?'en marche':a?'coupées':'inconnu';$('pn').className=m?'ok':'wa';$('pb').textContent=m?'Couper':a?'Remettre':'Régler'}
 // Arc entre deux citadelles, courbé vers l'extérieur pour contourner le phare du centre.
 const ctl=(p,q)=>{const mx=(p.x+q.x)/2,my=(p.y+q.y)/2,dx=mx-ph.x,dy=my-ph.y,d=Math.hypot(dx,dy)||1,f=Math.max(0,Math.min(ph.x,ph.y)*.62-d);return{x:mx+dx/d*f,y:my+dy/d*f}};

@@ -1,5 +1,5 @@
 """La partie : elle commence quand la première citadelle extérieure rejoint le réseau (décision d'Arthur, 27/12/2026).
-Tient reseau.json["partie"] = {debut, joueurs: {id: arrivée}, notifs} et écrit de temps en temps dans UN ticket GitHub (donc une notification à Arthur).
+Tient reseau.json["partie"] = {debut, joueurs: {id: arrivée = niveau 1}, niveau2: {id: date}, notifs} et écrit de temps en temps dans UN ticket GitHub (donc une notification à Arthur).
 Interrupteur : ticket fermé = notifications coupées, ticket rouvert = remises. Au plus un message par heure, plus un point à 19 h s'il s'est passé quelque chose.
 Usage : partie.py reseau.json     Essai sans rien envoyer : VEILLE_A_BLANC=1"""
 import json, os, re, subprocess, sys
@@ -28,29 +28,38 @@ def suivre(d, maintenant):
             continue
         t = date(c.get("premier"))
         j[i] = min(t or maintenant, maintenant).strftime("%Y-%m-%dT%H:%M:%SZ")
+    n2 = dict(p.get("niveau2") or {})
+    for i, t in (d.get("accueils") or {}).items():
+        if i in j and i not in n2 and date(t):
+            n2[i] = t
+    p["niveau2"] = n2
     p["joueurs"], p["debut"] = j, p.get("debut") or (min(j.values()) if j else None)
     return p
 
 
 def message(d, p, dits, maintenant):
-    """Le texte à envoyer maintenant, ou None. dits : [(heure, nombre de joueurs annoncés)] de nos messages passés."""
+    """Le texte à envoyer maintenant, ou None. dits : [(heure, joueurs annoncés, niveaux 2 annoncés)] de nos messages passés."""
     j = p["joueurs"]
     if not j:  # un seul message d'essai, puis silence jusqu'au premier joueur
-        return None if dits else "Les notifications de la partie marchent. Prochaine nouvelle : la première citadelle extérieure.\n<!-- joueurs=0 -->"
-    dernier, connus = max((h for h, _ in dits), default=None), max((n for _, n in dits), default=0)
+        return None if dits else "Les notifications de la partie marchent. Prochaine nouvelle : la première citadelle extérieure.\n<!-- joueurs=0 niveau2=0 -->"
+    dernier, connus = max((x[0] for x in dits), default=None), max((x[1] for x in dits), default=0)
+    n2 = p.get("niveau2", {})
+    k = len(n2) - max((x[2] for x in dits), default=0)
     n, ici = len(j) - connus, maintenant.astimezone(PARIS)
     if dernier and maintenant - dernier < timedelta(hours=1):
         return None
     actes = sum(1 for m in d.get("fil", []) if m.get("de") in j and date(m.get("t")) and maintenant - date(m["t"]) < timedelta(days=1))
     if n > 0:
-        neufs = sorted(j, key=j.get)[-n:]
+        neufs = list(j)[-n:]  # ordre où on les a vus
         t = "**La partie commence !** La première citadelle extérieure est arrivée" if not connus else f"{n} nouvelle{'s' * (n > 1)} citadelle{'s' * (n > 1)}"
         t += " : " + ", ".join(f"{i} ({date(j[i]).astimezone(PARIS):%d/%m à %H:%M})" for i in neufs[:5]) + (f" et {n - 5} autres" if n > 5 else "") + "."
+    elif k > 0:
+        t = f"{k} joueur{'s' * (k > 1)} de plus au niveau 2 : " + ", ".join(list(n2)[-k:][:5]) + "."
     elif actes and ici.hour == 19 and dernier.astimezone(PARIS).date() < ici.date():
         t = "Point du soir."
     else:
         return None
-    return f"{t}\n\nJoueurs : {len(j)}. Messages des joueurs en 24 h : {actes}.\nCockpit : https://spawntnt.github.io/godgift-core/\nPour couper ces notifications, fermer ce ticket.\n<!-- joueurs={len(j)} -->"
+    return f"{t}\n\nJoueurs : {len(j)}, dont {len(n2)} au niveau 2. Messages des joueurs en 24 h : {actes}.\nCockpit : https://spawntnt.github.io/godgift-core/\nPour couper ces notifications, fermer ce ticket.\n<!-- joueurs={len(j)} niveau2={len(n2)} -->"
 
 
 def gh(*a):
@@ -68,8 +77,8 @@ def main():
             t = json.loads(gh("issue", "view", str(TICKET), "--json", "state,comments"))
             p["notifs"] = "marche" if t["state"] == "OPEN" else "arret"
             if p["notifs"] == "marche":
-                dits = [(date(c["createdAt"]), int(m.group(1))) for c in t["comments"] if c["author"]["login"] in ("github-actions", "github-actions[bot]")
-                        for m in [re.search(r"<!-- joueurs=(\d+) -->", c["body"])] if m]
+                dits = [(date(c["createdAt"]), int(m[1]), int(m[2] or 0)) for c in t["comments"] if c["author"]["login"] in ("github-actions", "github-actions[bot]")
+                        for m in [re.search(r"<!-- joueurs=(\d+)(?: niveau2=(\d+))? -->", c["body"])] if m]
                 x = message(d, p, dits, maintenant)
                 if x:
                     gh("issue", "comment", str(TICKET), "--body", x)

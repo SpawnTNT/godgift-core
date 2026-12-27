@@ -65,6 +65,18 @@ try:
     out["fil"] = sorted(out["fil"], key=lambda x: str(x["t"]), reverse=True)[:80]
 except Exception as e:
     out["relais_erreur"] = str(e)[:120]
+try:
+    # Niveau 2 : un de nos serveurs a accueilli ce joueur ; date retenue = arrivée du message du joueur au phare
+    court = lambda c: str(c)[:4] + "·" + str(c)[4:8]
+    lu = {str(x.get("e")): x for x in lus if isinstance(x, dict) and isinstance(x.get("m"), dict)}
+    out["accueils"] = {}
+    for x in lu.values():
+        c = x["m"].get("corps") if isinstance(x["m"].get("corps"), dict) else {}
+        j = lu.get(str(c.get("reponse_a")))
+        if j and c.get("sujet") == "Bienvenue dans la partie" and x["m"].get("de", {}).get("citadelle") in ("f9f452bcb36e40c4", "cf20dc1364181811", "0f10a3f4527606a1"):
+            out["accueils"][court(j["m"].get("de", {}).get("citadelle"))] = datetime.fromtimestamp(int(j.get("seq", 0)) / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+except Exception as e:  # une donnée anormale ne prive pas le cockpit de ses messages
+    out["accueils_erreur"] = str(e)[:120]
 # Noms d'affichage des citadelles d'essai (branches essai-*), écrits par citadelle_essai.py
 out["noms"] = dict(avant.get("noms", {}))  # une lecture ratée ne fait pas oublier un nom
 for b in ("windows", "mac"):

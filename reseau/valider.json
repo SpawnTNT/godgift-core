@@ -1,4 +1,20 @@
 {
  "maj": "2026-12-27",
- "demandes": []
+ "demandes": [
+  {
+   "id": "accueil-joueurs-1",
+   "genre": "poser",
+   "titre": "Accueillir les joueurs",
+   "quoi": "Tes trois serveurs répondent une fois à chaque nouveau joueur. Cette réponse signée est son attestation de niveau 2.",
+   "risque": "Faible : texte fixe, sans IA. Un inconnu avec beaucoup de fausses citadelles peut retarder l’accueil des vrais joueurs.",
+   "sinon": "Un joueur ne reçoit aucune réponse et ne peut pas passer le niveau 2.",
+   "serveurs": [
+    "citadelle-2",
+    "citadelle-chatgpt",
+    "citadelle-gemini"
+   ],
+   "script": "ACCUEILLIR.sh",
+   "empreinte": "04408d013d5b4b027ad987290368278e09c25d6a660ea73b21d78c4e34833f1c"
+  }
+ ]
 }
