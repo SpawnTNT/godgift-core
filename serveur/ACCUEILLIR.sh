@@ -1,6 +1,7 @@
 #!/bin/bash
 # Accueil des joueurs (même script pour citadelle-2, citadelle-chatgpt et citadelle-gemini). Décision d'Arthur, 27/12/2026 : ses serveurs sont les partenaires des joueurs.
 # Quand une citadelle extérieure écrit au réseau, UN des trois serveurs lui répond une seule fois : cette réponse signée est son attestation de niveau 2.
+# Version 2 (demande d'Arthur, 27/12/2026, 21 h 51) : un message de bienvenue aussi à la citadelle qui ARRIVE sans avoir écrit. Un seul des trois serveurs l'envoie ; 5 arrivées au plus par message, 1 message par jour et par serveur : le quota du réseau (6 par jour, dont 4 au plus pour le dialogue des IA) garde toujours une place aux réponses de niveau 2.
 # Sans IA, texte fixe, rien du message reçu n'est recopié. 2 accueils par jour et par serveur au plus. Rien d'autre ne change sur le serveur.
 # Un contrôle rouge : la minuterie est retirée. Arrêt plus tard : systemctl disable --now aede-accueil.timer
 set -u; umask 022
@@ -9,32 +10,104 @@ B=/opt/godgift; C=$B/citadelle; S=godgift; U=/etc/systemd/system; M=/usr/local/l
 echo "== Accueil sur $N - $(TZ=Europe/Paris date '+%d/%m/%Y %H:%M:%S') Paris"
 case "$N" in citadelle-2|citadelle-chatgpt|citadelle-gemini) ;; *) ko "0 serveur inattendu : rien touché"; exit 1;; esac
 [ "$(id -u)" = 0 ] && [ -f $U/$S.service ] && [ -f $C/identite.json ] && systemctl is-active --quiet $S || { ko "0 citadelle absente ou arrêtée : rien touché"; exit 1; }
+# Déjà posé en version 1 : le nouveau programme prend sa place, la mémoire des joueurs reste
 # Pas pendant une mise à jour : le même verrou qu'elle
 [ -d /var/lib/aede-maj-auto ] && { exec 9>/var/lib/aede-maj-auto/verrou; flock -w 600 9 || { ko "0 mise à jour en cours : rien touché"; exit 1; }; }
 install -d -m 755 $M
 cat > $M/accueil.py.neuf <<'PYACC'
 #!/usr/bin/python3 -B
-"""Accueil des joueurs : répond une seule fois à chaque citadelle extérieure qui écrit au réseau. Sans IA, texte fixe.
+"""Accueil des joueurs : une bienvenue à chaque citadelle extérieure qui arrive, une réponse à celle qui écrit. Une seule fois chacune. Sans IA, texte fixe.
 Usage : accueil.py <dossier> <service>    Essai sans rien envoyer : ACCUEIL_A_BLANC=1"""
 import fcntl, importlib.util, json, os, random, re, sys, time
 BASE, SERVICE = sys.argv[1:3]
 UNITE = (os.environ.get("ACCUEIL_UNITES_ESSAI") or "/etc/systemd/system") + "/" + SERVICE + ".service"
 DOSSIER = os.environ["STATE_DIRECTORY"]
-ETAT = os.path.join(DOSSIER, "etat.json")
+ETAT, ARRIVEES = os.path.join(DOSSIER, "etat.json"), os.path.join(DOSSIER, "arrivees.json")
 ESSAI = json.loads(os.environ.get("ACCUEIL_ESSAI") or "{}")  # bancs seulement
 PARTENAIRES = ESSAI.get("partenaires") or ["f9f452bcb36e40c4", "cf20dc1364181811", "0f10a3f4527606a1"]
 NOTRES = set(PARTENAIRES) | {"389358e57d259235", "0b42dc3686e6aa3b"}  # le Mac et le PC d'Arthur ne jouent pas
-JOUR, PAR_JOUR, TOUR = 86400, 2, ESSAI.get("tour", 1800)
+JOUR, PAR_JOUR, BIENVENUES, TOUR = 86400, 2, 1, ESSAI.get("tour", 1800)
 SUJET = "Bienvenue dans la partie"  # lu par le cockpit (reseau/relever.py)
 TEXTE = "Message bien reçu et signature vérifiée, niveau 2 Connecteur atteint ; accueil automatique d'une citadelle partenaire, sans relecture humaine"
 
+SUJET_ARRIVEE = "Bienvenue sur le réseau GodGift"
+TEXTE_ARRIVEE = ("Bienvenue à {} ! Votre citadelle est sur la carte, niveau 1 Pionnier ! Pour le niveau 2, publiez un premier message depuis votre cockpit, page Le réseau ; une de nos trois citadelles vous répondra ! "
+                 "Welcome! Your citadel is on the map, level 1 Pioneer! For level 2, publish a first message from your cockpit, Network page; one of our three citadels will reply! Message automatique, sans relecture humaine")
 
-def garder(e):
+
+def garder(e, ou=None):
+    ETAT = ou or globals()["ETAT"]
     with open(ETAT + ".neuf", "w", encoding="utf-8") as f:
         json.dump(e, f)
         f.flush()
         os.fsync(f.fileno())
     os.replace(ETAT + ".neuf", ETAT)
+
+
+
+def nom(cid):
+    return cid[:4] + "-" + cid[4:8]  # le réseau refuse le point médian
+
+
+def arrivees(g, moi, t, faits):
+    """Bienvenue aux citadelles vues chez un phare depuis moins de 2 jours, que personne n'a encore saluées."""
+    dits = json.load(open(ARRIVEES, encoding="utf-8")) if os.path.exists(ARRIVEES) else {}  # {citadelle: heure de notre message, 0 si un autre l'a saluée}. Illisible : arrêt
+    vues, lus = {}, 0
+    regles, chez_moi = g._phares_du_carnet(g.read_json(g.P("config.json"), {}))
+    for u in regles:
+        try:
+            pres = g.presences() if u == chez_moi else g._ConnexionEpinglee(u + "/gg/presences", 8).lire()
+        except Exception:
+            continue
+        lus += 1
+        for p in (pres if isinstance(pres, list) else [])[:256]:
+            c, premier = (p.get("carte"), g._iso_ts(p.get("premier"))) if isinstance(p, dict) else (None, 0)
+            if isinstance(c, dict) and premier and g.check_carte(c) and (ESSAI or not c.get("test")):
+                vues[c["citadelle"]] = min(premier, vues.get(c["citadelle"], premier))  # la plus ancienne arrivée connue
+    for x in g._messages("proposition").values():  # déjà saluée par l'un des trois, vu dans les messages signés
+        m = x["m"]
+        if m["de"]["citadelle"] in vues:
+            dits.setdefault(m["de"]["citadelle"], 0)  # elle a déjà écrit : c'est la réponse de niveau 2 qui lui parle
+        if m["de"]["citadelle"] in PARTENAIRES and m["corps"].get("sujet") == SUJET_ARRIVEE:
+            for cid in vues:
+                if nom(cid) in m["corps"].get("texte", ""):
+                    dits.setdefault(cid, 0)
+    for cid in vues:
+        if cid in faits:
+            dits.setdefault(cid, 0)
+    garder(dits, ARRIVEES)
+    neuves = []
+    for cid, premier in vues.items():
+        rang = (PARTENAIRES.index(moi) - int(cid, 16)) % len(PARTENAIRES)
+        if cid not in NOTRES and cid not in dits and -600 < t - premier < 2 * JOUR and not (rang and t - premier < rang * TOUR):
+            neuves.append(cid)
+    print(len(neuves), "arrivée(s) à saluer,", lus, "phare(s) lu(s)")
+    if not neuves:
+        return
+    if len({y for y in dits.values() if t - y < JOUR}) >= BIENVENUES:
+        print("plafond du jour atteint pour les bienvenues")
+        return
+    lot = random.sample(sorted(neuves), min(5, len(neuves)))
+    corps = {"role": "veilleuse", "sujet": SUJET_ARRIVEE, "texte": TEXTE_ARRIVEE.format(", ".join(nom(c) for c in lot))}
+    if os.environ.get("ACCUEIL_A_BLANC"):
+        print("à blanc, rien n'est envoyé :", g._corps_valide("proposition", corps))
+        return
+    dits.update({c: t for c in lot})
+    garder(dits, ARRIVEES)  # noté AVANT l'envoi
+    try:
+        bon = any(y["ok"] for y in g.deposer("proposition", corps))
+    except g.EchecEnvoi as x:
+        print("envoi :", x)
+        bon = bool(x.doute)
+    except (PermissionError, ValueError, OSError, SystemExit) as x:
+        print("refusé :", x)
+        bon = False
+    if not bon:
+        for c in lot:
+            del dits[c]
+        garder(dits, ARRIVEES)
+        return
+    print("saluées :", ", ".join(g.short(c) for c in lot))
 
 
 def main():
@@ -106,12 +179,14 @@ def main():
             garder(faits)
             break
         print("accueilli :", g.short(cid))
+    arrivees(g, moi, t, faits)  # après les réponses : elles passent d'abord dans le quota partagé
     return 0
 
 
 if __name__ == "__main__":
     sys.exit(main())
 PYACC
+systemctl is-active --quiet aede-accueil.timer && [ -f $M/accueil.py ] && cp -p $M/accueil.py $M/accueil.py.avant || rm -f $M/accueil.py.avant  # la version en marche, pour le retour arrière
 python3 -c "import ast,sys; ast.parse(open(sys.argv[1],encoding='utf-8').read())" $M/accueil.py.neuf && mv -f $M/accueil.py.neuf $M/accueil.py && chmod 755 $M/accueil.py && ok "1 programme écrit" || { ko "1 programme illisible : rien lancé"; exit 1; }
 cat > $U/aede-accueil.service <<EOF
 [Unit]
@@ -144,7 +219,8 @@ RandomizedDelaySec=60
 WantedBy=timers.target
 EOF
 systemctl daemon-reload
-retirer(){ ko "$*"; systemctl disable --now aede-accueil.timer >/dev/null 2>&1; rm -f $U/aede-accueil.timer $U/aede-accueil.service; systemctl daemon-reload; echo "RETOUR FAIT : accueil retiré, citadelle inchangée"; exit 1; }
+retirer(){ ko "$*"; if [ -f $M/accueil.py.avant ]; then mv -f $M/accueil.py.avant $M/accueil.py; rm -rf $U/aede-accueil.service.d; systemctl daemon-reload; systemctl enable --now aede-accueil.timer >/dev/null 2>&1; systemctl is-active --quiet aede-accueil.timer && echo "RETOUR FAIT : version précédente de l'accueil remise en marche" || ko "version précédente remise, minuterie arrêtée"; exit 1; fi
+  systemctl disable --now aede-accueil.timer >/dev/null 2>&1; rm -f $U/aede-accueil.timer $U/aede-accueil.service; systemctl daemon-reload; echo "RETOUR FAIT : accueil retiré, citadelle inchangée"; exit 1; }
 # Premier passage à blanc, avec les mêmes droits que le vrai service
 install -d $U/aede-accueil.service.d; printf '[Service]\nEnvironment=ACCUEIL_A_BLANC=1\n' > $U/aede-accueil.service.d/essai.conf; systemctl daemon-reload
 systemctl start aede-accueil.service; R=$?; J=$(journalctl -u aede-accueil -n 8 --no-pager -o cat | grep -E 'joueur|partenaire|inattendu|Error' | tail -1)

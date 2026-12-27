@@ -47,5 +47,34 @@ e2 = {n: (json.load(open(f"{T}/{n}/etat/etat.json")) if n != "p1" else {}) for n
 ok("12 un serveur retient les joueurs accueillis par les autres, même quand leurs messages seront effacés", e.get(J.cid) is not None and e.get(K.cid) is not None, (r, e))
 json.dump({}, open(f"{T}/p2/etat/etat.json", "w")); os.rename(f"{T}/p2/citadelle/cles", f"{T}/p2/citadelle/cles_"); r = passe("p2"); os.rename(f"{T}/p2/citadelle/cles_", f"{T}/p2/citadelle/cles"); e = json.load(open(f"{T}/p2/etat/etat.json"))
 ok("13 clé illisible : le joueur n'est pas noté comme accueilli", not e.get(L.cid), (r, e))
+# ---- bienvenue aux arrivées (version 2)
+court = lambda c: c[:4] + '-' + c[4:8]
+def saluts():
+    env("phare"); import contextlib
+    with contextlib.closing(PH._base_relais()) as db: L = [json.loads(x[0]) for x in db.execute("SELECT json FROM m ORDER BY seq")]
+    return [(m["de"]["citadelle"], m["corps"]["texte"]) for m in L if m["corps"].get("sujet") == "Bienvenue sur le réseau GodGift"]
+def vide():
+    for n in X: json.dump({}, open(f"{T}/{n}/etat/etat.json", "w")); [os.remove(f"{T}/{n}/etat/arrivees.json") for _ in [0] if os.path.exists(f"{T}/{n}/etat/arrivees.json")]
+def arrive(g, n):
+    env(n); g.vider_carte(); q = g.se_presenter(force=True) if "force" in g.se_presenter.__code__.co_varnames else g.se_presenter(); env("phare"); return q
+base = len(saluts()); vide(); N1 = charge("n1", annoncer=True, phares=[URL]); q = arrive(N1, "n1"); env("phare"); vue = [p["carte"]["citadelle"] for p in PH.presences()]
+ok("14 l'arrivante est bien dans les présences du phare", N1.cid in vue, (q, vue))
+r = passe("p0", ACCUEIL_A_BLANC="1"); ok("15 à blanc : texte de bienvenue accepté par le réseau, rien d'envoyé", "rien n'est envoyé : True" in r[1] and len(saluts()) == base, r)
+R = [passe(n) for n in X] + [passe(n) for n in X]; b = [x for x in saluts() if court(N1.cid) in x[1]]; ok("16 une arrivante qui n'a rien écrit est saluée une seule fois, par un seul serveur", len(b) == 1 and b[0][0] in IDS, (saluts(), R))
+ok("17 nos serveurs et nos machines ne sont jamais salués", not any(court(c) in x[1] for c in IDS for x in saluts()), saluts())
+env("n1"); N1.relire_relais(force=True); ok("18 l'arrivante reçoit la bienvenue, signature valide chez elle", any(v["m"]["corps"].get("sujet") == "Bienvenue sur le réseau GodGift" for v in N1._messages().values()))
+av = len(saluts()); M7 = [charge(f"m{k}", annoncer=True, phares=[URL]) for k in range(7)]; [arrive(g, f"m{k}") for k, g in enumerate(M7)]; r = passe("p1"); s1 = saluts()[av:]
+ok("19 sept arrivées d'un coup : un message, cinq noms", len(s1) == 1 and sum(court(g.cid) in s1[0][1] for g in M7) == 5, (r, s1))
+json.dump({"a" * 16: time.time() - 5}, open(f"{T}/p2/etat/arrivees.json", "w")); av = len(saluts()); r = passe("p2"); ok("20 plafond d'un message de bienvenue par jour", "plafond du jour atteint pour les bienvenues" in r[1] and len(saluts()) == av, r)
+open(f"{T}/p0/etat/arrivees.json", "w").write("{abime"); av = len(saluts()); r = passe("p0"); ok("21 mémoire des arrivées abîmée : arrêt, rien d'envoyé", r[0] != 0 and len(saluts()) == av, r); os.remove(f"{T}/p0/etat/arrivees.json")
+vide(); W = charge("w1", annoncer=True, phares=[URL]); arrive(W, "w1"); ecrit(W, "w1"); av = len(accueils()); R = [passe(n) for n in X] + [passe(n) for n in X]
+ok("22 une arrivante qui a écrit reçoit sa réponse de niveau 2, pas en plus la bienvenue", len(accueils()) == av + 1 and not any(court(W.cid) in x[1] for x in saluts()), (saluts(), R))
+vide(); Z = charge("z1", annoncer=True, phares=[URL]); arrive(Z, "z1")
+for n in X:  # le dialogue des IA prend ses 4 places, puis la bienvenue part, puis un joueur écrit
+    env("phare"); import contextlib
+    with contextlib.closing(PH._base_relais()) as db: deja = sum(1 for x in db.execute("SELECT json FROM m") if json.loads(x[0])["de"]["citadelle"] == X[n].cid)
+    for k in range(max(0, 4 - deja)): ecrit(X[n], n, f"Dialogue {k}")
+[passe(n) for n in X]; V = charge("v1", annoncer=True, phares=[URL]); ecrit(V, "v1"); av = len(accueils()); R = [passe(n) for n in X] + [passe(n) for n in X]
+ok("23 dialogue au maximum et bienvenue partie : le joueur qui écrit reçoit quand même sa réponse", len(accueils()) == av + 1 and accueils()[-1][1] == V.cid, (accueils(), R))
 S.shutdown(); S.server_close(); json.dump({}, open(f"{T}/p2/etat/etat.json", "w")); r = passe("p2"); e = json.load(open(f"{T}/p2/etat/etat.json")); ok("11 phare éteint : rien n'est noté comme accueilli", L.cid not in e, (r, e))
 shutil.rmtree(T, ignore_errors=True); print("RESULTAT", "VERT" if all(res) else "ROUGE", sum(res), "/", len(res)); sys.stdout.flush(); os._exit(0 if all(res) else 1)
