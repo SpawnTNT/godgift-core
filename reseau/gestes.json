@@ -1,6 +1,11 @@
 {
- "maj": "2026-12-27T17:01:29+01:00",
+ "maj": "2026-12-28T15:15:55+01:00",
  "gestes": [
+  {
+   "etat": "attente",
+   "titre": "Signer la v0.2.34",
+   "texte": "GitHub, dépôt « signature », « signer v5 ». Tout est écrit dans GESTES.md."
+  },
   {
    "etat": "fait",
    "titre": "Ouvrir les 3 phares",
