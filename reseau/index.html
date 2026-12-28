@@ -5,7 +5,7 @@
 <title>Réseau GodGift en direct</title>
 <style>
 :root{color-scheme:dark;--bg:#090e1e;--pan:#111a33;--ln:#24314f;--or:#d4af5a;--ink:#eef1f7;--mu:#a5b0ca;--vert:#3ecf8e;--rouge:#ff6b6f;--jaune:#f2c94c}
-*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:clamp(14px,2vh,18px)/1.35 system-ui,-apple-system,sans-serif;overflow:hidden}
 #app{height:100vh;height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:1.2vh;padding:max(1.4vh,env(safe-area-inset-top)) 0 max(1vh,env(safe-area-inset-bottom))}
 header,nav{padding:0 max(14px,3vw);display:flex;align-items:center;gap:8px}header>div{flex:1}
@@ -44,13 +44,20 @@ nav{gap:0;padding:0 8px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scroll
 <section aria-label="Historique"><h2>7 derniers jours</h2><div class="pan" style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:1vh"><div id="his"></div><div class="mu" style="font-size:.88em;margin-top:auto">Part des heures relevées où la citadelle était en ligne. ✓ contrôle VERT, ✗ contrôle ROUGE.</div></div></section>
 <section aria-label="À faire"><h2>À faire</h2><div class="pan" style="flex:1;min-height:0;overflow:hidden"><ul class="li" id="ges"></ul></div></section>
 <section aria-label="Versions"><h2>Versions</h2><div class="g"><div class="pan"><span>Phare</span><b class="n" id="vp">…</b><span id="vpi"></span></div><div class="pan"><span>Site angedeleau.com</span><b class="n" id="vs">…</b><span>&nbsp;</span></div><div class="pan"><span>Windows, signé</span><b class="n" id="vw">…</b><span id="vwi"></span></div><div class="pan"><span>Mac et Linux</span><b class="n" id="vm">…</b><span>en téléchargement</span></div></div><div class="pan" style="flex:1;min-height:0;overflow:hidden"><h2 style="font-size:1.05em">Qui est à jour ?</h2><ul class="li" id="maj"></ul></div></section>
-<section aria-label="La partie"><h2>La partie</h2><div class="pan" style="text-align:center"><b class="n" id="pe">…</b><div id="pi" class="mu">&nbsp;</div></div><div class="g"><div class="pan"><span>Joueurs</span><b class="n" id="pj">…</b></div><div class="pan"><span>En ligne</span><b class="n" id="pl">…</b></div></div><div class="pan" style="flex:1;min-height:0;overflow:hidden"><h2 style="font-size:1.05em">Arrivées</h2><ul class="li" id="pa"></ul></div><div class="pan"><div class="hd" style="align-items:center"><span>Notifications : <b id="pn">…</b></span><a class="bt m" id="pb" style="width:auto" target="_blank" rel="noopener" href="https://github.com/SpawnTNT/godgift-core/issues/1">Régler</a></div></div></section>
+<section aria-label="La partie"><h2>La partie</h2><div class="pan" style="text-align:center"><b class="n" id="pe">…</b><div id="pi" class="mu">&nbsp;</div></div><div class="g"><div class="pan"><span>Joueurs</span><b class="n" id="pj">…</b></div><div class="pan"><span>En ligne</span><b class="n" id="pl">…</b></div></div><div class="pan" style="flex:1;min-height:0;overflow:hidden"><h2 style="font-size:1.05em">Arrivées</h2><ul class="li" id="pa"></ul></div><a class="bt p" id="pr" hidden href="https://www.angedeleau.com/partie">Rejoindre la partie</a><div class="pan" id="pnp"><div class="hd" style="align-items:center"><span>Notifications : <b id="pn">…</b></span><a class="bt m" id="pb" style="width:auto" target="_blank" rel="noopener" href="https://github.com/SpawnTNT/godgift-core/issues/1">Régler</a></div></div></section>
 <section aria-label="Tour de guet"><h2>Tour de guet</h2><div class="pan" style="text-align:center"><b class="n" id="gt">…</b><div id="gti" class="mu">&nbsp;</div></div><div class="g"><div class="pan"><span>Ordinateurs aujourd’hui</span><b class="n" id="gm">…</b><span id="gmi">dont les tiens : 2 au plus</span></div><div class="pan"><span>Serveurs aujourd’hui</span><b class="n" id="gs">…</b><span>dont les tiens : 4 au plus</span></div></div><div class="pan" style="flex:1;min-height:0;overflow:hidden"><h2 style="font-size:1.05em">7 derniers jours</h2><ul class="li" id="gl"></ul></div><div class="pan mu" style="font-size:.88em">Elle voit un GodGift Core allumé et relié à internet, même s’il n’a pas rejoint le réseau. Elle ne voit pas ceux qui sont éteints, hors ligne, avant la v0.2.28, ou dont la recherche de mise à jour est coupée.</div></section>
 </main>
 <nav id="nv"><button class="fl" id="g" type="button" aria-label="Page précédente">‹</button><button class="d" type="button">En direct</button><button class="d" type="button" id="nval">Valider</button><button class="d" type="button">Visites</button><button class="d" type="button">Entraide</button><button class="d" type="button">Messages</button><button class="d" type="button">Citadelles</button><button class="d" type="button">Historique</button><button class="d" type="button">À faire</button><button class="d" type="button">Versions</button><button class="d" type="button">La partie</button><button class="d" type="button">Tour de guet</button><button class="fl" id="h" type="button" aria-label="Page suivante">›</button></nav>
 </div><script>
 const DONNEES='https://raw.githubusercontent.com/SpawnTNT/godgift-core/donnees/',SECOURS='https://api.github.com/repos/SpawnTNT/godgift-core/contents/reseau.json?ref=donnees',PERIODE=15;
 const NOMS={'3893·58e5':'Mac','f9f4·52bc':'Citadelle-2','0b42·dc36':'PC','cf20·dc13':'ChatGPT','0f10·a3f4':'Gemini'},SANS_IA={},TYPES={proposition:'message',resultat:'résultat',rejeu:'rejeu',alerte_securite:'alerte',liens:'liens',epreuve:'épreuve'};
+// Deux vues. Le visiteur arrive sur « La partie » et ne voit que le jeu. Arthur garde tout : l'iPhone qui a déjà signé un geste est reconnu, ailleurs il ouvre l'adresse finie par #pilote.
+// Ce n'est PAS une serrure : cacher n'a aucun effet sur la sécurité. Le pouvoir reste la signature Face ID, vérifiée par les serveurs.
+let MOI=false;try{if(location.hash==='#pilote')localStorage.setItem('pilote','1');if(location.hash==='#visiteur')localStorage.removeItem('pilote');MOI=location.hash!=='#visiteur'&&['pilote','gestes','cle_face'].some(k=>{const v=localStorage.getItem(k);return!!v&&v!=='{}'})}catch(e){MOI=location.hash==='#pilote'}
+addEventListener('hashchange',()=>location.reload());
+if(!MOI){const S=[...document.querySelectorAll('#p>section')],b=[...document.querySelectorAll('nav .d')],L=['La partie','En direct','Messages','Citadelles'];
+ S.forEach((s,i)=>{if(!L.includes(s.getAttribute('aria-label'))){s.hidden=true;b[i].remove()}});
+ const k=S.findIndex(s=>s.getAttribute('aria-label')==='La partie');S[k].parentNode.prepend(S[k]);b[0].before(b[k]);document.getElementById('pr').hidden=false;document.getElementById('pnp').hidden=true}
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nom=c=>NOMS[c]||(D&&D.noms&&D.noms[c])||(D&&(D.citadelles||[]).some(x=>x.id===c&&x.essai)?'Essai '+c.slice(0,4):c),min=t=>(Date.now()-new Date(t))/6e4,TZ={timeZone:'Europe/Paris'};
 const jour=d=>d.toLocaleDateString('fr-FR',{...TZ,day:'2-digit',month:'2-digit'});
@@ -158,6 +165,7 @@ const gestes=()=>fetch('gestes.json?t='+Date.now(),{cache:'no-store'}).then(r=>r
 const SITE='https://www.angedeleau.com/api/';let VI=null,TE=null,VIe='';
 const nb=x=>Number.isFinite(x)?x.toLocaleString('fr-FR'):'—';
 async function visites(){
+ if(!MOI)return;
  await Promise.all([un(SITE+'telechargements').then(j=>{TE=j}).catch(()=>{}),fetch(SITE+'visites',{cache:'no-store'}).then(async r=>{const j=await r.json();if(!r.ok||!j.jours){VIe=r.status===503?'à brancher':'en panne';VI=null}else{VI=j;VIe=''}}).catch(()=>{VIe='illisible'})]);dessinerVi()}
 function dessinerVi(){
  $('vj').textContent=VI?nb(VI.aujourdhui):VIe||'…';$('vj').className='n'+(VI?'':' wa');$('vj').style.fontSize=VI?'':'1.25em';$('vji').textContent=VI?nb(VI.sept_jours)+' en 7 jours':VIe==='à brancher'?'il manque la clé':'\u00a0';
@@ -172,7 +180,7 @@ function dessinerVi(){
    return barre(V7[i],VI?-b-1:0,'#d4af5a')+barre(T7[i],VI?1:-b/2,'#3ecf8e')+`<text x="${x}" y="${H-4}" text-anchor="middle" fill="#a5b0ca" font-size="13">${k.slice(8)}/${k.slice(5,7)}</text>`}).join('')+'</svg>'}}
 // ---- Page « Tour de guet » : lectures quotidiennes de la fiche de version, comptées par le site sans adresse IP ni identifiant. Une absence de mesure est dite, jamais remplacée par zéro.
 let GU=null,GUe='';const MIENS=2;
-const guet=()=>un(SITE+'guet').then(j=>{if(!j.jours)throw 0;GU=j;GUe=''}).catch(()=>{GUe='illisible'}).then(dessinerGu);
+const guet=()=>MOI&&un(SITE+'guet').then(j=>{if(!j.jours)throw 0;GU=j;GUe=''}).catch(()=>{GUe='illisible'}).then(dessinerGu);
 function dessinerGu(){if(!GU){$('gt').textContent='Compteur '+(GUe||'…');$('gt').className='n wa';return}
  const k0=new Date().toISOString().slice(0,10),J=GU.jours,k1=new Date(Date.now()-864e5).toISOString().slice(0,10),a=J[k0]||{maison:0,serveur:0},h=J[k1]||{maison:0},plus=Math.max(a.maison,h.maison)-MIENS;
  $('gt').textContent=plus>0?'★ '+nb(plus)+' ordinateur'+(plus>1?'s':'')+' de plus que les tiens':k0<=GU.depuis?'Trop tôt pour le dire':'Personne d’autre détecté';$('gt').className='n '+(plus>0?'ok':'');$('gt').style.fontSize='1.35em';
@@ -211,6 +219,7 @@ async function controler1(d){ // le script servi est-il bien celui de l'empreint
 // Dernier état connu de l'interrupteur, quand GitHub ne répond pas : celui de ce téléphone ou celui du relevé public, le plus récent
 function dlgDernier(){let m=null;try{m=JSON.parse(localStorage.getItem('dlg'))}catch(x){}const q=D&&D.dialogue;if(q&&q.etat&&(!m||Date.parse(q.maj)>m.t))m={e:q.etat,t:Date.parse(q.maj)};dlgVieux=!!m&&/^(MARCHE|ARRET)$/.test(m.e)&&Date.now()-m.t<864e5;dlgEtat=dlgVieux?m.e:''}
 async function valider(){
+ if(!MOI)return;
  const n=++vTour;let L=null,k=null;
  try{k=await lireBrut('cle_face.json','json')}catch(e){}
  try{const j=await lireBrut('valider.json','json');if(!Array.isArray(j.demandes))throw 0;

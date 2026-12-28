@@ -83,7 +83,7 @@ def message(d, p, dits, maintenant):
         t = "Point du soir."
     else:
         return None
-    return f"{t}\n\nJoueurs : {len(j)}, dont {len(n2)} au niveau 2. Messages des joueurs en 24 h : {actes}.\nCockpit : https://spawntnt.github.io/godgift-core/\nPour couper ces notifications, fermer ce ticket.\n<!-- joueurs={len(j)} niveau2={len(n2)} -->"
+    return f"{t}\n\nJoueurs : {len(j)}, dont {len(n2)} au niveau 2. Messages des joueurs en 24 h : {actes}.\nCockpit : https://spawntnt.github.io/godgift-core/#pilote\nPour couper ces notifications, fermer ce ticket.\n<!-- joueurs={len(j)} niveau2={len(n2)} -->"
 
 
 MIENS = 2  # le PC et le Mac d'Arthur : les seuls ordinateurs attendus chez les particuliers

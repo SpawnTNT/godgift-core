@@ -43,7 +43,7 @@ def main():
     open(memo, "w").write("\n".join(p))
     if p and not avant and not os.environ.get("VEILLE_RELU"):
         return print("problème vu une fois, à confirmer :", p)
-    texte = "\n".join("- " + x for x in p) + "\n\nCockpit : https://spawntnt.github.io/godgift-core/\nCe ticket se fermera tout seul quand le réseau ira mieux."
+    texte = "\n".join("- " + x for x in p) + "\n\nCockpit : https://spawntnt.github.io/godgift-core/#pilote\nCe ticket se fermera tout seul quand le réseau ira mieux."
     if os.environ.get("VEILLE_A_BLANC"):
         return print("ALERTE" if p else "tout va bien", p)
     ouverts = [t for t in json.loads(gh("issue", "list", "--state", "open", "--json", "number,title,body,author")) if t["title"] == TITRE and "github-actions" in t["author"]["login"]]

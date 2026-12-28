@@ -1,0 +1,40 @@
+"""Banc des deux vues du cockpit public : le visiteur ne voit que le jeu, Arthur garde tout. Usage : banc_vue.py <copie scellée de index.html, avec cle_face.json, valider.json et gestes.json à côté> <reseau.json>"""
+import os, sys; C = os.path.dirname(os.path.abspath(sys.argv[1]))
+import json,re,datetime as D
+from playwright.sync_api import sync_playwright
+d=json.load(open(sys.argv[2],encoding='utf-8')); z=lambda m:(D.datetime.now(D.timezone.utc)-D.timedelta(minutes=m)).strftime('%Y-%m-%dT%H:%M:%SZ'); d['maj']=z(0)
+html=open(sys.argv[1],encoding='utf-8').read(); N=[0,0]
+def ok(n,c,x=''): N[0 if c else 1]+=1; print(('VERT  ' if c else 'ROUGE ')+n+('' if c else '  '+str(x)[:300]))
+PUB=['La partie','En direct','Messages','Citadelles']
+with sync_playwright() as p:
+    b=p.chromium.launch()
+    def page(w,h,hash='',stock=None):
+        c=b.new_context(viewport={'width':w,'height':h}); g=c.new_page(); g.errs=[]; g.vus=[]; g.on('pageerror',lambda e:g.errs.append(str(e)))
+        def r(route):
+            u=route.request.url; g.vus.append(u)
+            if re.match(r'https://spawntnt\.github\.io/godgift-core/(\?.*)?$',u): route.fulfill(body=html,content_type='text/html')
+            elif 'spawntnt.github.io' in u and u.split('?')[0].split('/')[-1] in('cle_face.json','valider.json','gestes.json'): route.fulfill(body=open(C+'/'+u.split('?')[0].split('/')[-1]).read(),content_type='application/json')
+            elif 'githubusercontent' in u and u.split('?')[0].endswith('.json'): route.fulfill(json=d,headers={'access-control-allow-origin':'*'})
+            else: route.abort()
+        g.route('**/*',r)
+        if stock: g.add_init_script("for(const [k,v] of Object.entries(%s))localStorage.setItem(k,v)"%json.dumps(stock))
+        g.goto('https://spawntnt.github.io/godgift-core/'+hash); g.wait_for_timeout(1800); return g
+    vis=lambda g:g.evaluate("()=>[...document.querySelectorAll('#p>section')].filter(s=>s.offsetWidth).map(s=>s.getAttribute('aria-label'))")
+    nav=lambda g:g.evaluate("()=>[...document.querySelectorAll('nav .d')].map(s=>s.textContent)")
+    for w,h in((390,700),(360,600),(1366,700)):
+        g=page(w,h); ok(f'{w} visiteur : quatre pages, La partie en premier',vis(g)==PUB and nav(g)==PUB,(vis(g),nav(g)))
+        t=g.evaluate("document.body.innerText"); ok(f'{w} visiteur : rien à valider, aucun réglage',not re.search(r'Valider|À faire|Notifications|Tour de guet|Face ID',t),t)
+        ok(f'{w} visiteur : la page Valider, les visites et le guet ne sont même pas lus',not any(x in u for u in g.vus for x in('valider.json','api/visites','api/guet','DIALOGUE')),g.vus)
+        ok(f'{w} visiteur : tout tient sur l’écran',g.evaluate("()=>{const r=document.getElementById('pr').getBoundingClientRect(),n=document.getElementById('nv').getBoundingClientRect();return document.documentElement.scrollHeight<=innerHeight+1&&r.height>=44&&r.bottom<=n.top+1}"))
+        for i,x in enumerate(PUB):
+            g.locator('nav .d').nth(i).click(); g.wait_for_timeout(700)
+            v=g.evaluate("()=>[...document.querySelectorAll('#p>section')].find(s=>{const r=s.getBoundingClientRect();return r.width&&Math.abs(r.left-document.getElementById('p').getBoundingClientRect().left)<3})?.getAttribute('aria-label')"); ok(f'{w} bouton {x}',v==x and g.locator('nav .d[aria-current=true]').text_content()==x,v)
+        ok(f'{w} visiteur : aucune erreur',not g.errs,g.errs)
+    TOUT=['En direct','Valider','Visites','Entraide','Messages','Citadelles','Historique','À faire','Versions','La partie','Tour de guet']
+    for n,ha,s in(('adresse #pilote','#pilote',None),('iPhone qui a déjà signé','',{'gestes':'{"a":{"t":1,"parti":true,"rep":{},"g":{"serveurs":[]}}}'}),('clé créée sur ce téléphone','',{'cle_face':'x'})):
+        g=page(390,700,ha,s); ok(f'Arthur, {n} : onze pages dans l’ordre',vis(g)==TOUT and len(nav(g))==11,vis(g)); ok(f'Arthur, {n} : Valider est lu, bouton public caché',any('valider.json' in u for u in g.vus) and not g.locator('#pr').is_visible() and not g.errs,g.errs)
+    g=page(390,700,'#pilote'); g.goto('https://spawntnt.github.io/godgift-core/'); g.wait_for_timeout(1200); ok('Arthur : reconnu ensuite sans #pilote',vis(g)==TOUT)
+    g=page(390,700,'#visiteur',{'gestes':'{"a":{"t":1,"parti":true,"rep":{},"g":{"serveurs":[]}}}'}); ok('Arthur peut voir la vue du visiteur avec #visiteur',vis(g)==PUB)
+    g=page(390,700,'',{'dlg':'{"e":"MARCHE","t":1}','gestes':'{}'}); ok('un ancien visiteur (dlg seul) n’est pas pris pour Arthur',vis(g)==PUB)
+    b.close()
+print(N); sys.exit(bool(N[1]))
