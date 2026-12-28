@@ -2,10 +2,10 @@
 name: essais-candidate
 on: {push: {branches: [essais-candidate]}}
 permissions: {contents: write}
-env: {PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8", PYTHONDONTWRITEBYTECODE: "1", PAQUET: "cdbc389d1700d225224135a24e9afa2620cfc18a09b98dd9fa84375c1942106b"}
+env: {PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8", PYTHONDONTWRITEBYTECODE: "1", PAQUET: "12759438a4c0c5b26ae9e3aefeb0c558ccf0a78ab5dee388bba3f9dbc2220d48"}
 jobs:
   bancs:
-    strategy: {fail-fast: false, matrix: {include: [{n: mac35, os: macos-15, py: "3.12"}, {n: win35, os: windows-2022, py: "3.12"}, {n: l3935, os: ubuntu-24.04, py: "3.9"}, {n: l31435, os: ubuntu-24.04, py: "3.14"}]}}
+    strategy: {fail-fast: false, matrix: {include: [{n: mac36, os: macos-15, py: "3.12"}, {n: win36, os: windows-2022, py: "3.12"}, {n: l3936, os: ubuntu-24.04, py: "3.9"}, {n: l31436, os: ubuntu-24.04, py: "3.14"}]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults: {run: {shell: bash}}
@@ -37,7 +37,7 @@ jobs:
       - name: recevoir
         shell: bash
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: bash recevoir.sh exe35 "$PAQUET"
+        run: bash recevoir.sh exe36 "$PAQUET"
       - name: fabriquer comme le signeur, puis essayer
         shell: pwsh
         run: |
