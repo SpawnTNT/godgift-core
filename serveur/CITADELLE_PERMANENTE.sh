@@ -208,6 +208,7 @@ def preparer(v):
     """Télécharge et vérifie tout ; rend {nom: octets} des fichiers couverts par la signature d'Arthur."""
     signe = verifier_signature(lire(f"/telecharger/GodGift_Core_v{v}.exe", 60_000_000))
     manifeste = fichier_de_l_exe(signe, "MANIFEST.sha256")
+    FICHIERS = (["LICENSE"] if b"  LICENSE" in manifeste else []) + globals()["FICHIERS"]  # depuis la v0.2.34
     attendu = {}
     for l in manifeste.decode("utf-8").splitlines():
         m = re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z_.]+)", l)

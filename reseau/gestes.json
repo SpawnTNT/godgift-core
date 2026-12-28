@@ -2,6 +2,11 @@
  "maj": "2026-12-28T16:24:12+01:00",
  "gestes": [
   {
+   "etat": "attente",
+   "titre": "Passer les serveurs en v0.2.34",
+   "texte": "Page Valider, puis Face ID. Les serveurs refusent un fichier nouveau : la licence."
+  },
+  {
    "etat": "fait",
    "titre": "v0.2.34 signée et en ligne",
    "texte": "Windows, Mac et Linux, le 28/12 à 16 h 24. Français et anglais."
