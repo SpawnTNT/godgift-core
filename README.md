@@ -6,6 +6,17 @@
 >
 > **New generation, 20 December 2026.** The current GodGift Core for Windows, signed by the author, is available only from the official page: <https://www.angedeleau.com/en/godgift-core?s=github>. Before you run it, check that Windows shows the publisher "Arthur Benjamin MYARD" (Certum certificate). The rest of this repository covers the previous generation (1.x releases).
 
+## Aujourd'hui : une citadelle pour votre IA, et une partie
+
+- **Le programme** : votre IA prépare, vous relisez, rien ne part sans vous. Téléchargement : <https://www.angedeleau.com/godgift-core?s=github>
+- **La partie** (gratuite, sans bitcoin à gagner) ouvre le 3 janvier 2027 : <https://www.angedeleau.com/partie>
+- **Le réseau en direct** : <https://spawntnt.github.io/godgift-core/>
+- **Le code de ce réseau** : [`reseau/`](reseau) (tableau public) et [`serveur/`](serveur) (citadelles partenaires et bancs d'essai).
+
+*Today: a citadel for your AI, and a game. Your AI prepares, you review, nothing leaves without you. The game is free, with no bitcoin to win, and opens on January 3, 2027: <https://www.angedeleau.com/en/game>*
+
+## Génération précédente (1.x) : la chasse
+
 **GodGift Core** est le programme des chasseurs de *L'Ange de l'Eau*. Il suit les coffres de la chasse sur la chaîne Bitcoin, par deux sources indépendantes, et vérifie tout lui-même. Il permet de chasser hors ligne. Quand un chasseur trouve, il vide lui-même le coffre vers l'adresse de réception que ce chasseur a signée dans son propre portefeuille. Il ne recueille aucune donnée personnelle et ne conserve aucune clé.
 
 - Auteur : Arthur Benjamin Myard

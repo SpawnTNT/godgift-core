@@ -39,6 +39,17 @@ def suivre(d, maintenant, essais=frozenset()):
         t = date(c.get("premier"))
         j[i] = min(t or maintenant, maintenant).strftime("%Y-%m-%dT%H:%M:%SZ")
     n2 = {i: t for i, t in (p.get("niveau2") or {}).items() if i in j}
+    # Un flot de fausses citadelles peut remplir le tableau (installer ne coûte rien). Celui qui a écrit et reçu sa réponse signée y entre toujours :
+    # il prend la place de la dernière arrivée restée au niveau 1. Les accueils sont plafonnés à 6 par jour, un flot ne peut pas en abuser.
+    for i, t in (d.get("accueils") or {}).items():
+        if i in j or i in exclus or not date(t) or not re.fullmatch(r"[0-9a-f]{4}·[0-9a-f]{4}", i):
+            continue
+        if len(j) >= MAX:
+            faibles = [x for x in j if x not in n2]
+            if not faibles:
+                break
+            del j[max(faibles, key=lambda x: j[x])]
+        j[i] = min(date(t), maintenant).strftime("%Y-%m-%dT%H:%M:%SZ")
     p["repetition"] = sorted(essais)
     for i, t in (d.get("accueils") or {}).items():
         if i in j and i not in n2 and date(t):
