@@ -10,7 +10,13 @@ jobs:
         with: {persist-credentials: false}
       - run: |
           python3 -m venv v && v/bin/pip -q install opentimestamps-client==0.7.2 setuptools
-          cd g; ../v/bin/ots stamp empreinte_v0.2.34.txt
-          ../v/bin/ots info empreinte_v0.2.34.txt.ots | head -30
+          cd g; sha256sum empreinte_v0.2.34.txt
+          ../v/bin/ots upgrade empreinte_v0.2.34.txt.ots || echo "PAS COMPLET"
+          ../v/bin/ots info empreinte_v0.2.34.txt.ots | tee info.txt | grep -vE '^(append|prepend|sha256)' | head -40
+          for b in $(grep -oE 'BitcoinBlockHeaderAttestation\([0-9]+\)' info.txt | grep -oE '[0-9]+' | sort -u); do
+            h=$(curl -fsS --max-time 20 https://mempool.space/api/block-height/$b); echo "BLOC $b $h"
+            curl -fsS --max-time 20 https://mempool.space/api/block/$h | head -c 900; echo
+          done
+          grep -iE 'merkle' info.txt || true
           echo "OTS64 $(base64 -w0 empreinte_v0.2.34.txt.ots)"
-          echo "BLOC $(curl -fsS --max-time 20 https://mempool.space/api/blocks/tip/height) $(TZ=Europe/Paris date '+%F %T')"
+          echo "TIP $(curl -fsS --max-time 20 https://mempool.space/api/blocks/tip/height) $(TZ=Europe/Paris date '+%F %T')"
