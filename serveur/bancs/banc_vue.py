@@ -8,7 +8,7 @@ def ok(n,c,x=''): N[0 if c else 1]+=1; print(('VERT  ' if c else 'ROUGE ')+n+(''
 PUB=['La partie','En direct','Messages','Citadelles']
 with sync_playwright() as p:
     b=p.chromium.launch()
-    def page(w,h,hash='',stock=None):
+    def page(w,h,hash='#visiteur',stock=None):
         c=b.new_context(viewport={'width':w,'height':h}); g=c.new_page(); g.errs=[]; g.vus=[]; g.on('pageerror',lambda e:g.errs.append(str(e)))
         def r(route):
             u=route.request.url; g.vus.append(u)
@@ -31,10 +31,18 @@ with sync_playwright() as p:
             v=g.evaluate("()=>[...document.querySelectorAll('#p>section')].find(s=>{const r=s.getBoundingClientRect();return r.width&&Math.abs(r.left-document.getElementById('p').getBoundingClientRect().left)<3})?.getAttribute('aria-label')"); ok(f'{w} bouton {x}',v==x and g.locator('nav .d[aria-current=true]').text_content()==x,v)
         ok(f'{w} visiteur : aucune erreur',not g.errs,g.errs)
     TOUT=['En direct','Valider','Visites','Entraide','Messages','Citadelles','Historique','À faire','Versions','La partie','Tour de guet']
-    for n,ha,s in(('adresse #pilote','#pilote',None),('iPhone qui a déjà signé','',{'gestes':'{"a":{"t":1,"parti":true,"rep":{},"g":{"serveurs":[]}}}'}),('clé créée sur ce téléphone','',{'cle_face':'x'})):
+    for n,ha,s in(('adresse #pilote','#pilote',None),):
         g=page(390,700,ha,s); ok(f'Arthur, {n} : onze pages dans l’ordre',vis(g)==TOUT and len(nav(g))==11,vis(g)); ok(f'Arthur, {n} : Valider est lu, bouton public caché',any('valider.json' in u for u in g.vus) and not g.locator('#pr').is_visible() and not g.errs,g.errs)
-    g=page(390,700,'#pilote'); g.goto('https://spawntnt.github.io/godgift-core/'); g.wait_for_timeout(1200); ok('Arthur : reconnu ensuite sans #pilote',vis(g)==TOUT)
-    g=page(390,700,'#visiteur',{'gestes':'{"a":{"t":1,"parti":true,"rep":{},"g":{"serveurs":[]}}}'}); ok('Arthur peut voir la vue du visiteur avec #visiteur',vis(g)==PUB)
-    g=page(390,700,'',{'dlg':'{"e":"MARCHE","t":1}','gestes':'{}'}); ok('un ancien visiteur (dlg seul) n’est pas pris pour Arthur',vis(g)==PUB)
+    SIGNE={'gestes':'{"a":{"t":1,"parti":true,"rep":{},"g":{"serveurs":[]}}}','cle_face':'x'}
+    for w,h in((390,664),(360,560),(1366,700)):
+        g=page(w,h,''); po=g.locator('#porte'); ok(f'{w} arrivée : deux boutons, Visiteur et Admin, rien d’autre',po.is_visible() and not g.locator('#app').is_visible() and g.locator('#porte a').count()==2)
+        ok(f'{w} arrivée : tout tient, gros boutons',g.evaluate("()=>[...document.querySelectorAll('#porte a')].every(a=>{const r=a.getBoundingClientRect();return r.height>=80&&r.top>=0&&r.bottom<=innerHeight})&&document.documentElement.scrollHeight<=innerHeight+1"))
+        ok(f'{w} arrivée : la page Valider n’est pas lue',not any('valider.json' in u for u in g.vus))
+        g.locator('#porte a').nth(0).click(); g.wait_for_timeout(1500); ok(f'{w} bouton Visiteur : quatre pages',vis(g)==PUB,vis(g))
+        g.locator('.ac').click(); g.wait_for_timeout(1200); ok(f'{w} retour aux deux boutons',g.locator('#porte').is_visible())
+        g.locator('#porte a').nth(1).click(); g.wait_for_timeout(1500); ok(f'{w} bouton Admin : onze pages',vis(g)==TOUT,vis(g)); ok(f'{w} aucune erreur',not g.errs,g.errs)
+        g.context.close()
+    g=page(390,700,'',SIGNE); ok('l’iPhone d’Arthur voit aussi les deux boutons',g.locator('#porte').is_visible())
+    g=page(390,700,'#pilote',SIGNE); ok('Admin garde ses gestes signés',g.evaluate("()=>!!localStorage.getItem('gestes')&&localStorage.getItem('cle_face')==='x'"))
     b.close()
 print(N); sys.exit(bool(N[1]))
