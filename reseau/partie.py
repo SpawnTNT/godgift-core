@@ -45,7 +45,7 @@ def suivre(d, maintenant, essais=frozenset()):
         if i in j or i in exclus or not date(t) or not re.fullmatch(r"[0-9a-f]{4}·[0-9a-f]{4}", i):
             continue
         if len(j) >= MAX:
-            faibles = [x for x in j if x not in n2]
+            faibles = [x for x in j if x not in n2 and x not in (d.get("accueils") or {})]
             if not faibles:
                 break
             del j[max(faibles, key=lambda x: j[x])]

@@ -1,7 +1,7 @@
 # Relevé du phare d'AEDE vers la branche « donnees » (un seul fichier public, un seul commit). Lecture seule du phare, aucun secret.
 # Séance en direct : lancée à la main (Actions > reseau-releve > Run workflow) ou à une modification, un relevé par minute pendant 5 heures.
 # Hors séance : GitHub ne lance la minuterie que toutes les 3 à 8 heures (constaté du 26 au 28/12). Chaque lancement fait donc un relevé toutes les 5 minutes pendant 5 heures :
-# un joueur, son niveau 2 et la notification à Arthur n'attendent plus des heures. Un lancement pendant une séance attend son tour (un seul en attente).
+# un joueur, son niveau 2 et la notification à Arthur n'attendent plus des heures, le plus souvent (un trou reste possible si GitHub tarde). Un lancement pendant une séance attend son tour (un seul en attente).
 name: reseau-releve
 on:
   schedule: [{cron: "17 * * * *"}]
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - name: Relever
-        env: {TOURS: "${{ github.event_name == 'schedule' && 57 || 300 }}", PAUSE: "${{ github.event_name == 'schedule' && 297 || 57 }}", GH_TOKEN: "${{ github.token }}"}
+        env: {TOURS: "${{ github.event_name == 'schedule' && 55 || 300 }}", PAUSE: "${{ github.event_name == 'schedule' && 290 || 57 }}", GH_TOKEN: "${{ github.token }}"}
         run: |
           mkdir d; cd d; git init -q -b donnees
           git config user.name releve-reseau; git config user.email releve@users.noreply.github.com
