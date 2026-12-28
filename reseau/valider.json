@@ -1,21 +1,4 @@
 {
  "maj": "2026-12-28",
- "demandes": [
-  {
-   "id": "licence-v0234",
-   "genre": "poser",
-   "titre": "Passer tes serveurs en v0.2.34",
-   "quoi": "Tes quatre serveurs acceptent le nouveau fichier de licence, puis se mettent à jour. Tout autre fichier en trop reste refusé.",
-   "risque": "Faible : une seule ligne change. Si la nouvelle version ne tient pas, celle d’avant est remise.",
-   "sinon": "Tes serveurs restent en v0.2.33 et refusent la v0.2.34.",
-   "serveurs": [
-    "aede-ia",
-    "citadelle-2",
-    "citadelle-chatgpt",
-    "citadelle-gemini"
-   ],
-   "script": "ACCEPTER_LICENCE.sh",
-   "empreinte": "f34e233f88caae1dfaaecaffbb96cd9a987d4113881bd45b91cf7d6dab499a57"
-  }
- ]
+ "demandes": []
 }

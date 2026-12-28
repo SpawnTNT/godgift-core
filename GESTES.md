@@ -10,6 +10,7 @@ Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-co
 
 ## Déjà fait
 
+- M. Quatre serveurs passés en v0.2.34 (Face ID), le 28/12 à 17:17.
 - L. Signature Windows v0.2.34, le 28/12 à 16:05.
 - Les 3 phares (Claude, ChatGPT, Gemini) sont ouverts et vérifiés de l'extérieur, le 27/12.
 - K. Signature Windows v0.2.33, le 26/12 à 17:14.
