@@ -1,0 +1,4 @@
+GodGift Core v0.2.34
+Windows  GodGift_Core_v0.2.34.exe  SHA-256 4e93df5e6e5b414acc83c124290eea4c39a5ac8b6d5568656bbbe23681918c35
+Mac/Linux  GodGift_Core_v0.2.34_mac_linux.tar.gz  SHA-256 aed057efe311e9349fe18e40023dd440a431ff685de02448c21bece16c3d1967
+Signé par / Signed by Arthur Benjamin MYARD (Certum), 2026-12-28 16:05:18 (Paris)

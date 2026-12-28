@@ -1,0 +1,16 @@
+name: gravure
+on: {push: {branches: [gravure-v0234]}}
+permissions: {contents: read}
+jobs:
+  g:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - run: |
+          python3 -m venv v && v/bin/pip -q install opentimestamps-client==0.7.2 setuptools
+          cd g; ../v/bin/ots stamp empreinte_v0.2.34.txt
+          ../v/bin/ots info empreinte_v0.2.34.txt.ots | head -30
+          echo "OTS64 $(base64 -w0 empreinte_v0.2.34.txt.ots)"
+          echo "BLOC $(curl -fsS --max-time 20 https://mempool.space/api/blocks/tip/height) $(TZ=Europe/Paris date '+%F %T')"
