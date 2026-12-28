@@ -2,19 +2,15 @@
 
 Connecté à GitHub. Rien de secret sur cette page.
 
-## À faire : signer GodGift Core v0.2.34 pour Windows
+## À faire
 
-1. Ouvrir https://github.com/SpawnTNT/signature/actions, choisir « signer v5 », puis Run workflow.
-2. Version : `0.2.34`
-3. Empreinte : `b3676396304c7ee949152fad857f714e80dd5dd78fd4c9d32afc53b89622de0e`
-4. Quand le ticket « Signature v0.2.34 » arrive, y répondre avec les 6 chiffres de SimplySign, rien d'autre.
-
-Mac et Linux : la v0.2.34 est déjà en ligne.
+Rien à signer. La v0.2.34 est en ligne sur Windows, Mac et Linux.
 
 Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 
 ## Déjà fait
 
+- L. Signature Windows v0.2.34, le 28/12 à 16:05.
 - Les 3 phares (Claude, ChatGPT, Gemini) sont ouverts et vérifiés de l'extérieur, le 27/12.
 - K. Signature Windows v0.2.33, le 26/12 à 17:14.
 - J. Signature Windows v0.2.32, le 26/12 à 14:14.
