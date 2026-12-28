@@ -1,0 +1,55 @@
+# Essais d'une candidate. Aucun secret enregistré, rien de publié, rien de signé. Le jeton de la machine sert seulement à déposer sa clé publique jetable.
+name: essais-candidate
+on: {push: {branches: [essais-candidate]}}
+permissions: {contents: write}
+env: {PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8", PYTHONDONTWRITEBYTECODE: "1", PAQUET: "810ef349e06c6e8c176a554531f1d8763241920abcbbe591b74f4ccdd2cf0a2d"}
+jobs:
+  bancs:
+    strategy: {fail-fast: false, matrix: {include: [{n: mac, os: macos-15, py: "3.12"}, {n: win, os: windows-2022, py: "3.12"}, {n: l39, os: ubuntu-24.04, py: "3.9"}, {n: l314, os: ubuntu-24.04, py: "3.14"}]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: "${{ matrix.py }}"}
+      - name: recevoir
+        env: {GH_TOKEN: "${{ github.token }}", N: "${{ matrix.n }}"}
+        run: bash recevoir.sh "$N" "$PAQUET"
+      - name: bancs
+        run: |
+          set +e; cd ../travail; tar xzf reference/GodGift_Core_v0.2.31_mac_linux.tar.gz; python construire.py || exit 1; A=$(ls GodGift_Core_v*_mac_linux.tar.gz); tar xzf $A; D=${A%_mac_linux.tar.gz}
+          python -c "import sqlite3;print('SQLite', sqlite3.sqlite_version)"; r=0
+          for b in bancs/BANC_*.py; do n=$(basename $b .py); a=
+            case $n in BANC_WINDOWS_EXE|BANC_LANGUE) continue;; BANC_ANCIENS*|BANC_CIRCUIT*) [ $RUNNER_OS = Windows ] && continue;; BANC_V0232) a=GodGift_Core_v0.2.31;; esac
+            python $b $D $a > s.txt 2>&1; c=$?; echo "== $n code $c, VERT $(grep -c '^VERT' s.txt)"; grep -E '^ROUGE' s.txt | head -15; [ $c = 0 ] || { r=1; tail -5 s.txt; }
+          done; echo "RESULTAT $r"; exit $r
+  exe:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    env: {PYTHONHASHSEED: "0", SOURCE_DATE_EPOCH: "1766275200"}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: "3.12"}
+      - name: recevoir
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: bash recevoir.sh exe "$PAQUET"
+      - name: fabriquer comme le signeur, puis essayer
+        shell: pwsh
+        run: |
+          Set-Location ../travail
+          python construire.py; if ($LASTEXITCODE) { exit 1 }
+          python -m pip install --disable-pip-version-check --require-hashes --no-deps -r bancs/requirements-fabrique.txt
+          $a = (Get-ChildItem GodGift_Core_v*_mac_linux.tar.gz).Name; $n = $a -replace '_mac_linux.tar.gz',''; $v = $n -replace 'GodGift_Core_v',''
+          New-Item -ItemType Directory -Force -Path src, vide | Out-Null; tar xzf $a -C src; $d = "$PWD\src\$n"
+          Push-Location vide
+          python -m PyInstaller --noconfirm --clean --onefile --console --name $n --distpath ..\dist --workpath ..\b --specpath ..\s `
+            --add-data "$d\godgift.py;." --add-data "$d\LOIS.txt;." --add-data "$d\cockpit.html;." --add-data "$d\onboarding.html;." --add-data "$d\MANIFEST.sha256;." "$d\godgift.py"
+          if ($LASTEXITCODE) { throw "PyInstaller" }
+          Pop-Location
+          python bancs/BANC_WINDOWS_EXE.py "dist\$n.exe" "$v-candidat"; if ($LASTEXITCODE) { exit 1 }
+          "EXE NON SIGNE : " + (Get-FileHash "dist\$n.exe").Hash.ToLower()
