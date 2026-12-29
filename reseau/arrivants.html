@@ -60,7 +60,7 @@ function rendre(){
   $('src').innerHTML=`Site ${o('v',V&&V.maj)} · Réseau ${o('r',R&&R.maj)}`;
   $('taux').textContent=v&&n!=null?pct(n,v):'—';
   $('phrase').innerHTML=v&&n!=null?`des visites donnent un joueur.<br><span class="mu">${nb(n)} arrivant${n>1?'s':''} pour ${nb(v)} visites en 7 jours, nos essais en partie inclus dans les visites.</span>`:'<span class="mu">En attente des chiffres.</span>';
-  const auj=iso(Date.now()),na=L.filter(x=>iso(x.t)===auj).length;$('jour').innerHTML=V&&R?`Aujourd’hui<br><b>${nb(V.aujourdhui)}</b> visites<br><b>${na}</b> arrivant${na>1?'s':''}`:'';
+  const uj=t=>new Date(t).toISOString().slice(0,10),auj=V?uj(V.maj):'',na=L.filter(x=>uj(x.t)===auj).length;$('jour').innerHTML=V&&R?`Le ${auj.slice(8)}/${auj.slice(5,7)}<br><b>${nb(V.aujourdhui)}</b> visites<br><b>${na}</b> arrivant${na>1?'s':''}`:'';
   const E=[['Visites du site','',v],['Ont vu une porte d’entrée',jeu==null?'':`page du jeu ${nb(jeu)}, page du programme ${nb(prog)} (en vues)`,jeu==null?null:jeu+prog],
     ['Programme pris, depuis le 21/12','par nos boutons, sur ordinateur',dl],['Ouvertures de l’app','mesuré depuis le 29/12 au soir'+(bl?`, ${nb(bl)} navigateur refusé`:''),err.o&&!O?undefined:app],['Ont créé leur citadelle','mesuré depuis le 29/12 au soir',err.o&&!O?undefined:cre],
     ['Ont rejoint le réseau','ils deviennent joueurs',n],['Ont relié leur IA','',R?S.filter(x=>x.ia).length:null],['Ont prouvé un premier défaut','',R?S.filter(x=>x.preuve).length:null],['Sont revenus un autre jour','le vrai signe que ça plaît',R?S.filter(x=>x.revenu).length:null]];
