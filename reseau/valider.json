@@ -2,16 +2,16 @@
  "maj": "2026-12-29",
  "demandes": [
   {
-   "id": "tor-reseau-1",
+   "id": "tor-reseau-2",
    "genre": "poser",
    "serveurs": [
     "citadelle-2",
     "aede-ia"
    ],
-   "script": "TOR_RESEAU.sh",
-   "empreinte": "f0bba672ee11ac6e469faf69d5e5ee5b372e4c4038b6218a8921a9a2d5c93b87",
-   "titre": "Tor sur les deux derniers phares",
-   "quoi": "Le phare de Claude d'abord, puis le phare principal, seulement si le premier est vert. Même montage que ce soir sur ChatGPT et Gemini. Le programme, les réglages et les clés ne changent pas, aucun phare n'est relancé. Essais croisés chaque heure pendant 48 h.",
+   "script": "TOR_SEUL.sh",
+   "empreinte": "72d479ed0e0f29affb9c78b02036b935dd2172370e8f35b633db1e3df6762324",
+   "titre": "Tor sur les deux derniers phares, 2e essai",
+   "quoi": "La première fois, les deux serveurs n'ont pas réussi à se parler et le phare principal n'a pas été touché. Ici, chaque phare se teste seul par Tor. Celui de Claude d'abord, puis le phare principal, seulement si le premier est vert. Aucun phare n'est relancé. Un essai par heure pendant 48 h.",
    "risque": "Faible : un contrôle rouge arrête Tor tout seul et le phare continue comme avant. C'est le phare principal, à cinq jours de l'ouverture : il reste joignable en direct dans tous les cas.",
    "sinon": "Tor reste sur ChatGPT et Gemini seulement."
   }
