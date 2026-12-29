@@ -8,8 +8,10 @@ def lire(p, u=None, delai=15):
         return json.loads(r.read(2_000_000))
 try:
     avant = json.load(open(OUT, encoding="utf-8"))  # relevé d'avant : garde l'historique des annonces
-except (OSError, ValueError):
+except FileNotFoundError:
     avant = {}
+except (OSError, ValueError):  # abîmé : s'arrêter plutôt que d'effacer les points
+    sys.exit("relevé d'avant illisible : rien n'est écrit")
 out = {"maj": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "phare": {"etat": "rouge"}, "citadelles": [], "messages": {}, "fil": [], "annonces": avant.get("annonces", []), "partie": avant.get("partie", {}), "guet": avant.get("guet", {})}  # partie : tenue par partie.py
 try:
     c = lire("/gg/carte")
@@ -78,6 +80,11 @@ try:
             out["accueils"][court(j["m"].get("de", {}).get("citadelle"))] = datetime.fromtimestamp(int(j.get("seq", 0)) / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 except Exception as e:  # une donnée anormale ne prive pas le cockpit de ses messages
     out["accueils_erreur"] = str(e)[:120]
+try:  # énigmes : preuves justes trouvées dans les messages encore au phare ; partie.py les garde
+    import enigmes
+    out["preuves"] = enigmes.relever(lus)
+except Exception as e:
+    out["preuves_erreur"] = str(e)[:120]
 # Épreuve du niveau 3 : les messages s'effacent du réseau au bout de 7 jours, l'épreuve en dure 14. On archive ici les messages signés entiers
 # (chacun peut revérifier la signature) : le premier engagement de chaque citadelle, et ses 3 premières réponses.
 # Fichier à part (niveau3.json) : une avalanche de réponses n'alourdit pas le cockpit.

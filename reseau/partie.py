@@ -5,6 +5,7 @@ Usage : partie.py reseau.json     Essai sans rien envoyer : VEILLE_A_BLANC=1"""
 import json, os, re, subprocess, sys
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
+import enigmes
 NOTRES = {"3893·58e5", "f9f4·52bc", "0b42·dc36", "cf20·dc13", "0f10·a3f4"}
 DEPOT, TICKET, MAX = "SpawnTNT/godgift-core", 1, 500
 PARIS = ZoneInfo("Europe/Paris")
@@ -41,11 +42,14 @@ def suivre(d, maintenant, essais=frozenset()):
     n2 = {i: t for i, t in (p.get("niveau2") or {}).items() if i in j}
     # Un flot de fausses citadelles peut remplir le tableau (installer ne coûte rien). Celui qui a écrit et reçu sa réponse signée y entre toujours :
     # il prend la place de la dernière arrivée restée au niveau 1. Les accueils sont plafonnés à 6 par jour, un flot ne peut pas en abuser.
-    for i, t in (d.get("accueils") or {}).items():
+    prouve = {i: min(t for h in x.values() for t in h.values()) for i, x in (d.get("preuves") or {}).items() if any(x.values())}  # une preuve juste vaut un accueil
+    entrants = {**{i: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") for i, t in prouve.items()}, **(d.get("accueils") or {})}
+    solides = set(n2) | set(entrants) | set(p.get("resolues") or {})
+    for i, t in entrants.items():
         if i in j or i in exclus or not date(t) or not re.fullmatch(r"[0-9a-f]{4}·[0-9a-f]{4}", i):
             continue
         if len(j) >= MAX:
-            faibles = [x for x in j if x not in n2 and x not in (d.get("accueils") or {})]
+            faibles = [x for x in j if x not in solides]
             if not faibles:
                 break
             del j[max(faibles, key=lambda x: j[x])]
@@ -56,6 +60,34 @@ def suivre(d, maintenant, essais=frozenset()):
             n2[i] = t
     p["niveau2"] = n2
     p["joueurs"], p["debut"] = j, p.get("debut") or (min(j.values()) if j else None)
+    return p
+
+
+def points(d, essais=frozenset()):
+    """Énigmes résolues et points, recalculables par tous (enigmes.py). Les messages s'effacent en 7 jours : ici, une preuve juste reste acquise.
+    p["resolues"] = {id: {manche: {n: heure}}} ; p["classement"] = {manche: [[id, points, défauts prouvés, heure du dernier point]]} ; les répétitions sont à part."""
+    p = d["partie"]
+    r = {i: {g: dict(h) for g, h in x.items()} for i, x in (p.get("resolues") or {}).items()}
+    connus = set(p.get("joueurs") or {}) | essais
+    for i, x in (d.get("preuves") or {}).items():
+        if i in connus and i not in NOTRES:
+            for g, h in x.items():
+                for n, t in h.items():
+                    k = r.setdefault(i, {}).setdefault(g, {})
+                    k[n] = min(t, k.get(n, t))
+    p["resolues"] = {i: x for i, x in r.items() if i in connus}
+    a2 = {**{i: t for i, t in (d.get("accueils") or {}).items() if i in essais}, **(p.get("essais_niveau2") or {})}
+    p["essais_niveau2"] = {i: t for i, t in a2.items() if i in essais}
+    p["classement"], p["essais"] = {}, {}
+    for g in ("e", "1"):
+        for ou, ids, n2 in ((p["classement"], set(p.get("joueurs") or {}), p.get("niveau2") or {}), (p["essais"], essais, p["essais_niveau2"])):
+            l = []
+            for i in ids:
+                t2 = date(n2.get(i))
+                q = enigmes.compter(p["resolues"].get(i), int(t2.timestamp()) if t2 else None, g)
+                if q[0]:
+                    l.append([i, *q])
+            ou[g] = sorted(l, key=lambda y: (-y[1], y[3], y[0]))
     return p
 
 
@@ -109,6 +141,10 @@ def main():
     f = sys.argv[1]
     d, maintenant = json.load(open(f, encoding="utf-8")), datetime.now(timezone.utc)
     p = d["partie"] = suivre(d, maintenant, repetition())
+    try:
+        points(d, repetition())
+    except Exception as e:  # une donnée anormale ne prive pas la partie de ses joueurs
+        print("points en panne :", type(e).__name__, str(e)[:100])
     try:
         if os.environ.get("VEILLE_A_BLANC"):
             print("à blanc :", message(d, p, [], maintenant))

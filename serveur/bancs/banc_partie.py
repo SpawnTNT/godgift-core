@@ -36,4 +36,12 @@ G=lambda n,**k:{"guet":{"jours":{"2027-01-05":{"maison":n,"serveur":4,"pays":{"F
 R.append(ok("tour de guet : nos deux ordinateurs ne sonnent pas",P.guetter(G(2),N) is None and P.guetter({},N) is None and P.guetter({"guet":{"jours":None}},N) is None))
 y=P.guetter(G(3),N); R.append(ok("tour de guet : un troisième ordinateur sonne une fois",y and y[1]==3 and "GB 1" in y[0] and "<b>" not in y[0] and P.guetter(G(3,record=3),N) is None and P.guetter(G(4,record=3),N)[1]==4))
 R.append(ok("tour de guet : un jour passé ne sonne pas",P.guetter(G(9),N+timedelta(days=1)) is None))
+O=int(P.enigmes.OUVERTURE); X="cccc·0009"
+g=base(c("aaaa·0001"),c(X),partie={},accueils={"aaaa·0001":z(N),X:z(N)},preuves={"aaaa·0001":{"1":{"2":O+50,"3":O+60}},X:{"1":{"2":O+5}},"f9f4·52bc":{"1":{"2":O}},"dddd·0001":{"1":{"2":O}}}); g["partie"]=P.suivre(g,N,{X}); P.points(g,{X}); w=g["partie"]
+R.append(ok("points : 2 défauts et un premier message = 70 ; une preuve juste suffit pour entrer ; nos citadelles hors classement",[y[:3] for y in w["classement"]["1"]]==[["aaaa·0001",70,2],["dddd·0001",30,1]] and "f9f4·52bc" not in w["resolues"]))
+R.append(ok("répétition : ses points à part, jamais au classement",[y[:2] for y in w["essais"]["1"]]==[[X,40]]))
+g2=base(partie=w,preuves={},accueils={}); g2["partie"]=P.suivre(g2,N,{X}); P.points(g2,{X}); R.append(ok("messages effacés : les points restent",g2["partie"]["classement"]==w["classement"] and g2["partie"]["essais"]==w["essais"]))
+L4=P.suivre(base(*[c(f"bbbb·{k:04x}") for k in range(500)]),N); L4["resolues"]={"bbbb·01f3":{"1":{"2":O}}}; q4=P.suivre(base(partie=L4,preuves={"aaaa·0abc":{"1":{"2":O+9}}},accueils={"aaaa·0abd":z(N)}),N)
+R.append(ok("tableau plein : qui a une preuve entre, et n'est jamais chassé",{"aaaa·0abc","aaaa·0abd","bbbb·01f3"}<=set(q4["joueurs"]) and len(q4["joueurs"])==500))
+R.append(ok("premier message après la clôture : rien pour la manche",P.enigmes.compter({"1":{"2":O}},int(P.enigmes.CLOTURE)+5,"1")[0]==30))
 sys.exit(not all(R))
