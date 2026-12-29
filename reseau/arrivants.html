@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCEAU'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://raw.githubusercontent.com https://www.angedeleau.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#090e1e"><title>Arrivants GodGift</title>
+<style>
+:root{color-scheme:dark;--bg:#090e1e;--pan:#111a33;--in:#0c1430;--ln:#24314f;--or:#d4af5a;--ink:#eef1f7;--mu:#a5b0ca;--vert:#3ecf8e;--rouge:#ff6b70}
+*{box-sizing:border-box;min-width:0;margin:0}html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:clamp(13px,2vh,18px)/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+h1,h2,.big{font-family:Georgia,"Times New Roman",serif;color:var(--or);font-weight:700}
+h1{font-size:clamp(18px,3vh,28px);white-space:nowrap}h2{font-size:1.08em}
+#app{height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:1vh;padding:max(1vh,env(safe-area-inset-top)) 14px max(1vh,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px}#src{flex:1;color:var(--mu);font-size:.88em}
+button{font:inherit;font-weight:600;background:var(--pan);color:var(--or);border:1px solid var(--or);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pan{background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:1.1vh 14px;overflow:hidden}
+.mu{color:var(--mu)}.ok{color:var(--vert)}.ko{color:var(--rouge)}
+#haut{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 22px;align-items:center}
+.big{font-size:clamp(38px,9vh,84px);line-height:1}#phrase{font-size:1.15em}#jour{text-align:right}#jour b{font-size:1.5em;color:var(--or)}
+#corps{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px;min-height:0}
+#gauche{display:flex;flex-direction:column}#ent{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly}
+.e{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15em .8em;align-items:baseline}
+.e b{font:700 1.45em/1 Georgia,serif;color:var(--or);text-align:right}.e i{grid-column:1/-1;height:clamp(6px,1.4vh,13px);border-radius:6px;background:#1b2747;overflow:hidden}
+.e i::before{content:"";display:block;height:100%;width:var(--w);background:var(--or);border-radius:6px}.e small{color:var(--mu)}
+.e.nul b,.e.nul span{color:var(--rouge)}.e.nul i{background:repeating-linear-gradient(90deg,#4a1420 0 8px,transparent 8px 16px)}
+#droite{display:grid;grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:1vh;min-height:0}#droite .pan{display:flex;flex-direction:column}
+#arr{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 .8em;padding:.45em 0;border-top:1px solid var(--ln)}.a b{font-variant-numeric:tabular-nums}.a small{grid-column:1/-1}
+.a span{text-align:right}
+#jrs{flex:1;display:flex;gap:4px;min-height:0;margin-top:.4em}.j{flex:1;display:grid;grid-template-rows:auto minmax(0,1fr) auto;text-align:center;font-size:.78em;color:var(--mu);gap:2px}
+.j div{display:flex;align-items:flex-end;justify-content:center;min-height:0}.j i{width:62%;max-width:30px;min-height:2px;background:var(--or);border-radius:3px 3px 0 0}.j.a1 i{background:var(--vert)}.j.a1 span:first-child{color:var(--vert);font-weight:700}
+#faire{border:1px solid var(--or);background:#1d1a14}#faire b{color:var(--or)}
+#toast{position:fixed;left:50%;top:14vh;transform:translateX(-50%);display:none;width:min(520px,90vw);height:auto;padding:18px;border:2px solid var(--vert);border-radius:16px;color:var(--ink);white-space:normal;box-shadow:0 0 60px #000}#toast.on{display:block}
+@media(max-width:760px){#fs{display:none}header{flex-wrap:wrap;gap:4px 8px}h1{flex:1}#src{order:3;flex:1 0 100%}#haut{grid-template-columns:auto minmax(0,1fr)}#jour{display:none}.big{font-size:clamp(34px,7vh,56px)}#phrase{font-size:1em}
+#corps{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}#droite{grid-template-rows:auto}#pj{display:none!important}.e small.d{display:none}.pan{padding:8px 11px}.a small{display:none}}
+@media(max-width:760px) and (max-height:620px){body{font-size:12px}#app{gap:5px}.pan{padding:5px 10px}.big{font-size:32px}.e b{font-size:1.15em}.e i{height:4px}#gauche h2{display:none}.a{padding:.2em 0}}
+</style></head><body><div id="app">
+<header><h1>Arrivants</h1><span id="src">Lecture…</span><button id="act">↻ Actualiser</button><button id="fs">⛶ Plein écran</button></header>
+<section class="pan" id="haut"><div class="big" id="taux">…</div><div id="phrase"></div><div id="jour"></div></section>
+<div id="corps"><section class="pan" id="gauche"><h2>Du visiteur au joueur, sur 7 jours</h2><div id="ent"></div></section>
+<div id="droite"><section class="pan"><h2>Ceux qui sont arrivés</h2><div id="arr"></div></section><section class="pan" id="pj"><h2>Visites par jour <span class="mu" style="font:400 .8em system-ui">en vert : un arrivant</span></h2><div id="jrs"></div></section></div></div>
+<section class="pan" id="faire"></section></div><button id="toast" role="alert"></button>
+<script>
+// Aucune donnée personnelle : chiffres agrégés du site et identifiants publics du réseau. Tout est lu en direct, chaque minute, sans IA.
+// Joueurs : partie.joueurs, où nos serveurs, nos téléphones et nos bancs ne sont jamais comptés.
+const $=i=>document.getElementById(i),SITE='https://www.angedeleau.com/api/',RES='https://raw.githubusercontent.com/SpawnTNT/godgift-core/donnees/reseau.json',J=864e5,P={timeZone:'Europe/Paris'};
+let V=null,T=null,R=null,err={};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nb=n=>n==null?'—':Number(n).toLocaleString('fr-FR'),iso=t=>new Date(t).toLocaleDateString('sv-SE',P),hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',...P}),jm=t=>new Date(t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',...P});
+const quand=t=>iso(t)===iso(Date.now())?hm(t):jm(t),pct=(a,b)=>!b?'—':(x=>(x>0&&x<.1?'< 0,1':x.toLocaleString('fr-FR',{maximumFractionDigits:x<10?1:0}))+' %')(100*a/b);
+async function lire(u){const a=new AbortController(),t=setTimeout(()=>a.abort(),9000);try{const r=await fetch(u,{cache:'no-store',signal:a.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
+function joueurs(){ // un joueur = une citadelle extérieure qui a rejoint ; étape atteinte ; jours où elle a été vue
+  const p=(R&&R.partie)||{},vus=Object.fromEntries(((R&&R.citadelles)||[]).map(c=>[c.id,c.vu]));
+  return Object.entries(p.joueurs||{}).map(([id,t])=>{const js=Object.entries((R.jours)||{}).filter(([,x])=>x.c&&x.c[id]).map(([d])=>d),preuve=Object.values((p.resolues||{})[id]||{}).some(m=>Object.keys(m).length),ia=!!(p.niveau2||{})[id]||preuve;
+    return{id,t:Date.parse(t),ia,preuve,revenu:js.some(d=>d>iso(Date.parse(t))),vu:vus[id]?Date.parse(vus[id]):null,dernier:js.sort().pop()}}).sort((a,b)=>b.t-a.t)}
+function rendre(){
+  const L=joueurs(),de=Date.now()-7*J,S=L.filter(x=>x.t>=de),v=V&&V.sept_jours,page=(...k)=>V?V.pages.filter(x=>k.includes(x.nom.replace(/\/$/,''))).reduce((s,x)=>s+x.n,0):null;
+  const jeu=page('/partie','/en/game'),prog=page('/godgift-core','/en/godgift-core'),dl=T?Object.entries(T.par_source||{}).filter(([k])=>k!=='direct').reduce((s,[,n])=>s+n,0):null,n=R?S.length:null;
+  const o=(k,x)=>`<span class="${err[k]?'ko':x?'ok':''}">● ${err[k]?'muet':x?quand(x):'…'}</span>`;
+  $('src').innerHTML=`Site ${o('v',V&&V.maj)} · Réseau ${o('r',R&&R.maj)}`;
+  $('taux').textContent=v&&n!=null?pct(n,v):'—';
+  $('phrase').innerHTML=v&&n!=null?`des visites donnent un joueur.<br><span class="mu">${nb(n)} arrivant${n>1?'s':''} pour ${nb(v)} visites en 7 jours, nos essais en partie inclus dans les visites.</span>`:'<span class="mu">En attente des chiffres.</span>';
+  const auj=iso(Date.now()),na=L.filter(x=>iso(x.t)===auj).length;$('jour').innerHTML=V&&R?`Aujourd’hui<br><b>${nb(V.aujourdhui)}</b> visites<br><b>${na}</b> arrivant${na>1?'s':''}`:'';
+  const E=[['Visites du site','',v],['Ont vu une porte d’entrée',jeu==null?'':`page du jeu ${nb(jeu)}, page du programme ${nb(prog)} (en vues)`,jeu==null?null:jeu+prog],
+    ['Programme pris, depuis le 21/12','par nos boutons, sur ordinateur',dl],['Ont ouvert l’app (téléphone)','pas encore mesuré',undefined],
+    ['Ont rejoint le réseau','ils deviennent joueurs',n],['Ont relié leur IA','',R?S.filter(x=>x.ia).length:null],['Ont prouvé un premier défaut','',R?S.filter(x=>x.preuve).length:null],['Sont revenus un autre jour','le vrai signe que ça plaît',R?S.filter(x=>x.revenu).length:null]];
+  const mx=Math.max(1,...E.map(e=>e[2]||0));
+  $('ent').innerHTML=E.map(([t,d,x])=>`<div class="e ${x===undefined?'nul':''}"><span>${t} <small class="d">${esc(d)}</small></span><b>${x===undefined?'?':nb(x)}</b><i style="--w:${x?Math.max(1.2,100*x/mx):0}%"></i></div>`).join('');
+  $('arr').innerHTML=!R?'<p class="mu">En attente.</p>':L.length?L.slice(0,innerWidth<760?2:innerHeight<700?3:5).map(x=>{const et=x.preuve?'a prouvé un défaut':x.ia?'IA reliée':'a rejoint',perdu=x.vu==null&&x.dernier!==auj||(x.vu&&Date.now()-x.vu>J),la=x.vu?quand(x.vu):x.dernier?jm(x.dernier+'T12:00'):'—';
+    return`<div class="a"><b>${esc(x.id)}</b><span>${et}${x.revenu?' · <span class="ok">revenu</span>':''}</span><small class="mu">arrivé le ${jm(x.t)} à ${hm(x.t)} · vu en dernier : ${la}${perdu?' · <span class="ko">perdu de vue</span>':''}</small></div>`}).join('')+(L.length>5?`<p class="mu">${nb(L.length)} en tout</p>`:''):'<p class="mu">Personne encore. Le premier s’affichera ici.</p>';
+  if(V){const js=Object.entries(V.jours).slice(-10),m=Math.max(1,...js.map(([,x])=>x.visites)),q=new Set(L.map(x=>iso(x.t)));$('jrs').innerHTML=js.map(([d,x])=>`<div class="j ${q.has(d)?'a1':''}"><span>${nb(x.visites)}</span><div><i style="height:${100*x.visites/m}%"></i></div><span>${d.slice(8)}</span></div>`).join('')}
+  // La prochaine action : la première marche qui casse, dans l'ordre du parcours.
+  const f=!V||!R?['Lecture','les chiffres arrivent.']:n&&!S.some(x=>x.ia)?['Relier l’IA',`${nb(n)} arrivant${n>1?'s ont':' a'} rejoint, aucun n’a relié son IA. Regarder cet écran en premier, puis mesurer l’ouverture de l’app.`]:!n?['Rejoindre','des visites, mais personne ne rejoint. Mesurer l’ouverture de l’app pour savoir où ils s’arrêtent.']:!S.some(x=>x.preuve)?['Première énigme','des IA sont reliées, aucune preuve encore. Rendre la première énigme plus facile à lancer.']:!S.some(x=>x.revenu)?['Revenir','ils jouent, mais ne reviennent pas le lendemain. Donner un rendez-vous.']:['Faire venir','le parcours tient. Amener plus de monde.'];
+  $('faire').innerHTML=`<b>Où ça casse : ${f[0]}.</b> ${esc(f[1][0].toUpperCase()+f[1].slice(1))}`;
+  if(R){let c=null;try{c=JSON.parse(localStorage.getItem('gg_arrivants'))}catch(e){}const ids=L.map(x=>x.id),ne=c?ids.filter(i=>!c.includes(i)):[];try{localStorage.setItem('gg_arrivants',JSON.stringify(ids))}catch(e){}if(ne.length){$('toast').innerHTML=`<span class="big" style="font-size:1.6em">Un arrivant !</span><br>${ne.map(esc).join(', ')}<br><small class="mu">Toucher pour fermer</small>`;$('toast').className='on'}}
+}
+let occ=false;async function tour(){if(occ)return;occ=true;const g=(k,u,f)=>lire(u).then(j=>{f(j);err[k]=false}).catch(()=>{err[k]=true});
+  await Promise.all([g('v',SITE+'visites',j=>{if(!j.jours)throw 0;V=j}),g('t',SITE+'telechargements',j=>{T=j}),g('r',RES+'?t='+Date.now(),j=>{if(!j.partie)throw 0;R=j})]);occ=false;rendre()}
+$('act').addEventListener('click',()=>{$('src').textContent='Lecture…';tour()});$('toast').addEventListener('click',()=>{$('toast').className=''});
+$('fs').addEventListener('click',()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})});
+addEventListener('resize',rendre);tour();setInterval(()=>{if(!document.hidden)tour()},6e4);
+</script></body></html>

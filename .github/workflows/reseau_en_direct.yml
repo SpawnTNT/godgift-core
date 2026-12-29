@@ -14,6 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with: {persist-credentials: false}
+      - run: python3 reseau/sceau.py reseau/arrivants.html  # cockpit des arrivants
       - run: python3 reseau/sceau.py reseau/index.html  # seul le script de la page pourra s'exécuter
       - run: mkdir reseau/serveur && cp serveur/*.sh serveur/A_POSER_*.txt reseau/serveur/  # copie de secours, lue si GitHub brut ne répond pas
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b  # v5
