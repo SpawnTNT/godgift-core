@@ -113,7 +113,7 @@ install -d -m 755 $U/tor@default.service.d; printf '[Service]\nMemoryMax=400M\nO
 mv $RC.neuf $RC; systemctl enable tor >/dev/null 2>&1; systemctl restart tor@default || rouge "5 Tor ne démarre pas"
 for i in $(seq 1 60); do [ -s $HS/hostname ] && break; sleep 1; done
 O=$(cat $HS/hostname 2>/dev/null); [[ "$O" =~ ^[a-z2-7]{56}\.onion$ ]] || rouge "5 pas d'adresse .onion"
-[ "$(stat -c '%U %a' $HS)" = "debian-tor 700" ] || rouge "5 dossier de la clé mal protégé"
+[[ "$(stat -c '%U %a' $HS)" =~ ^debian-tor\ 2?700$ ]] && [ "$(stat -c '%U %a' $HS/hs_ed25519_secret_key)" = "debian-tor 600" ] || rouge "5 dossier de la clé mal protégé"
 ss -ltnpH | grep '"tor"' | awk '{print $4}' | grep -v '^127\.0\.0\.1:9050$' | grep -q . && rouge "5 Tor écoute ailleurs que sur ce serveur"
 ok "5 adresse ${O:0:8}….onion ; Tor n'écoute que sur ce serveur"
 echo "$O" > $D/adresse.neuf && mv $D/adresse.neuf $D/adresse

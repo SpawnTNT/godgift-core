@@ -44,7 +44,7 @@ sh("id gg || useradd -r -s /usr/sbin/nologin gg"); procs={}
 for nom,(ip,n) in S.items():
     r=f"{B}/{n}"
     for d in ("etc_tor","lib_tor","poseur/ctl","aede_tor","maj","systemd","ulib","opt","bin"): os.makedirs(f"{r}/{d}")
-    sh(f"chown debian-tor {r}/lib_tor; chmod 700 {r}/lib_tor; chmod 755 {B} {r}"); open(f"{r}/poseur/nom","w").write(nom+"\n"); open(f"{r}/poseur/defauts","w").write(defauts); open(f"{r}/etc_tor/torrc","w").write("## défaut\n")
+    sh(f"chown debian-tor:debian-tor {r}/lib_tor; chmod 2700 {r}/lib_tor; chmod 755 {B} {r}"); open(f"{r}/poseur/nom","w").write(nom+"\n"); open(f"{r}/poseur/defauts","w").write(defauts); open(f"{r}/etc_tor/torrc","w").write("## défaut\n")
     for f,t in (("systemctl",stub_ctl),("ufw",stub_ufw),("apt-get",stub_apt)): open(f"{r}/bin/{f}","w").write(t); os.chmod(f"{r}/bin/{f}",0o755)
     binds=" && ".join(f"mount --bind {r}/{a} {b}" for a,b in (("etc_tor","/etc/tor"),("lib_tor","/var/lib/tor"),("poseur","/var/lib/aede-poseur"),("aede_tor","/var/lib/aede-tor"),("maj","/var/lib/aede-maj-auto"),("systemd","/etc/systemd/system"),("ulib","/usr/local/lib/aede-tor"),("opt","/opt/godgift")))
     open(f"{r}/entrer","w").write(f"#!/bin/bash\nset -e\n{binds}\nexport PATH={r}/bin:$PATH\nunset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy\nexec \"$@\"\n"); os.chmod(f"{r}/entrer",0o755)
@@ -67,6 +67,9 @@ if cas=="seul": S={k:v for k,v in S.items() if k!="citadelle-gemini"}
 if cas=="fuite": # le script d'avant : la recette habituelle, vers 127.0.0.1 ; les contrôles doivent la voir
     t=open(ICI+"/TOR_DEUX_PHARES.sh").read(); assert t.count("HiddenServicePort 80 $MOI:$PORT")==1; open(B+"/s.sh","w").write(t.replace("HiddenServicePort 80 $MOI:$PORT","HiddenServicePort 80 127.0.0.1:$PORT"))
 else: shutil.copy(ICI+"/TOR_DEUX_PHARES.sh",B+"/s.sh")
+if cas in("ancien","reprise"):  # la pose du 29/12 à 20:19, telle quelle, puis la nouvelle par-dessus
+    ps=[subprocess.Popen(dans(n,f"bash {ICI}/ancien.sh"),stdout=open(f"{B}/{n}.anc","w"),stderr=subprocess.STDOUT) for _,(ip,n) in S.items()]; [p.wait() for p in ps]; print("ANCIEN\n"+open(f"{B}/ca.anc").read(),flush=True)
+    if cas=="ancien": R.ferme(); sys.exit()
 t0=time.time()
 for nom,(ip,n) in S.items(): procs[nom]=subprocess.Popen(dans(n,f"bash {B}/s.sh"),stdout=open(f"{B}/{n}.out","w"),stderr=subprocess.STDOUT); time.sleep(100 if cas=="retard" and nom=="citadelle-chatgpt" else 7)
 for nom,p in procs.items(): c=p.wait(); print(f"\n##### {nom} code {c} après {time.time()-t0:.0f} s\n"+open(f"{B}/{S[nom][1]}.out").read(),flush=True)
