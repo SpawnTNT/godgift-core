@@ -99,6 +99,29 @@ def points(d, essais=frozenset()):
     return p
 
 
+PLACES, SEMAINES = 21, 4
+
+
+def compagnons(d, essais=frozenset()):
+    """Compagnons fondateurs (29/12/2026) : les 21 premières citadelles à publier une preuve juste, vues sur le réseau chaque semaine pendant quatre semaines.
+    p["presence"] = {id: [jours vus]}, tenu ici parce que « jours » ne garde que 8 jours ; p["compagnons"] = [[id, heure de la première preuve, semaines tenues sur 4]]."""
+    p = d["partie"]
+    vus = {i: set(l) for i, l in (p.get("presence") or {}).items()}
+    connus = set(p.get("joueurs") or {}) | essais
+    for k, x in (d.get("jours") or {}).items():
+        for i in (x.get("c") or {}) if re.fullmatch(r"\d{4}-\d\d-\d\d", str(k)) else ():
+            if i in connus:
+                vus.setdefault(i, set()).add(k)
+    p["presence"] = {i: sorted(l)[-70:] for i, l in sorted(vus.items()) if i in connus}
+    l = sorted((min(t for h in x.values() for t in h.values()), i) for i, x in (p.get("resolues") or {}).items() if i in (p.get("joueurs") or {}) and any(x.values()))[:PLACES]
+    p["compagnons"] = []
+    for t, i in l:
+        d0 = datetime.fromtimestamp(t, PARIS).date()
+        n = {(datetime.strptime(k, "%Y-%m-%d").date() - d0).days // 7 for k in vus.get(i, ())} | {0}
+        p["compagnons"].append([i, t, len(n & set(range(SEMAINES)))])
+    return p
+
+
 def message(d, p, dits, maintenant):
     """Le texte à envoyer maintenant, ou None. dits : [(heure, joueurs annoncés, niveaux 2 annoncés)] de nos messages passés."""
     j = p["joueurs"]
@@ -151,6 +174,7 @@ def main():
     p = d["partie"] = suivre(d, maintenant, repetition())
     try:
         points(d, repetition())
+        compagnons(d, repetition())
     except Exception as e:  # une donnée anormale ne prive pas la partie de ses joueurs
         print("points en panne :", type(e).__name__, str(e)[:100])
     try:
