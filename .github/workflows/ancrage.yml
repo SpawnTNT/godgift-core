@@ -1,0 +1,29 @@
+# Ancrage des preuves des joueurs dans Bitcoin (OpenTimestamps) : gratuit, sans clé ni portefeuille. Voir reseau/ancrer.py.
+# Rythme réglable : la ligne cron. Un feuillet n'est écrit que s'il y a du nouveau. La branche « ancrage » ne fait que grandir : jamais de push forcé.
+name: ancrage
+on:
+  schedule: [{cron: "41 */6 * * *"}]
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: ancrage, cancel-in-progress: false}
+jobs:
+  ancrer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q --require-hashes --no-deps --only-binary=:all: -r reseau/ancrage_requis.txt
+      - run: python3 serveur/bancs/banc_ancrer.py
+      - name: Feuillet, dépôt, contrôle
+        run: |
+          git fetch -q --depth 1 origin donnees && git show FETCH_HEAD:reseau.json > /tmp/reseau.json
+          # une branche absente se crée ; une branche illisible arrête tout (on ne recommence jamais la chaîne par erreur)
+          if git ls-remote --exit-code --heads origin ancrage > /dev/null; then git fetch -q origin ancrage && git worktree add -q -B ancrage /tmp/A FETCH_HEAD
+          else [ $? = 2 ] || exit 1; git worktree add -q --orphan -b ancrage /tmp/A; fi
+          python3 reseau/ancrer.py feuillet /tmp/reseau.json /tmp/A || depot=non
+          python3 reseau/ancrer.py verifier /tmp/reseau.json /tmp/A
+          cd /tmp/A; git config user.name ancrage; git config user.email ancrage@users.noreply.github.com
+          git add -A; git diff --cached --quiet || { git commit -q -m "ancrage $(date -u +%FT%TZ)"; git push -q origin HEAD:refs/heads/ancrage; }
+          [ -z "$depot" ]
