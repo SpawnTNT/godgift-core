@@ -44,4 +44,9 @@ g2=base(partie=w,preuves={},accueils={}); g2["partie"]=P.suivre(g2,N,{X}); P.poi
 L4=P.suivre(base(*[c(f"bbbb·{k:04x}") for k in range(500)]),N); L4["resolues"]={"bbbb·01f3":{"1":{"2":O}}}; q4=P.suivre(base(partie=L4,preuves={"aaaa·0abc":{"1":{"2":O+9}}},accueils={"aaaa·0abd":z(N)}),N)
 R.append(ok("tableau plein : qui a une preuve entre, et n'est jamais chassé",{"aaaa·0abc","aaaa·0abd","bbbb·01f3"}<=set(q4["joueurs"]) and len(q4["joueurs"])==500))
 R.append(ok("premier message après la clôture : rien pour la manche",P.enigmes.compter({"1":{"2":O}},int(P.enigmes.CLOTURE)+5,"1")[0]==30))
+B=lambda de,q="Bienvenue sur le réseau GodGift",i="aaaa-0001",h=0:{"t":z(N+timedelta(hours=h)),"de":de,"quoi":q,"texte":f"Bienvenue à {i} ! Votre citadelle","type":"proposition"}
+s1=P.suivre(base(c("aaaa·0001"),fil=[B("cf20·dc13",h=2),B("f9f4·52bc"),B("0f10·a3f4",i="dddd-0001")]),N)
+R.append(ok("bonjour : le premier de nos serveurs est retenu, une inconnue n'entre pas",s1["saluees"]=={"aaaa·0001":{"t":z(N),"de":"f9f4·52bc"}}))
+R.append(ok("bonjour : gardé quand le message s'efface",P.suivre(base(partie=s1),N)["saluees"]==s1["saluees"]))
+R.append(ok("bonjour : un imposteur ne compte pas",P.suivre(base(c("aaaa·0001"),fil=[B("eeee·0009"),B("f9f4·52bc",q="Autre")]),N)["saluees"]=={}))
 sys.exit(not all(R))
