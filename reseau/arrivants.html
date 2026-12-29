@@ -43,7 +43,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 // Aucune donnée personnelle : chiffres agrégés du site et identifiants publics du réseau. Tout est lu en direct, chaque minute, sans IA.
 // Joueurs : partie.joueurs, où nos serveurs, nos téléphones et nos bancs ne sont jamais comptés.
 const $=i=>document.getElementById(i),SITE='https://www.angedeleau.com/api/',RES='https://raw.githubusercontent.com/SpawnTNT/godgift-core/donnees/reseau.json',J=864e5,P={timeZone:'Europe/Paris'};
-let V=null,T=null,R=null,err={};
+let V=null,T=null,O=null,R=null,err={};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nb=n=>n==null?'—':Number(n).toLocaleString('fr-FR'),iso=t=>new Date(t).toLocaleDateString('sv-SE',P),hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',...P}),jm=t=>new Date(t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',...P});
 const quand=t=>iso(t)===iso(Date.now())?hm(t):jm(t),pct=(a,b)=>!b?'—':(x=>(x>0&&x<.1?'< 0,1':x.toLocaleString('fr-FR',{maximumFractionDigits:x<10?1:0}))+' %')(100*a/b);
 async function lire(u){const a=new AbortController(),t=setTimeout(()=>a.abort(),9000);try{const r=await fetch(u,{cache:'no-store',signal:a.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
@@ -54,13 +54,15 @@ function joueurs(){ // un joueur = une citadelle extérieure qui a rejoint ; ét
 function rendre(){
   const L=joueurs(),de=Date.now()-7*J,S=L.filter(x=>x.t>=de),v=V&&V.sept_jours,page=(...k)=>V?V.pages.filter(x=>k.includes(x.nom.replace(/\/$/,''))).reduce((s,x)=>s+x.n,0):null;
   const jeu=page('/partie','/en/game'),prog=page('/godgift-core','/en/godgift-core'),dl=T?Object.entries(T.par_source||{}).filter(([k])=>k!=='direct').reduce((s,[,n])=>s+n,0):null,n=R?S.length:null;
+  // ouvertures de l'app sur 7 jours : premières ouvertures (écran « créer », consigne iPhone, navigateur refusé), sans les retours
+  const so=(...k)=>O?Object.entries(O.jours).filter(([d])=>d>iso(de)).reduce((s,[,x])=>s+k.reduce((a,c)=>a+(x[c]||0),0),0):undefined,app=so('creer','ios','non'),cre=so('creee'),bl=so('non');
   const o=(k,x)=>`<span class="${err[k]?'ko':x?'ok':''}">● ${err[k]?'muet':x?quand(x):'…'}</span>`;
   $('src').innerHTML=`Site ${o('v',V&&V.maj)} · Réseau ${o('r',R&&R.maj)}`;
   $('taux').textContent=v&&n!=null?pct(n,v):'—';
   $('phrase').innerHTML=v&&n!=null?`des visites donnent un joueur.<br><span class="mu">${nb(n)} arrivant${n>1?'s':''} pour ${nb(v)} visites en 7 jours, nos essais en partie inclus dans les visites.</span>`:'<span class="mu">En attente des chiffres.</span>';
   const auj=iso(Date.now()),na=L.filter(x=>iso(x.t)===auj).length;$('jour').innerHTML=V&&R?`Aujourd’hui<br><b>${nb(V.aujourdhui)}</b> visites<br><b>${na}</b> arrivant${na>1?'s':''}`:'';
   const E=[['Visites du site','',v],['Ont vu une porte d’entrée',jeu==null?'':`page du jeu ${nb(jeu)}, page du programme ${nb(prog)} (en vues)`,jeu==null?null:jeu+prog],
-    ['Programme pris, depuis le 21/12','par nos boutons, sur ordinateur',dl],['Ont ouvert l’app (téléphone)','pas encore mesuré',undefined],
+    ['Programme pris, depuis le 21/12','par nos boutons, sur ordinateur',dl],['Ouvertures de l’app','mesuré depuis le 29/12 au soir'+(bl?`, ${nb(bl)} navigateur refusé`:''),err.o&&!O?undefined:app],['Ont créé leur citadelle','mesuré depuis le 29/12 au soir',err.o&&!O?undefined:cre],
     ['Ont rejoint le réseau','ils deviennent joueurs',n],['Ont relié leur IA','',R?S.filter(x=>x.ia).length:null],['Ont prouvé un premier défaut','',R?S.filter(x=>x.preuve).length:null],['Sont revenus un autre jour','le vrai signe que ça plaît',R?S.filter(x=>x.revenu).length:null]];
   const mx=Math.max(1,...E.map(e=>e[2]||0));
   $('ent').innerHTML=E.map(([t,d,x])=>`<div class="e ${x===undefined?'nul':''}"><span>${t} <small class="d">${esc(d)}</small></span><b>${x===undefined?'?':nb(x)}</b><i style="--w:${x?Math.max(1.2,100*x/mx):0}%"></i></div>`).join('');
@@ -68,12 +70,12 @@ function rendre(){
     return`<div class="a"><b>${esc(x.id)}</b><span>${et}${x.revenu?' · <span class="ok">revenu</span>':''}</span><small class="mu">arrivé le ${jm(x.t)} à ${hm(x.t)} · vu en dernier : ${la}${perdu?' · <span class="ko">perdu de vue</span>':''}</small></div>`}).join('')+(L.length>5?`<p class="mu">${nb(L.length)} en tout</p>`:''):'<p class="mu">Personne encore. Le premier s’affichera ici.</p>';
   if(V){const js=Object.entries(V.jours).slice(-10),m=Math.max(1,...js.map(([,x])=>x.visites)),q=new Set(L.map(x=>iso(x.t)));$('jrs').innerHTML=js.map(([d,x])=>`<div class="j ${q.has(d)?'a1':''}"><span>${nb(x.visites)}</span><div><i style="height:${100*x.visites/m}%"></i></div><span>${d.slice(8)}</span></div>`).join('')}
   // La prochaine action : la première marche qui casse ; sous 2 % d'arrivants (repère choisi), c'est l'entrée qu'il faut réparer d'abord.
-  const f=!V||!R?['Lecture','les chiffres arrivent.']:!v||n/v<.02?['Rejoindre',`${nb(v)} visites, ${nb(n)} arrivant${n>1?'s':''}. Presque tout se perd avant de rejoindre. Première chose à faire : mesurer l’ouverture de l’app, pour voir où ils s’arrêtent.`]:!S.some(x=>x.ia)?['Relier l’IA','ils rejoignent, mais aucun n’a relié son IA. Simplifier cet écran.']:!S.some(x=>x.preuve)?['Première énigme','des IA sont reliées, aucune preuve encore. Rendre la première énigme plus facile à lancer.']:!S.some(x=>x.revenu)?['Revenir','ils jouent, mais ne reviennent pas le lendemain. Leur donner un rendez-vous.']:['Faire venir','le parcours tient. Amener plus de monde.'];
+  const f=!V||!R?['Lecture','les chiffres arrivent.']:!v||n/v<.02?['Rejoindre',`${nb(v)} visites, ${nb(n)} arrivant${n>1?'s':''}. Presque tout se perd avant de rejoindre. ${!app||Date.now()<Date.parse('2027-01-05')?'Les ouvertures de l’app se comptent depuis le 29/12 au soir : elles diront où ils s’arrêtent.':!cre?'Ils ouvrent l’app sans créer leur citadelle : simplifier le premier écran.':app<v/20?'Peu de visiteurs ouvrent l’app : rendre son bouton plus visible sur le site.':'Ils ouvrent l’app, puis s’arrêtent : simplifier le premier écran.'}`]:!S.some(x=>x.ia)?['Relier l’IA','ils rejoignent, mais aucun n’a relié son IA. Simplifier cet écran.']:!S.some(x=>x.preuve)?['Première énigme','des IA sont reliées, aucune preuve encore. Rendre la première énigme plus facile à lancer.']:!S.some(x=>x.revenu)?['Revenir','ils jouent, mais ne reviennent pas le lendemain. Leur donner un rendez-vous.']:['Faire venir','le parcours tient. Amener plus de monde.'];
   $('faire').innerHTML=`<b>Où ça casse : ${f[0]}.</b> ${esc(f[1][0].toUpperCase()+f[1].slice(1))}`;
   if(R){let c=null;try{c=JSON.parse(localStorage.getItem('gg_arrivants'))}catch(e){}const ids=L.map(x=>x.id),ne=c?ids.filter(i=>!c.includes(i)):[];try{localStorage.setItem('gg_arrivants',JSON.stringify(ids))}catch(e){}if(ne.length){$('toast').innerHTML=`<span class="big" style="font-size:1.6em">Un arrivant !</span><br>${ne.map(esc).join(', ')}<br><small class="mu">Toucher pour fermer</small>`;$('toast').className='on'}}
 }
 let occ=false;async function tour(){if(occ)return;occ=true;const g=(k,u,f)=>lire(u).then(j=>{f(j);err[k]=false}).catch(()=>{err[k]=true});
-  await Promise.all([g('v',SITE+'visites',j=>{if(!j.jours)throw 0;V=j}),g('t',SITE+'telechargements',j=>{T=j}),g('r',RES+'?t='+Date.now(),j=>{if(!j.partie)throw 0;R=j})]);occ=false;rendre()}
+  await Promise.all([g('v',SITE+'visites',j=>{if(!j.jours)throw 0;V=j}),g('t',SITE+'telechargements',j=>{T=j}),g('o',SITE+'ouvertures',j=>{if(!j.jours)throw 0;O=j}),g('r',RES+'?t='+Date.now(),j=>{if(!j.partie)throw 0;R=j})]);occ=false;rendre()}
 $('act').addEventListener('click',()=>{$('src').textContent='Lecture…';tour()});$('toast').addEventListener('click',()=>{$('toast').className=''});
 $('fs').addEventListener('click',()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})});
 addEventListener('resize',rendre);tour();setInterval(()=>{if(!document.hidden)tour()},6e4);
