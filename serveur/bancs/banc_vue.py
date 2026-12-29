@@ -9,7 +9,7 @@ PUB=['La partie','En direct','Messages','Citadelles']
 with sync_playwright() as p:
     b=p.chromium.launch()
     def page(w,h,hash='#visiteur',stock=None):
-        c=b.new_context(viewport={'width':w,'height':h}); g=c.new_page(); g.errs=[]; g.vus=[]; g.on('pageerror',lambda e:g.errs.append(str(e)))
+        c=b.new_context(locale='fr-FR',viewport={'width':w,'height':h}); g=c.new_page(); g.errs=[]; g.vus=[]; g.on('pageerror',lambda e:g.errs.append(str(e)))
         def r(route):
             u=route.request.url; g.vus.append(u)
             if re.match(r'https://spawntnt\.github\.io/godgift-core/(\?.*)?$',u): route.fulfill(body=html,content_type='text/html')
