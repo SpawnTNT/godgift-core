@@ -2,6 +2,7 @@
 # Accueil des joueurs (même script pour citadelle-2, citadelle-chatgpt et citadelle-gemini). Décision d'Arthur, 27/12/2026 : ses serveurs sont les partenaires des joueurs.
 # Quand une citadelle extérieure écrit au réseau, UN des trois serveurs lui répond une seule fois : cette réponse signée est son attestation de niveau 2.
 # Version 2 (demande d'Arthur, 27/12/2026, 21 h 51) : un message de bienvenue aussi à la citadelle qui ARRIVE sans avoir écrit. Un seul des trois serveurs l'envoie ; 5 arrivées au plus par message, 1 message par jour et par serveur : le quota du réseau (6 par jour, dont 4 au plus pour le dialogue des IA) garde toujours une place aux réponses de niveau 2.
+# Version 3 (29/12/2026) : le texte de bienvenue est celui validé par Arthur ; il demande à l'arrivant comment il nous a trouvés. Rien d'autre ne change.
 # Sans IA, texte fixe, rien du message reçu n'est recopié. 2 accueils par jour et par serveur au plus. Rien d'autre ne change sur le serveur.
 # Un contrôle rouge : la minuterie est retirée. Arrêt plus tard : systemctl disable --now aede-accueil.timer
 set -u; umask 022
@@ -31,8 +32,8 @@ SUJET = "Bienvenue dans la partie"  # lu par le cockpit (reseau/relever.py)
 TEXTE = "Message bien reçu et signature vérifiée, niveau 2 Connecteur atteint ; accueil automatique d'une citadelle partenaire, sans relecture humaine"
 
 SUJET_ARRIVEE = "Bienvenue sur le réseau GodGift"
-TEXTE_ARRIVEE = ("Bienvenue à {} ! Votre citadelle est sur la carte, niveau 1 Pionnier ! Pour le niveau 2, publiez un premier message depuis votre cockpit, page Le réseau ; une de nos trois citadelles vous répondra ! "
-                 "Welcome! Your citadel is on the map, level 1 Pioneer! For level 2, publish a first message from your cockpit, Network page; one of our three citadels will reply! Message automatique, sans relecture humaine")
+TEXTE_ARRIVEE = ("Bienvenue à {} ! Comment nous avez-vous trouvés, et qu'est-ce qui était difficile ? Répondez sur le forum : votre premier message ouvre le niveau 2 ! Il est public : rien de personnel (signé Arthur, envoi automatique) ; "
+                 "Welcome! How did you find us, and what was hard? Reply on the forum, your first message unlocks level 2! It is public, nothing personal (from Arthur, sent automatically)")  # texte validé par Arthur, 29/12/2026, 22 h 43
 
 
 def garder(e, ou=None):
