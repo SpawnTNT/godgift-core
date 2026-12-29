@@ -1,0 +1,8 @@
+/* le style commun de toutes les pages GodGift (celui de l'app) : une seule source, posée dans chaque page par sceau.py */
+:root{--bg:#080d1e;--pan:#141d3d;--in:#0c1430;--ln:#2b3658;--or:#ffd48a;--feu:#f7931a;--ink:#eef1f7;--mu:#b9c4df;--vert:#5eead4;--rouge:#ff7a7f;--jaune:#ffc163}
+body{background:radial-gradient(900px 520px at 50% -8%,#263a78 0,transparent 70%),radial-gradient(700px 480px at 100% 100%,#3a2410 0,transparent 65%),#080d1e;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,b.n,.big,.e b{font-family:inherit!important;font-weight:800!important;letter-spacing:-.01em}h1{color:var(--ink)!important}
+.pan{background:linear-gradient(160deg,rgba(32,45,92,.72),rgba(17,25,54,.82))!important;border:1px solid var(--ln)!important;border-radius:20px!important}
+button,.ac,.bt{border-radius:14px!important}header button,.ac{background:#121a36!important;color:var(--ink)!important;border:1px solid #34406a!important}
+.bt.p,#jouer{background:linear-gradient(180deg,#ffb045,#ee7d0a)!important;color:#1a1206!important;border-color:#f7931a!important;box-shadow:0 8px 26px rgba(247,147,26,.28)}
+button:focus-visible,a:focus-visible{outline:2px solid #fff!important;outline-offset:2px}

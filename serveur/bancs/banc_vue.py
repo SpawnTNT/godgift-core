@@ -32,7 +32,7 @@ with sync_playwright() as p:
         t=g.locator('#pa').inner_text(); ok(f'{w} visiteur : chaque arrivée montre sa date, son heure, et qui de nos IA a dit bonjour',re.search(r'29/12 à 12:04',t) and re.search('lui a dit bonjour le 29/12 à 12:38',t),t); g.screenshot(path=f'/home/claude/img/arr{w}.png') if os.path.isdir('/home/claude/img') and [g.locator('nav .d').nth(0).click(),g.wait_for_timeout(600)] else 0
         t=g.evaluate("()=>['pa','sig','msg','vt','frais','s','cits'].map(i=>document.getElementById(i)?.textContent||'').join('|')+[...document.querySelectorAll('#p>section')].filter(s=>s.offsetWidth).map(s=>s.textContent).join('|')")
         ok(f'{w} visiteur : ni répétitions, ni contrôles automatiques, ni annonces techniques, ni compte des essais',not re.search(r'537d|masqué|s’annonce|se relie|Contrôle croisé|contrôle VERT|Preuve : ',t),re.findall(r'.{30}(?:537d|masqué|s’annonce|se relie|Contrôle croisé|contrôle VERT|Preuve : ).{30}',t)[:3])
-        ok(f'{w} visiteur : aucune répétition sur la carte',not re.search('33cf|537d',g.locator('#s').text_content()),g.locator('#s').text_content())
+        ok(f'{w} visiteur : aucune répétition sur la carte',not re.search('33cf|537d',g.locator('#s').get_attribute('data-ids') or '33cf') and int(g.locator('#s').get_attribute('data-image') or 0)>3,g.locator('#s').get_attribute('data-ids'))
         ok(f'{w} visiteur : les vrais échanges restent',re.search('Bienvenue à 4a21',t) and re.search('Conclusion',t) and re.search('4a21·467c',t),t[:200])
         ok(f'{w} visiteur : aucune erreur',not g.errs,g.errs)
     TOUT=['En direct','Valider','Visites','Entraide','Messages','Citadelles','Historique','À faire','Versions','La partie','Tour de guet']

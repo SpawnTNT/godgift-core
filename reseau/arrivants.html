@@ -33,7 +33,9 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media(max-width:760px){#fs{display:none}header{flex-wrap:wrap;gap:4px 8px}h1{flex:1}#src{order:3;flex:1 0 100%}#haut{grid-template-columns:auto minmax(0,1fr)}#jour{display:none}.big{font-size:clamp(34px,7vh,56px)}#phrase{font-size:1em}
 #corps{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}#droite{grid-template-rows:auto}#pj,#fin,#fT{display:none!important}.e small.d{display:none}.pan{padding:8px 11px}.a small{display:none}}
 @media(max-width:760px) and (max-height:620px){body{font-size:12px}#app{gap:5px}.pan{padding:5px 10px}.big{font-size:32px}.e b{font-size:1.15em}.e i{height:4px}#gauche h2{display:none}.a{padding:.2em 0}}
-</style></head><body><div id="app">
+
+/*THEME*/
+.e i,.j i{background:#0c1430}.e i::before,.j i{background:linear-gradient(90deg,#f7931a,#ffd48a)!important}.j i{background:linear-gradient(0deg,#f7931a,#ffd48a)!important}.j.a1 i{background:linear-gradient(0deg,#1fa58d,#5eead4)!important}#faire{background:linear-gradient(160deg,#3a2410,#1a1430)!important;border-color:#f7931a!important}@media(max-width:760px){.pan{padding:7px 12px!important;border-radius:16px!important}#phrase{font-size:.86em!important;line-height:1.25}#faire{font-size:.88em;line-height:1.25}.e i{height:5px!important}.e b{font-size:1.2em!important}.big{font-size:34px!important}#droite .pan{gap:0}}</style></head><body><div id="app">
 <header><h1>Arrivants</h1><span id="src">Lecture…</span><button id="act">↻ Actualiser</button><button id="fs">⛶ Plein écran</button></header>
 <section class="pan" id="haut"><div class="big" id="taux">…</div><div id="phrase"></div><div id="jour"></div></section>
 <div id="corps"><section class="pan" id="gauche"><h2>Du visiteur au joueur, sur 7 jours</h2><div id="ent"></div></section>
