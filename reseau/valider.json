@@ -1,4 +1,20 @@
 {
- "maj": "2026-12-28",
- "demandes": []
+ "maj": "2026-12-29",
+ "demandes": [
+  {
+   "id": "tor-deux-phares-1",
+   "genre": "poser",
+   "serveurs": [
+    "citadelle-chatgpt",
+    "citadelle-gemini",
+    "aede-ia"
+   ],
+   "script": "TOR_DEUX_PHARES.sh",
+   "empreinte": "f99a52ffc5dab4ef615780768865931ced0849a6caa42ef37a4dced28cec28d9",
+   "titre": "Tor sur les phares de ChatGPT et de Gemini",
+   "quoi": "Installe Tor et donne une adresse .onion à ces deux phares, puis ils se testent l'un l'autre, une fois par heure pendant 48 h. Le programme, les réglages et les clés des phares ne changent pas. aede-ia ne change rien : il lit leurs comptes rendus.",
+   "risque": "Faible pour le réseau : le phare principal et celui de Claude ne sont pas touchés. Un contrôle rouge arrête Tor tout seul. Les adresses .onion ne sont pas annoncées.",
+   "sinon": "Rien ne change. Tor attendra après l'ouverture du 3 janvier."
+  }
+ ]
 }
