@@ -1,4 +1,18 @@
 {
  "maj": "2026-12-29",
- "demandes": []
+ "demandes": [
+  {
+   "id": "presences-essais-1",
+   "genre": "poser",
+   "serveurs": [
+    "aede-ia"
+   ],
+   "script": "CORRIGER_PRESENCES.sh",
+   "empreinte": "5dda7b0c6952d9ac40c260ad288ae6f207ae547c7b7b7db9ecceaca460be5ce4",
+   "titre": "Cockpit : ne plus prendre nos essais pour des arrivants",
+   "quoi": "Une seule ligne change dans le script du serveur principal qui prépare les données du cockpit. Il lira la mention « essai » que nos citadelles de test portent déjà.",
+   "risque": "Très faible : le phare, ses clés et le réseau ne sont pas touchés. Si un contrôle est rouge, l'ancien script est remis.",
+   "sinon": "L'ancien cockpit continuera d'annoncer nos essais comme des arrivants. La page « Arrivants », elle, est juste."
+  }
+ ]
 }
