@@ -35,12 +35,12 @@ with sync_playwright() as p:
         g=page(390,700,ha,s); ok(f'Arthur, {n} : onze pages dans l’ordre',vis(g)==TOUT and len(nav(g))==11,vis(g)); ok(f'Arthur, {n} : Valider est lu, bouton public caché',any('valider.json' in u for u in g.vus) and not g.locator('#pr').is_visible() and not g.errs,g.errs)
     SIGNE={'gestes':'{"a":{"t":1,"parti":true,"rep":{},"g":{"serveurs":[]}}}','cle_face':'x'}
     for w,h in((390,664),(360,560),(1366,700)):
-        g=page(w,h,''); po=g.locator('#porte'); ok(f'{w} arrivée : deux boutons, Visiteur et Admin, rien d’autre',po.is_visible() and not g.locator('#app').is_visible() and g.locator('#porte a').count()==2)
-        ok(f'{w} arrivée : tout tient, gros boutons',g.evaluate("()=>[...document.querySelectorAll('#porte a')].every(a=>{const r=a.getBoundingClientRect();return r.height>=80&&r.top>=0&&r.bottom<=innerHeight})&&document.documentElement.scrollHeight<=innerHeight+1"))
+        g=page(w,h,''); po=g.locator('#porte'); ok(f'{w} arrivée : deux boutons, Visiteur et Admin, rien d’autre',po.is_visible() and not g.locator('#app').is_visible() and g.locator('#porte a.bt').count()==2)
+        ok(f'{w} arrivée : tout tient, gros boutons',g.evaluate("()=>[...document.querySelectorAll('#porte a.bt')].every(a=>{const r=a.getBoundingClientRect();return r.height>=80&&r.top>=0&&r.bottom<=innerHeight})&&document.documentElement.scrollHeight<=innerHeight+1"))
         ok(f'{w} arrivée : la page Valider n’est pas lue',not any('valider.json' in u for u in g.vus))
-        g.locator('#porte a').nth(0).click(); g.wait_for_timeout(1500); ok(f'{w} bouton Visiteur : quatre pages',vis(g)==PUB,vis(g))
+        g.locator('#porte a.bt').nth(0).click(); g.wait_for_timeout(1500); ok(f'{w} bouton Visiteur : quatre pages',vis(g)==PUB,vis(g))
         g.locator('.ac').click(); g.wait_for_timeout(1200); ok(f'{w} retour aux deux boutons',g.locator('#porte').is_visible())
-        g.locator('#porte a').nth(1).click(); g.wait_for_timeout(1500); ok(f'{w} bouton Admin : onze pages',vis(g)==TOUT,vis(g)); ok(f'{w} aucune erreur',not g.errs,g.errs)
+        g.locator('#porte a.bt').nth(1).click(); g.wait_for_timeout(1500); ok(f'{w} bouton Admin : onze pages',vis(g)==TOUT,vis(g)); ok(f'{w} aucune erreur',not g.errs,g.errs)
         g.context.close()
     g=page(390,700,'',SIGNE); ok('l’iPhone d’Arthur voit aussi les deux boutons',g.locator('#porte').is_visible())
     g=page(390,700,'#pilote',SIGNE); ok('Admin garde ses gestes signés',g.evaluate("()=>!!localStorage.getItem('gestes')&&localStorage.getItem('cle_face')==='x'"))
