@@ -2,17 +2,18 @@
  "maj": "2026-12-29",
  "demandes": [
   {
-   "id": "presences-essais-1",
+   "id": "tor-reseau-1",
    "genre": "poser",
    "serveurs": [
+    "citadelle-2",
     "aede-ia"
    ],
-   "script": "CORRIGER_PRESENCES.sh",
-   "empreinte": "5dda7b0c6952d9ac40c260ad288ae6f207ae547c7b7b7db9ecceaca460be5ce4",
-   "titre": "Cockpit : ne plus prendre nos essais pour des arrivants",
-   "quoi": "Une seule ligne change dans le script du serveur principal qui prépare les données du cockpit. Il lira la mention « essai » que nos citadelles de test portent déjà.",
-   "risque": "Très faible : le phare, ses clés et le réseau ne sont pas touchés. Si un contrôle est rouge, l'ancien script est remis.",
-   "sinon": "L'ancien cockpit continuera d'annoncer nos essais comme des arrivants. La page « Arrivants », elle, est juste."
+   "script": "TOR_RESEAU.sh",
+   "empreinte": "f0bba672ee11ac6e469faf69d5e5ee5b372e4c4038b6218a8921a9a2d5c93b87",
+   "titre": "Tor sur les deux derniers phares",
+   "quoi": "Le phare de Claude d'abord, puis le phare principal, seulement si le premier est vert. Même montage que ce soir sur ChatGPT et Gemini. Le programme, les réglages et les clés ne changent pas, aucun phare n'est relancé. Essais croisés chaque heure pendant 48 h.",
+   "risque": "Faible : un contrôle rouge arrête Tor tout seul et le phare continue comme avant. C'est le phare principal, à cinq jours de l'ouverture : il reste joignable en direct dans tous les cas.",
+   "sinon": "Tor reste sur ChatGPT et Gemini seulement."
   }
  ]
 }
