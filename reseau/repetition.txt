@@ -1,2 +1,3 @@
 # Citadelles en répétition (essais avec des proches) : une par ligne, forme abcd·1234. Elles ne comptent pas, même ajoutées après coup.
 537d·940f
+33cf·a273
