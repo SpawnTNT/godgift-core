@@ -35,7 +35,7 @@ with sync_playwright() as p:
         g=page(390,700,ha,s); ok(f'Arthur, {n} : onze pages dans l’ordre',vis(g)==TOUT and len(nav(g))==11,vis(g)); ok(f'Arthur, {n} : Valider est lu, bouton public caché',any('valider.json' in u for u in g.vus) and not g.locator('#pr').is_visible() and not g.errs,g.errs)
     SIGNE={'gestes':'{"a":{"t":1,"parti":true,"rep":{},"g":{"serveurs":[]}}}','cle_face':'x'}
     for w,h in((390,664),(360,560),(1366,700)):
-        g=page(w,h,''); po=g.locator('#porte'); ok(f'{w} arrivée : un seul bouton, Visiteur, et plus un mot sur le pilotage',po.is_visible() and not g.locator('#app').is_visible() and g.locator('#porte a.bt').count()==1 and not re.search('Admin|Arthur|Face ID',po.inner_text()))
+        g=page(w,h,''); po=g.locator('#porte'); ok(f'{w} arrivée : Visiteur s’ouvre, Bâtisseur est annoncé fermé, plus un mot sur le pilotage',po.is_visible() and not g.locator('#app').is_visible() and g.locator('#porte a.bt').count()==1 and g.locator('#porte .bat').is_visible() and not re.search('Admin|Arthur|Face ID',po.inner_text()))
         ok(f'{w} arrivée : tout tient, gros boutons',g.evaluate("()=>[...document.querySelectorAll('#porte a.bt')].every(a=>{const r=a.getBoundingClientRect();return r.height>=80&&r.top>=0&&r.bottom<=innerHeight})&&document.documentElement.scrollHeight<=innerHeight+1"))
         ok(f'{w} arrivée : la page Valider n’est pas lue',not any('valider.json' in u for u in g.vus))
         g.locator('#porte a.bt').nth(0).click(); g.wait_for_timeout(1500); ok(f'{w} bouton Visiteur : quatre pages',vis(g)==PUB,vis(g))
