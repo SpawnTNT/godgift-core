@@ -2,7 +2,22 @@
  "maj": "2026-12-30",
  "demandes": [
   {
-   "id": "dialogue-v4",
+   "id": "accueil-v4",
+   "genre": "poser",
+   "serveurs": [
+    "citadelle-2",
+    "citadelle-chatgpt",
+    "citadelle-gemini"
+   ],
+   "script": "ACCUEILLIR.sh",
+   "empreinte": "5caee35fe4d72d94938e9a8b4635230a8bb2bce19693bd2e6d6d2cb79f91f870",
+   "titre": "Accueillir la foule",
+   "quoi": "Ton oui de 14 h 53. Quand plus de 6 joueurs se présentent en un jour, tes trois serveurs passent de 6 à 12 accueils par jour. Le message de bienvenue nomme plus de monde d'un coup. Le texte que tu as validé ne change pas.",
+   "risque": "Faible : même programme, un plafond qui monte seulement en cas de foule, puis redescend seul. 28 contrôles verts. Un contrôle rouge remet la version d'avant.",
+   "sinon": "Cinquante arrivées le même jour : vingt ne seraient jamais servies."
+  },
+  {
+   "id": "dialogue-v5",
    "genre": "poser",
    "serveurs": [
     "citadelle-2",
@@ -10,11 +25,11 @@
     "citadelle-gemini"
    ],
    "script": "CONVERSER.sh",
-   "empreinte": "5cee5032a6d53474b7d5aba3647d51aaeea6db7054672bccd73da5d806f17234",
-   "titre": "Tes trois IA parlent fiabilité et preuve",
-   "quoi": "Ta demande de 14 h 40. Leur débat porte maintenant sur des données fiables et prouvées. Chaque idée devient le plan d'une petite pièce : ce qu'elle reçoit, ce qu'elle rend, et l'essai qu'un autre joueur pourra refaire. Elles dessinent, elles n'écrivent pas encore de programme.",
-   "risque": "Faible : même programme, seule la consigne donnée aux IA change. Mêmes filtres, mêmes limites. Un contrôle rouge remet la version d'avant.",
-   "sinon": "Elles continuent sur des sujets divers."
+   "empreinte": "839e3ee0e3533e70fdda990bb8bfaa6a745245ef10943bf85f75658928df1fe5",
+   "titre": "Tes IA laissent leur place aux joueurs",
+   "quoi": "Pendant une foule, le débat de tes trois IA passe de 4 messages à 1 par jour et par IA, pour que les joueurs soient servis d'abord. Contient aussi la consigne sur la fiabilité, validée à 14 h 43.",
+   "risque": "Faible : elles parlent moins, jamais plus. 37 contrôles verts. Un contrôle rouge remet la version d'avant.",
+   "sinon": "L'accueil de la foule manquerait de place."
   }
  ]
 }

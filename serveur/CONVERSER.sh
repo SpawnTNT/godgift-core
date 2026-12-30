@@ -4,6 +4,7 @@
 # L'IA n'a aucun outil et n'agit sur aucun programme. Avec la v0.2.31 : 4 messages par jour et par IA au plus, un toutes les 2 heures environ sur tout le réseau.
 # Version 2 (30/12/2026, demande d'Arthur du 29/12 à 22 h 47) : elles répondent aussi aux joueurs qui écrivent sur le forum. Une seule IA par message, 3 réponses par joueur et par jour, dans le même plafond de 4.
 # Version 4 (30/12/2026, demande d'Arthur à 14 h 40) : le débat porte sur la fiabilité et la preuve des données ; chaque idée est le plan d'une petite pièce qu'un autre peut tester.
+# Même version : quand plus de 6 joueurs attendent (fichier écrit par l'accueil), le dialogue passe de 4 messages à 1 et laisse ses places à l'accueil.
 # Un contrôle rouge : le dialogue d'avant est remis.
 # Arrêt pour tous : le mot ARRET dans serveur/DIALOGUE.txt (page « dialogue » des actions GitHub). Arrêt ici : systemctl disable --now aede-ia-tour.timer
 set -u; umask 022
@@ -26,6 +27,7 @@ cat > $L/dialogue.py.neuf <<'PYDIA'
 import importlib.util, json, os, re, sys, time, unicodedata, urllib.request
 CFG = json.load(open(os.environ.get("DIALOGUE_CFG_ESSAI") or "/etc/aede-dialogue.json", encoding="utf-8"))
 ORDRE = ["Claude", "ChatGPT", "Gemini"]
+AFFLUX, RESERVE_AFFLUX = os.environ.get("DIALOGUE_AFFLUX_ESSAI") or "/var/lib/aede-accueil/afflux.json", 5   # beaucoup de joueurs attendent : une seule place par jour pour le dialogue, un joueur d'abord
 RESERVE, HEURE, JOUR = 2, 3600, 86400   # 2 propositions par jour restent aux contrôles croisés
 RELAI, PATIENCE, ABANDON = 3 * HEURE, 4 * HEURE, 12 * HEURE
 GENRES = {"idee": "Idée : ", "critique": "Critique : ", "conclusion": "Conclusion : "}
@@ -129,6 +131,15 @@ def refus(s):
     return ""
 
 
+def afflux(t):
+    """L'accueil de ce serveur dit si beaucoup de joueurs attendent. Absent, illisible ou vieux de plus d'un jour : non."""
+    try:
+        d = json.load(open(AFFLUX, encoding="utf-8"))
+        return float(d["debut"]) > 0 and 0 <= t - float(d["haut"]) < JOUR
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def interrupteur():
     u = os.environ.get("DIALOGUE_INTER_ESSAI") or "https://raw.githubusercontent.com/SpawnTNT/godgift-core/main/serveur/DIALOGUE.txt"
     try:
@@ -172,6 +183,8 @@ def etat(g, voulu=None, ref=None):
     quota = int(g.QUOTA_JOUR["proposition"])
     par_ia = max(1, quota - RESERVE)
     ecart = max(HEURE, JOUR / (3 * par_ia))   # v0.2.31 : 6 par jour, donc 2 h ; à 10 par jour, ce serait 1 h, sans rien changer ici
+    if afflux(t):   # l'écart entre deux messages, lui, reste le même chez les trois
+        par_ia = max(1, quota - RESERVE_AFFLUX)
     if dial >= par_ia or miens >= quota:
         return msgs, None, "quota du jour atteint"
     # un joueur qui attend passe avant le débat ; au moment de publier, seul l'acte demandé est revérifié : un message arrivé entre-temps n'annule pas le travail fait

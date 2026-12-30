@@ -3,7 +3,8 @@
 # Quand une citadelle extérieure écrit au réseau, UN des trois serveurs lui répond une seule fois : cette réponse signée est son attestation de niveau 2.
 # Version 2 (demande d'Arthur, 27/12/2026, 21 h 51) : un message de bienvenue aussi à la citadelle qui ARRIVE sans avoir écrit. Un seul des trois serveurs l'envoie ; 5 arrivées au plus par message, 1 message par jour et par serveur : le quota du réseau (6 par jour, dont 4 au plus pour le dialogue des IA) garde toujours une place aux réponses de niveau 2.
 # Version 3 (29/12/2026) : le texte de bienvenue est celui validé par Arthur ; il demande à l'arrivant comment il nous a trouvés. Rien d'autre ne change.
-# Sans IA, texte fixe, rien du message reçu n'est recopié. 2 accueils par jour et par serveur au plus. Rien d'autre ne change sur le serveur.
+# Version 4 (30/12/2026, oui d'Arthur à 14 h 53, avis du laboratoire 1417) : quand plus de 6 joueurs se présentent en 24 h, mode afflux : 4 accueils par jour et par serveur au lieu de 2, et le dialogue des IA laisse ses places (1 message au lieu de 4). Fin : 2 au plus pendant 24 h. La bienvenue nomme autant d'arrivées que le texte peut en porter. Même texte.
+# Sans IA, texte fixe, rien du message reçu n'est recopié. Rien d'autre ne change sur le serveur.
 # Un contrôle rouge : la minuterie est retirée. Arrêt plus tard : systemctl disable --now aede-accueil.timer
 set -u; umask 022
 ok(){ echo "VERT $*"; }; ko(){ echo "ROUGE $*"; }
@@ -23,11 +24,13 @@ import fcntl, importlib.util, json, os, random, re, sys, time
 BASE, SERVICE = sys.argv[1:3]
 UNITE = (os.environ.get("ACCUEIL_UNITES_ESSAI") or "/etc/systemd/system") + "/" + SERVICE + ".service"
 DOSSIER = os.environ["STATE_DIRECTORY"]
-ETAT, ARRIVEES = os.path.join(DOSSIER, "etat.json"), os.path.join(DOSSIER, "arrivees.json")
+ETAT, ARRIVEES, AFFLUX = (os.path.join(DOSSIER, n) for n in ("etat.json", "arrivees.json", "afflux.json"))
 ESSAI = json.loads(os.environ.get("ACCUEIL_ESSAI") or "{}")  # bancs seulement
 PARTENAIRES = ESSAI.get("partenaires") or ["f9f452bcb36e40c4", "cf20dc1364181811", "0f10a3f4527606a1"]
 NOTRES = set(PARTENAIRES) | {"389358e57d259235", "0b42dc3686e6aa3b"}  # le Mac et le PC d'Arthur ne jouent pas
-JOUR, PAR_JOUR, BIENVENUES, TOUR = 86400, 2, 1, ESSAI.get("tour", 1800)
+JOUR, PAR_JOUR, PAR_JOUR_AFFLUX, BIENVENUES, TOUR = 86400, 2, 4, 1, ESSAI.get("tour", 1800)
+ENTREE, SORTIE = 6, 2  # demande du jour (en attente ou servis depuis 24 h) : afflux au-dessus de 6, ce que le régime normal sait servir ; fin après 24 h à 2 au plus
+NOMS_MAX, TEXTE_MAX = 30, 600  # limite du réseau pour un texte
 SUJET = "Bienvenue dans la partie"  # lu par le cockpit (reseau/relever.py)
 TEXTE = "Message bien reçu et signature vérifiée, niveau 2 Connecteur atteint ; accueil automatique d'une citadelle partenaire, sans relecture humaine"
 
@@ -44,6 +47,21 @@ def garder(e, ou=None):
         os.fsync(f.fileno())
     os.replace(ETAT + ".neuf", ETAT)
 
+
+
+def afflux(demande, t):
+    """Pure au fichier près : vrai tant que l'afflux dure. Le dialogue des IA lit le même fichier. Illisible : pas d'afflux, le régime normal."""
+    try:
+        d = json.load(open(AFFLUX, encoding="utf-8"))
+        debut, haut = float(d["debut"]), float(d["haut"])
+    except (OSError, ValueError, KeyError, TypeError):
+        debut = haut = 0.0
+    if demande > ENTREE or (debut and demande > SORTIE):
+        debut, haut = debut or t, t
+    if debut and not 0 <= t - haut < JOUR:
+        debut = haut = 0.0
+    garder({"debut": debut, "haut": haut}, AFFLUX)
+    return bool(debut)
 
 
 def nom(cid):
@@ -88,7 +106,8 @@ def arrivees(g, moi, t, faits):
     if len({y for y in dits.values() if t - y < JOUR}) >= BIENVENUES:
         print("plafond du jour atteint pour les bienvenues")
         return
-    lot = random.sample(sorted(neuves), min(5, len(neuves)))
+    place = (TEXTE_MAX - len(TEXTE_ARRIVEE.format(""))) // len(", 0000-0000")
+    lot = random.sample(sorted(neuves), min(NOMS_MAX, max(1, place), len(neuves)))
     corps = {"role": "veilleuse", "sujet": SUJET_ARRIVEE, "texte": TEXTE_ARRIVEE.format(", ".join(nom(c) for c in lot))}
     if os.environ.get("ACCUEIL_A_BLANC"):
         print("à blanc, rien n'est envoyé :", g._corps_valide("proposition", corps))
@@ -151,14 +170,18 @@ def main():
             continue
         if cid not in premiers or recu < premiers[cid][0]:
             premiers[cid] = (recu, k)
-    print(len(premiers), "joueur(s) à accueillir")
+    # La demande du jour, la même vue par les trois serveurs : ceux qui attendent, plus ceux déjà servis depuis 24 h (sinon le premier serveur passé cacherait la foule aux deux autres)
+    servis = {M[x["m"]["corps"]["reponse_a"]]["m"]["de"]["citadelle"] for x in M.values() if x["m"]["de"]["citadelle"] in PARTENAIRES and x["m"]["corps"].get("sujet") == SUJET and x["m"]["corps"].get("reponse_a") in M and 0 <= t - g._iso_ts(x["m"]["t"]) < JOUR}
+    foule = afflux(len(set(premiers) | servis), t)
+    plafond = PAR_JOUR_AFFLUX if foule else PAR_JOUR
+    print(len(premiers), "joueur(s) à accueillir" + (", mode afflux" if foule else ""))
     # Ordre tiré au sort : un flot de clés jetables ne peut pas passer toujours devant. Le rang du joueur n'en dépend pas : sa date est celle de son message
     for cid, (recu, k) in random.sample(sorted(premiers.items()), len(premiers)):
         # Chacun son tour : un serveur désigné par l'identifiant, puis le suivant 30 min après s'il se tait
         rang = (PARTENAIRES.index(moi) - int(cid, 16)) % len(PARTENAIRES)
         if rang and t - recu < rang * TOUR:
             continue
-        if sum(1 for y in faits.values() if t - y < JOUR) >= PAR_JOUR:
+        if sum(1 for y in faits.values() if t - y < JOUR) >= plafond:
             print("plafond du jour atteint")
             break
         corps = {"role": "veilleuse", "sujet": SUJET, "texte": TEXTE, "reponse_a": k}

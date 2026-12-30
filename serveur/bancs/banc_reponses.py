@@ -54,6 +54,8 @@ def fil():
     with contextlib.closing(PH._base_relais()) as db: L = [json.loads(x[0]) for x in db.execute("SELECT json FROM m ORDER BY seq")]
     return [(PH.empreinte_message(m), m["de"]["citadelle"], m["corps"]) for m in L]
 def ecrit(g, n, sujet, texte, **k): env(n); g.vider_carte(); r = g.deposer("proposition", {"role": "batisseuse", "sujet": sujet, "texte": texte, **k}); env("phare"); return r
+A = T + "/afflux.json"; dia.AFFLUX = A; now = time.time(); v = lambda x: (open(A, "w").write(x), dia.afflux(now))[1]
+ok("11b afflux : lu chez l'accueil ; absent, abîmé ou vieux d'un jour : dialogue normal", v(json.dumps({"debut": now - 9, "haut": now - 5})) and not v(json.dumps({"debut": 0, "haut": 0})) and not v("{abime") and not v(json.dumps({"debut": 1, "haut": now - 90000})) and (os.remove(A), not dia.afflux(now))[1])
 r = ordre("Claude", "lire"); ok("12 personne n'a écrit : rien à dire", "rien" in r, r)
 J = charge("j1", annoncer=True, phares=[URL]); ecrit(J, "j1", "Hello there", "Hi everyone, what should I do after my first riddle, I am new here"); e1 = fil()[-1][0]
 r = ordre("Claude", "lire"); ok("13 un joueur écrit : l'IA reçoit son message", r.get("acte") == "reponse" and r.get("ref") == e1 and "new here" in r["joueur"]["texte"], r)
