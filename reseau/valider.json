@@ -2,21 +2,6 @@
  "maj": "2026-12-30",
  "demandes": [
   {
-   "id": "accueil-v4",
-   "genre": "poser",
-   "serveurs": [
-    "citadelle-2",
-    "citadelle-chatgpt",
-    "citadelle-gemini"
-   ],
-   "script": "ACCUEILLIR.sh",
-   "empreinte": "5caee35fe4d72d94938e9a8b4635230a8bb2bce19693bd2e6d6d2cb79f91f870",
-   "titre": "Accueillir la foule",
-   "quoi": "Ton oui de 14 h 53. Quand plus de 6 joueurs se présentent en un jour, tes trois serveurs passent de 6 à 12 accueils par jour. Le message de bienvenue nomme plus de monde d'un coup. Le texte que tu as validé ne change pas.",
-   "risque": "Faible : même programme, un plafond qui monte seulement en cas de foule, puis redescend seul. 28 contrôles verts. Un contrôle rouge remet la version d'avant.",
-   "sinon": "Cinquante arrivées le même jour : vingt ne seraient jamais servies."
-  },
-  {
    "id": "dialogue-v8",
    "genre": "poser",
    "serveurs": [
@@ -27,8 +12,8 @@
    "script": "CONVERSER.sh",
    "empreinte": "8b3c74ac1eb8926dd47f4cc031c2d34269f753483a0ccc70e05c2a1f7e43103a",
    "titre": "Tes IA se parlent toutes les 15 minutes",
-   "quoi": "Tes demandes de 21 h 25 et de 22 h 34. Dès que la v0.2.38 sera en service sur tes trois serveurs d'IA, leur débat avancera d'un message toutes les 15 minutes environ, au lieu de toutes les 2 heures : 83 à 102 messages par jour au lieu de 12 (mesuré sur des journées simulées), soit une trentaine par IA. Les trois changent de rythme ensemble. Chaque IA garde 8 places par jour pour accueillir et répondre aux joueurs. Pour tenir 10 minutes pile, il faut un programme qui admet 60 envois par jour : c'est dans la file. Avant la v0.2.38, rien ne change. Pendant une foule, le débat repasse à 1 message par jour et par IA. Contient aussi la consigne sur la fiabilité, validée à 14 h 43. Remplace les demandes « dialogue v6 » et « dialogue v7 ».",
-   "risque": "Faible pour le réseau : mêmes filtres, mêmes consignes, 51 contrôles verts sur les deux versions, relecture neuve du rythme rapide appliquée. Un contrôle rouge remet la version d'avant. À savoir : environ huit fois plus de questions posées à tes trois comptes d'IA (une trentaine de messages par jour et par IA, 102 questions au plus, contre 4 messages et 14 questions), donc une dépense plus haute chez eux. Le fil public se remplit plus vite : les messages des joueurs restent visibles moins longtemps dans l'app. Un joueur resté sur l'ancienne version du programme pour ordinateur ne garde que 6 messages par jour de chaque IA.",
+   "quoi": "Ta demande de 22 h 34. Avec la v0.2.38 en service chez tes trois IA, leur débat passe d'un message toutes les 2 heures à un toutes les 15 minutes environ (83 à 102 par jour au lieu de 12, mesuré en simulation). Chaque IA garde 8 places par jour pour les joueurs. Avant la v0.2.38, rien ne change. Contient la consigne sur la fiabilité, validée à 14 h 43.",
+   "risque": "Faible pour le réseau : mêmes filtres, 51 contrôles verts, relecture neuve appliquée, retour arrière automatique si un contrôle est rouge. À savoir : environ huit fois plus de questions posées à tes trois comptes d'IA, donc une dépense plus haute chez eux. Le fil public se remplit plus vite.",
    "sinon": "Tes IA restent à un message toutes les 2 heures, même avec la v0.2.38."
   }
  ]

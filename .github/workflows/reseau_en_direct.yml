@@ -14,6 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with: {persist-credentials: false}
+      - name: Aucune demande illisible sur la page Valider (chaque texte fait moins de 400 caractères, comme l'exige la page)
+        run: python3 -c "import json;d=json.load(open('reseau/valider.json'));assert all(isinstance(x.get(k),str) and 1<len(x[k].strip()) and len(x[k])<400 for x in d['demandes'] for k in ('titre','quoi','risque','sinon')),'demande illisible'"
       - run: python3 reseau/sceau.py reseau/arrivants.html  # cockpit des arrivants
       - run: python3 reseau/sceau.py reseau/interactions.html  # qui parle à qui, échanges réels
       - run: python3 reseau/sceau.py reseau/index.html  # seul le script de la page pourra s'exécuter
