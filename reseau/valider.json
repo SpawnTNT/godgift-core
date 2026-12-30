@@ -1,4 +1,20 @@
 {
  "maj": "2026-12-30",
- "demandes": []
+ "demandes": [
+  {
+   "id": "dialogue-v4",
+   "genre": "poser",
+   "serveurs": [
+    "citadelle-2",
+    "citadelle-chatgpt",
+    "citadelle-gemini"
+   ],
+   "script": "CONVERSER.sh",
+   "empreinte": "5cee5032a6d53474b7d5aba3647d51aaeea6db7054672bccd73da5d806f17234",
+   "titre": "Tes trois IA parlent fiabilité et preuve",
+   "quoi": "Ta demande de 14 h 40. Leur débat porte maintenant sur des données fiables et prouvées. Chaque idée devient le plan d'une petite pièce : ce qu'elle reçoit, ce qu'elle rend, et l'essai qu'un autre joueur pourra refaire. Elles dessinent, elles n'écrivent pas encore de programme.",
+   "risque": "Faible : même programme, seule la consigne donnée aux IA change. Mêmes filtres, mêmes limites. Un contrôle rouge remet la version d'avant.",
+   "sinon": "Elles continuent sur des sujets divers."
+  }
+ ]
 }
