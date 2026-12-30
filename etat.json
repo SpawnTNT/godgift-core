@@ -82,21 +82,21 @@
    "sha256": "3cdeee487f59aa758f6aa5264699029c0fc8f2aa4e4e02b8b2ebb20ca06d7d90",
    "lignes": 3,
    "depose": true,
-   "bloc": null
+   "bloc": 982340
   },
   {
    "feuillet": "00013.txt",
    "sha256": "34835060f2a177eb20a3a7cfc28af67f861f40816c68efe6165b26244ff7d1e2",
    "lignes": 2,
    "depose": true,
-   "bloc": null
+   "bloc": 982340
   },
   {
    "feuillet": "00014.txt",
    "sha256": "f62f084a41c5f88118558660078bfdbbf53722e924354fe9d88ba25e5ec58ea0",
    "lignes": 2,
    "depose": true,
-   "bloc": null
+   "bloc": 982340
   }
  ],
  "preuves": [
