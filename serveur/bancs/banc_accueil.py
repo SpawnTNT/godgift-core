@@ -64,8 +64,8 @@ R = [passe(n) for n in X] + [passe(n) for n in X]; b = [x for x in saluts() if c
 ok("17 nos serveurs et nos machines ne sont jamais salués", not any(court(c) in x[1] for c in IDS for x in saluts()), saluts())
 env("n1"); N1.relire_relais(force=True); ok("18 l'arrivante reçoit la bienvenue, signature valide chez elle", any(v["m"]["corps"].get("sujet") == "Bienvenue sur le réseau GodGift" for v in N1._messages().values()))
 av = len(saluts()); M7 = [charge(f"m{k}", annoncer=True, phares=[URL]) for k in range(7)]; [arrive(g, f"m{k}") for k, g in enumerate(M7)]; r = passe("p1"); s1 = saluts()[av:]
-ok("19 sept arrivées d'un coup : un message, cinq noms", len(s1) == 1 and sum(court(g.cid) in s1[0][1] for g in M7) == 5, (r, s1))
-json.dump({"a" * 16: time.time() - 5}, open(f"{T}/p2/etat/arrivees.json", "w")); av = len(saluts()); r = passe("p2"); ok("20 plafond d'un message de bienvenue par jour", "plafond du jour atteint pour les bienvenues" in r[1] and len(saluts()) == av, r)
+ok("19 sept arrivées d'un coup : un message, les sept noms, dans la limite du réseau", len(s1) == 1 and sum(court(g.cid) in s1[0][1] for g in M7) == 7 and len(s1[0][1]) <= 600, (r, s1))
+json.dump({"a" * 16: time.time() - 5}, open(f"{T}/p2/etat/arrivees.json", "w")); E1 = charge("e1", annoncer=True, phares=[URL]); arrive(E1, "e1"); av = len(saluts()); r = passe("p2"); ok("20 plafond d'un message de bienvenue par jour", "plafond du jour atteint pour les bienvenues" in r[1] and len(saluts()) == av, r)
 open(f"{T}/p0/etat/arrivees.json", "w").write("{abime"); av = len(saluts()); r = passe("p0"); ok("21 mémoire des arrivées abîmée : arrêt, rien d'envoyé", r[0] != 0 and len(saluts()) == av, r); os.remove(f"{T}/p0/etat/arrivees.json")
 vide(); W = charge("w1", annoncer=True, phares=[URL]); arrive(W, "w1"); ecrit(W, "w1"); av = len(accueils()); R = [passe(n) for n in X] + [passe(n) for n in X]
 ok("22 une arrivante qui a écrit reçoit sa réponse de niveau 2, pas en plus la bienvenue", len(accueils()) == av + 1 and not any(court(W.cid) in x[1] for x in saluts()), (saluts(), R))
@@ -76,5 +76,19 @@ for n in X:  # le dialogue des IA prend ses 4 places, puis la bienvenue part, pu
     for k in range(max(0, 4 - deja)): ecrit(X[n], n, f"Dialogue {k}")
 [passe(n) for n in X]; V = charge("v1", annoncer=True, phares=[URL]); ecrit(V, "v1"); av = len(accueils()); R = [passe(n) for n in X] + [passe(n) for n in X]
 ok("23 dialogue au maximum et bienvenue partie : le joueur qui écrit reçoit quand même sa réponse", len(accueils()) == av + 1 and accueils()[-1][1] == V.cid, (accueils(), R))
+# ---- mode afflux (version 4) : phare vidé, dix joueurs d'un coup
+env("phare"); import contextlib
+with contextlib.closing(PH._base_relais()) as db: db.execute("DELETE FROM m"); db.commit()
+for n in X: [os.remove(f"{T}/{n}/citadelle/{f}") for f in os.listdir(f"{T}/{n}/citadelle") if f.startswith("messages.db")]
+vide(); F10 = [charge(f"f{k}", annoncer=True, phares=[URL]) for k in range(10)]; [ecrit(g, f"f{k}") for k, g in enumerate(F10)]
+R = [passe(n) for n in X] + [passe(n) for n in X]; vus = [x[1] for x in accueils()]
+ok("24 dix joueurs le même jour : tous servis, une seule fois chacun", sorted(vus) == sorted(g.cid for g in F10), (len(vus), R))
+ok("25 quatre accueils au plus par serveur", max(sum(x[0] == c for x in accueils()) for c in IDS) <= 4 and "mode afflux" in R[0][1], (accueils(), R[0]))
+A = f"{T}/p0/etat/afflux.json"; d = json.load(open(A)); passe("p0"); ok("26 l'afflux dure 24 h après le dernier pic", json.load(open(A))["debut"] == d["debut"] > 0, (d, open(A).read()))
+env("phare")
+with contextlib.closing(PH._base_relais()) as db: db.execute("DELETE FROM m"); db.commit()  # la foule est passée
+[os.remove(f"{T}/p0/citadelle/{f}") for f in os.listdir(f"{T}/p0/citadelle") if f.startswith("messages.db")]
+json.dump({"debut": 1, "haut": time.time() - 90000}, open(A, "w")); r = passe("p0"); ok("27 puis il s'arrête seul", json.load(open(A))["debut"] == 0 and "mode afflux" not in r[1], r)
+open(A, "w").write("{abime"); r = passe("p0"); ok("28 fichier abîmé : régime normal, l'accueil continue", r[0] == 0 and "mode afflux" not in r[1], r)
 S.shutdown(); S.server_close(); json.dump({}, open(f"{T}/p2/etat/etat.json", "w")); r = passe("p2"); e = json.load(open(f"{T}/p2/etat/etat.json")); ok("11 phare éteint : rien n'est noté comme accueilli", L.cid not in e, (r, e))
 shutil.rmtree(T, ignore_errors=True); print("RESULTAT", "VERT" if all(res) else "ROUGE", sum(res), "/", len(res)); sys.stdout.flush(); os._exit(0 if all(res) else 1)
