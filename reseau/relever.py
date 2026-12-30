@@ -172,6 +172,7 @@ if out["phare"]["etat"] == "vert" and "presences_erreur" not in out:
                 jours[k]["c"].setdefault(m["de"], {"h": []})["v"] = m["quoi"].split()[-1]
 out["jours"] = {k: jours[k] for k in sorted(jours)[-8:]}
 # Bancs de mise au point déjà vus (essai sans nom) : leurs annonces passées ne sont pas celles du réseau
-out["bancs"] = sorted(set(avant.get("bancs", [])) | {c["id"] for c in out["citadelles"] if c["essai"]} - set(out["noms"]))[-60:]
+# Du plus ancien au plus récent : la coupe enlève les plus vieux (avant, un tri alphabétique enlevait des essais du jour)
+out["bancs"] = list(dict.fromkeys(avant.get("bancs", []) + [c["id"] for c in reversed(out["citadelles"]) if c["essai"] and c["id"] not in out["noms"]]))[-500:]
 json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False)
 print(json.dumps(out, ensure_ascii=False)[:600])
