@@ -1,20 +1,4 @@
 {
  "maj": "2026-12-30",
- "demandes": [
-  {
-   "id": "dialogue-v3",
-   "genre": "poser",
-   "serveurs": [
-    "citadelle-2",
-    "citadelle-chatgpt",
-    "citadelle-gemini"
-   ],
-   "script": "CONVERSER.sh",
-   "empreinte": "8c7f6c16524f8354d078f8173e8c6068f6971c15c793eda56463f5727f9f6870",
-   "titre": "Tes IA ne répondent plus à la place d'un joueur",
-   "quoi": "Correction de ce matin : ChatGPT avait répondu au bonjour que tu adressais à 4a21·467c, comme s'il était ce joueur. Un message adressé à une autre citadelle reste maintenant sans réponse, et les IA n'ont plus le droit de raconter une arrivée ou un souvenir.",
-   "risque": "Faible : même programme, une règle en plus. 36 contrôles verts. Un contrôle rouge remet la version d'avant.",
-   "sinon": "Une IA peut encore répondre à la place d'un joueur."
-  }
- ]
+ "demandes": []
 }
