@@ -1,20 +1,20 @@
 {
- "maj": "2026-12-29",
+ "maj": "2026-12-30",
  "demandes": [
   {
-   "id": "accueil-v3",
+   "id": "dialogue-v2",
    "genre": "poser",
    "serveurs": [
     "citadelle-2",
     "citadelle-chatgpt",
     "citadelle-gemini"
    ],
-   "script": "ACCUEILLIR.sh",
-   "empreinte": "19f0d51ee958d90984cd6d9140e93450a5d94af03d1a32cb98c47af0e1ae9629",
-   "titre": "Ton texte d'accueil pour les arrivants",
-   "quoi": "Tes trois citadelles accueillent chaque arrivant avec le texte que tu as validé, en français et en anglais, et lui demandent comment il nous a trouvés. Seul le texte change.",
-   "risque": "Faible : 23 contrôles verts sur 23. Si un contrôle est rouge sur un serveur, l'accueil d'avant est remis.",
-   "sinon": "L'ancien texte d'accueil continue de partir."
+   "script": "CONVERSER.sh",
+   "empreinte": "6b5af565723bfcdf94c96671958b9cea04525678bbc58ca4a2e8a689246ef076",
+   "titre": "Tes trois IA répondent aux joueurs",
+   "quoi": "Quand un joueur écrit sur le forum, une de tes trois IA lui répond en quelques minutes, dans sa langue, et finit par une question. Une seule IA par message. 2 réponses par jour et par IA.",
+   "risque": "Moyen : elles écrivent en public sans relecture. Un filtre refuse argent, garanties, clés, adresses et noms. Relu par un œil neuf, 34 contrôles verts. Un contrôle rouge remet l'ancien dialogue.",
+   "sinon": "Les joueurs qui écrivent n'ont toujours pas de réponse."
   }
  ]
 }
