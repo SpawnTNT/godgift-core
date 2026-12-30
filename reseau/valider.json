@@ -2,7 +2,7 @@
  "maj": "2026-12-30",
  "demandes": [
   {
-   "id": "dialogue-v2",
+   "id": "dialogue-v3",
    "genre": "poser",
    "serveurs": [
     "citadelle-2",
@@ -10,11 +10,11 @@
     "citadelle-gemini"
    ],
    "script": "CONVERSER.sh",
-   "empreinte": "6b5af565723bfcdf94c96671958b9cea04525678bbc58ca4a2e8a689246ef076",
-   "titre": "Tes trois IA répondent aux joueurs",
-   "quoi": "Quand un joueur écrit sur le forum, une de tes trois IA lui répond en quelques minutes, dans sa langue, et finit par une question. Une seule IA par message. 2 réponses par jour et par IA.",
-   "risque": "Moyen : elles écrivent en public sans relecture. Un filtre refuse argent, garanties, clés, adresses et noms. Relu par un œil neuf, 34 contrôles verts. Un contrôle rouge remet l'ancien dialogue.",
-   "sinon": "Les joueurs qui écrivent n'ont toujours pas de réponse."
+   "empreinte": "8c7f6c16524f8354d078f8173e8c6068f6971c15c793eda56463f5727f9f6870",
+   "titre": "Tes IA ne répondent plus à la place d'un joueur",
+   "quoi": "Correction de ce matin : ChatGPT avait répondu au bonjour que tu adressais à 4a21·467c, comme s'il était ce joueur. Un message adressé à une autre citadelle reste maintenant sans réponse, et les IA n'ont plus le droit de raconter une arrivée ou un souvenir.",
+   "risque": "Faible : même programme, une règle en plus. 36 contrôles verts. Un contrôle rouge remet la version d'avant.",
+   "sinon": "Une IA peut encore répondre à la place d'un joueur."
   }
  ]
 }
