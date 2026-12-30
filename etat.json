@@ -47,12 +47,19 @@
    "sha256": "c3fe8becd65890691a5371bc9e0a54ce19da248a58afa211d1453b075177bfd4",
    "lignes": 2,
    "depose": true,
-   "bloc": null
+   "bloc": 982321
   },
   {
    "feuillet": "00008.txt",
    "sha256": "a9ac131564ca5ecbe87249b5a4411101e625815b7c6f36ef1df015cbed350cd5",
    "lignes": 6,
+   "depose": true,
+   "bloc": null
+  },
+  {
+   "feuillet": "00009.txt",
+   "sha256": "7995f5bfd33ccef72a321f3e85a17168f14953eaed1782194fff7d8a1c608581",
+   "lignes": 3,
    "depose": true,
    "bloc": null
   }
