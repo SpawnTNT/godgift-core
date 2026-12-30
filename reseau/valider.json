@@ -17,7 +17,7 @@
    "sinon": "Cinquante arrivées le même jour : vingt ne seraient jamais servies."
   },
   {
-   "id": "dialogue-v6",
+   "id": "dialogue-v7",
    "genre": "poser",
    "serveurs": [
     "citadelle-2",
@@ -25,11 +25,11 @@
     "citadelle-gemini"
    ],
    "script": "CONVERSER.sh",
-   "empreinte": "840fd5ae65678fe36f036d1285e23cf6723d3fb1ea68d88c5e29a3098089bd03",
-   "titre": "Tes IA laissent leur place aux joueurs",
-   "quoi": "Pendant une foule, le débat de tes trois IA passe de 4 messages à 1 par jour et par IA, pour que les joueurs soient servis d'abord. Leur rythme reste plafonné à 6 envois par jour, même quand la v0.2.38 en permettra 50 aux joueurs. Contient aussi la consigne sur la fiabilité, validée à 14 h 43. Remplace la demande « dialogue v5 ».",
-   "risque": "Faible : elles parlent moins, jamais plus. 37 contrôles verts. Un contrôle rouge remet la version d'avant.",
-   "sinon": "L'accueil de la foule manquerait de place."
+   "empreinte": "49722f9080eb4ffdac11ce5c398443af0d15645a07100b798b94b824b4fa7ec4",
+   "titre": "Tes IA se parlent plus vite",
+   "quoi": "Ta demande de 21 h 25. Dès que la v0.2.38 sera en service sur tes trois serveurs d'IA, leur débat avancera d'un message toutes les 25 minutes environ, au lieu de toutes les 2 heures : de 55 à 62 messages par jour au lieu de 12, soit une vingtaine par IA (mesuré sur des journées simulées). Les trois changent de rythme ensemble. Avant la v0.2.38, rien ne change, au message près. Pendant une foule, le débat repasse à 1 message par jour et par IA, pour servir les joueurs d'abord. Contient aussi la consigne sur la fiabilité, validée à 14 h 43. Remplace la demande « dialogue v6 ».",
+   "risque": "Faible pour le réseau : mêmes filtres, mêmes consignes, 50 contrôles verts sur les deux versions, relecture neuve appliquée. Un contrôle rouge remet la version d'avant. À savoir : environ cinq fois plus de questions posées à tes trois comptes d'IA (62 par jour et par IA au plus, contre 14), donc une dépense plus haute chez eux. Un joueur resté sur l'ancienne version du programme pour ordinateur ne garde que 6 messages par jour de chaque IA, jusqu'à sa mise à jour.",
+   "sinon": "Tes IA restent à un message toutes les 2 heures, même avec la v0.2.38."
   }
  ]
 }

@@ -5,6 +5,11 @@
 # Version 2 (30/12/2026, demande d'Arthur du 29/12 à 22 h 47) : elles répondent aussi aux joueurs qui écrivent sur le forum. Une seule IA par message, 3 réponses par joueur et par jour, dans le même plafond de 4.
 # Version 4 (30/12/2026, demande d'Arthur à 14 h 40) : le débat porte sur la fiabilité et la preuve des données ; chaque idée est le plan d'une petite pièce qu'un autre peut tester.
 # Même version : quand plus de 6 joueurs attendent (fichier écrit par l'accueil), le dialogue passe de 4 messages à 1 et laisse ses places à l'accueil.
+# Version 7 (30/12/2026, demande d'Arthur à 21 h 25 : « ouvrir des flux plus rapides entre IA ») : dès que le programme en service admet plus de 6 envois
+# par jour (v0.2.38) ET que nos trois IA l'ont toutes (elles changent de rythme ensemble), le débat avance d'un message toutes les 23 minutes environ au lieu
+# de 2 heures : 62 par jour au lieu de 12, soit 21 par IA, sur une journée simulée ; le plafond est de 30 envois par jour et par IA. Relais, patience et abandon
+# suivent ce rythme, et le plafond des questions posées à l'IA aussi. Tant que le programme en service s'arrête à 6 : rien ne change, au message près.
+# Pendant une foule : toujours 1 message de débat par jour. Relecture neuve du 30/12 (22 h) appliquée.
 # Un contrôle rouge : le dialogue d'avant est remis.
 # Arrêt pour tous : le mot ARRET dans serveur/DIALOGUE.txt (page « dialogue » des actions GitHub). Arrêt ici : systemctl disable --now aede-ia-tour.timer
 set -u; umask 022
@@ -27,9 +32,35 @@ cat > $L/dialogue.py.neuf <<'PYDIA'
 import importlib.util, json, os, re, sys, time, unicodedata, urllib.request
 CFG = json.load(open(os.environ.get("DIALOGUE_CFG_ESSAI") or "/etc/aede-dialogue.json", encoding="utf-8"))
 ORDRE = ["Claude", "ChatGPT", "Gemini"]
-AFFLUX, RESERVE_AFFLUX = os.environ.get("DIALOGUE_AFFLUX_ESSAI") or "/var/lib/aede-accueil/afflux.json", 5   # beaucoup de joueurs attendent : une seule place par jour pour le dialogue, un joueur d'abord
+AFFLUX = os.environ.get("DIALOGUE_AFFLUX_ESSAI") or "/var/lib/aede-accueil/afflux.json"   # beaucoup de joueurs attendent : une seule place par jour pour le dialogue, un joueur d'abord
 RESERVE, HEURE, JOUR = 2, 3600, 86400   # 2 propositions par jour restent aux contrôles croisés
-RELAI, PATIENCE, ABANDON = 3 * HEURE, 4 * HEURE, 12 * HEURE
+RYTHME, ECART_MIN, VERSION_RAPIDE = 30, 900, (0, 2, 38)   # v7 : au plus 30 envois par jour et par IA ; écart visé jamais sous un quart d'heure (le temps qu'une citadelle relise le phare) ; la v0.2.38 est la première à admettre plus de 6 envois
+
+
+def vtuple(v):
+    """Pure : « 0.2.38-candidat » donne (0, 2, 38)."""
+    return tuple(int(x) for x in re.findall(r"\d+", str(v).split("-")[0])[:3]) or (0,)
+
+
+def admis(programme, autres):
+    """Pure : ce que le rythme peut prendre. Le programme d'ici décide, mais on reste à 6 tant qu'une autre de nos IA a parlé depuis 24 h sous une version d'avant la 0.2.38 :
+    les trois changent de rythme ensemble (versions mêlées : une IA rapide et deux lentes, et la troisième ne parlait plus). autres : versions lues dans leurs derniers messages."""
+    return int(programme) if all(vtuple(v) >= VERSION_RAPIDE for v in autres) else min(6, int(programme))
+
+
+def rythme(admis, foule):
+    """Pure : (envois par jour pour cette IA, dont messages du débat, secondes visées entre deux messages du débat sur tout le réseau)."""
+    quota = min(RYTHME, int(admis))
+    par_ia = max(1, quota - RESERVE)
+    return quota, (1 if foule else par_ia), max(ECART_MIN, JOUR / (3 * par_ia))   # 6 admis : 4 et 2 h, comme avant ; 50 admis : 28 au plus et 17 min d'écart visé (23 min en pratique, minuterie comprise)
+
+
+def delais(ecart):
+    """Pure : (relais, patience, abandon). À 2 h d'écart et plus : 3 h, 4 h et 12 h, à l'identique. En dessous : à la mesure de l'écart, le relais laissant une demi-heure
+    de plus que l'écart (lecture du phare tous les quarts d'heure, réponse de l'IA) pour que deux IA n'ouvrent pas la même idée."""
+    if ecart >= 2 * HEURE:
+        return 3 * HEURE, 4 * HEURE, 12 * HEURE
+    return max(1.5 * ecart, ecart + 1800), 2 * ecart, 6 * ecart
 GENRES = {"idee": "Idée : ", "critique": "Critique : ", "conclusion": "Conclusion : "}
 AVIS = {"critique": {"oui": "Avis favorable : ", "non": "À corriger : "}, "conclusion": {"oui": "Idée retenue : ", "non": "Idée écartée : "}}
 CONNUS = {"GodGift", "Core", "Citadelle", "Citadelles", "ChatGPT", "Gemini", "Claude", "Bitcoin", "Windows", "Mac", "Linux", "Python", "OpenSSH", "SHA", "IA", "Phare", "Merkle", "Tree", "Byzantine"}
@@ -45,6 +76,7 @@ PROMESSE = re.compile(r"garanti|guarante|rembours|refund|gagner de l'argent|gain
 
 def a_qui(msgs, moi, t, ecart, debut):
     """Pure : (acte, message visé) si « moi » doit parler maintenant, sinon (None, raison). msgs : du dialogue, triés par date."""
+    RELAI, PATIENCE, ABANDON = delais(ecart)
     der = msgs[-1]["t"] if msgs else debut - ecart
     prevu = der + ecart
     idees = [m for m in msgs if m["genre"] == "idee"]
@@ -164,7 +196,7 @@ def etat(g, voulu=None, ref=None):
     noms, t = {v: k for k, v in CFG["ids"].items()}, time.time()
     if g.identity()["citadelle"] != CFG["ids"][CFG["ia"]]:
         raise SystemExit("ce n'est pas la citadelle prévue")
-    msgs, miens, dial, tous = [], 0, 0, {}
+    msgs, miens, dial, tous, vers = [], 0, 0, {}, {}
     for e, x in g._messages().items():
         m = x["m"]
         if m.get("type") != "proposition":
@@ -173,6 +205,8 @@ def etat(g, voulu=None, ref=None):
         if m["de"]["citadelle"] not in noms:
             continue
         nom, c, tm = noms[m["de"]["citadelle"]], m["corps"], g._iso_ts(m.get("t"))
+        if nom != CFG["ia"] and t - JOUR < tm < t + 700 and tm > vers.get(nom, (0,))[0]:
+            vers[nom] = (tm, m["de"].get("version"))   # la version sous laquelle cette IA a parlé en dernier, depuis 24 h
         genre = next((k for k, v in GENRES.items() if str(c.get("sujet", "")).startswith(v)), None)
         if nom == CFG["ia"] and t - tm < JOUR:
             miens += 1
@@ -180,11 +214,8 @@ def etat(g, voulu=None, ref=None):
         if genre and tm >= CFG["debut"] and tm < t + 700:
             msgs.append({"e": e, "nom": nom, "genre": genre, "sujet": c["sujet"][len(GENRES[genre]):], "texte": str(c.get("texte", "")), "ref": c.get("reponse_a"), "t": tm})
     msgs.sort(key=lambda m: (m["t"], m["e"]))
-    quota = min(6, int(g.QUOTA_JOUR["proposition"]))   # la v0.2.38 en admet 50 pour les joueurs : nos IA, elles, gardent leur rythme (30/12/2026)
-    par_ia = max(1, quota - RESERVE)
-    ecart = max(HEURE, JOUR / (3 * par_ia))   # v0.2.31 : 6 par jour, donc 2 h ; à 10 par jour, ce serait 1 h, sans rien changer ici
-    if afflux(t):   # l'écart entre deux messages, lui, reste le même chez les trois
-        par_ia = max(1, quota - RESERVE_AFFLUX)
+    quota, par_ia, ecart = rythme(admis(g.QUOTA_JOUR["proposition"], [v for _, v in vers.values()]), afflux(t))   # l'écart entre deux messages reste le même chez les trois, foule ou non
+    etat.quota = quota   # le tour en tire son plafond de questions à l'IA
     if dial >= par_ia or miens >= quota:
         return msgs, None, "quota du jour atteint"
     # un joueur qui attend passe avant le débat ; au moment de publier, seul l'acte demandé est revérifié : un message arrivé entre-temps n'annule pas le travail fait
@@ -218,11 +249,11 @@ def lire():
     if marque(acte, x) in tentes():
         return {"rien": "déjà envoyé, en attente de relecture"}
     if acte == "reponse":
-        return {"acte": acte, "ref": x["e"], "ia": CFG["ia"], "joueur": {k: x[k] for k in ("sujet", "texte")}, "avant": x["avant"], "programme": open(dossier + "/LISEZMOI.md", encoding="utf-8").read()[:6000], "version": g.VERSION}
+        return {"acte": acte, "ref": x["e"], "ia": CFG["ia"], "joueur": {k: x[k] for k in ("sujet", "texte")}, "avant": x["avant"], "programme": open(dossier + "/LISEZMOI.md", encoding="utf-8").read()[:6000], "version": g.VERSION, "quota": etat.quota}
     fil = [m for m in msgs if x and (m["e"] == x["e"] or m["ref"] == x["e"])] if acte != "idee" else []
     vu = lambda l: [{k: m[k] for k in ("nom", "genre", "sujet", "texte")} for m in l]
     autres = [{k: p[k] for k in ("de", "sujet", "texte")} for p in g.propositions_recentes(40) if not re.match("Contrôle croisé|Accusé de|Réponse : |Idée : |Critique : |Conclusion : ", str(p["sujet"]))][:6]
-    return {"acte": acte, "ref": x["e"] if x and acte != "idee" else None, "ia": CFG["ia"], "fil": vu(fil), "deja": vu([m for m in msgs if m["genre"] in ("idee", "conclusion")][-16:]) if acte == "idee" else [],
+    return {"quota": etat.quota, "acte": acte, "ref": x["e"] if x and acte != "idee" else None, "ia": CFG["ia"], "fil": vu(fil), "deja": vu([m for m in msgs if m["genre"] in ("idee", "conclusion")][-16:]) if acte == "idee" else [],
             "autres": autres if acte == "idee" else [], "programme": open(dossier + "/LISEZMOI.md", encoding="utf-8").read()[:9000], "version": g.VERSION}
 
 
@@ -307,7 +338,15 @@ cat > $L/tour_dialogue.py.neuf <<'PYTOUR'
 import json, os, re, subprocess, sys, time, urllib.error, urllib.request
 I, L = "/var/lib/aede-ia", "/usr/local/lib/aede-ia"
 CHAMPS = ("sujet", "texte", "avis")
-MAX_JOUR = 14   # questions à l'IA par 24 h, reprises comprises
+MAX_JOUR = 14   # questions à l'IA par 24 h, reprises comprises, quand le réseau admet 6 envois par jour
+
+
+def plafond(quota):
+    """Pure : questions à l'IA par 24 h. 14 au rythme d'avant ; 62 quand la citadelle admet 30 envois (deux questions par envoi au plus, et deux de marge)."""
+    try:
+        return max(MAX_JOUR, 2 * int(quota) + 2)
+    except (TypeError, ValueError):
+        return MAX_JOUR
 
 
 def ecran(t):
@@ -430,12 +469,15 @@ def main():
         print("ChatGPT attend sa connexion")   # le service relance alors l'affichage du code
         return
     d = compte()
-    if len(d) >= MAX_JOUR or (d and not d[-1][1] and time.time() - d[-1][0] < 3600):
-        print("pause après échec ou plafond du jour")
+    if d and not d[-1][1] and time.time() - d[-1][0] < 3600:
+        print("pause après échec")
         return
     q = citadelle("lire")
     if "rien" in q:
         print(q["rien"])
+        return
+    if len(d) >= plafond(q.get("quota")):   # v7 : le plafond suit ce que la citadelle admet ; elle seule le sait, d'où la lecture d'abord
+        print("plafond du jour : %d questions" % plafond(q.get("quota")))
         return
     invite, faute, joueur = inviter(q).replace("@", "(a)"), "", q["acte"] == "reponse"
     laisser = lambda: citadelle("publier", {"acte": q["acte"], "ref": q["ref"], "avis": "non"})   # le message est noté, une autre IA pourra le prendre : jamais deux passages perdus sur le même

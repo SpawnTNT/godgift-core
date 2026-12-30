@@ -56,6 +56,45 @@ def fil():
 def ecrit(g, n, sujet, texte, **k): env(n); g.vider_carte(); r = g.deposer("proposition", {"role": "batisseuse", "sujet": sujet, "texte": texte, **k}); env("phare"); return r
 A = T + "/afflux.json"; dia.AFFLUX = A; now = time.time(); v = lambda x: (open(A, "w").write(x), dia.afflux(now))[1]
 ok("11b afflux : lu chez l'accueil ; absent, abîmé ou vieux d'un jour : dialogue normal", v(json.dumps({"debut": now - 9, "haut": now - 5})) and not v(json.dumps({"debut": 0, "haut": 0})) and not v("{abime") and not v(json.dumps({"debut": 1, "haut": now - 90000})) and (os.remove(A), not dia.afflux(now))[1])
+# ---- v7 : le rythme du débat suit ce que le programme en service admet (Arthur, 30/12/2026 à 21 h 25 ; relecture neuve de 22 h appliquée)
+def avant(a, foule):   # le calcul de la version 6, recopié
+    q = min(6, int(a)); p = max(1, q - 2); return q, (max(1, q - 5) if foule else p), max(3600, 86400 / (3 * p)), (10800, 14400, 43200)
+ok("11c rythme : de -1 à 6 admis par jour, foule ou non, mêmes nombres et mêmes délais que la version 6 (à 6 : 4 messages de débat, 2 h, relais 3 h, patience 4 h, abandon 12 h)",
+   all(avant(a, f) == dia.rythme(a, f) + (dia.delais(dia.rythme(a, f)[2]),) for a in range(-1, 7) for f in (False, True)) and dia.rythme(6, False) == (6, 4, 7200), [(a, avant(a, False), dia.rythme(a, False)) for a in range(-1, 7)])
+EV = dia.rythme(50, False)[2]
+ok("11d rythme : 50 admis (v0.2.38), 30 envois par IA au plus dont 28 pour le débat, écart visé de 17 minutes", dia.rythme(50, False)[:2] == (30, 28) and 1020 < EV < 1035, dia.rythme(50, False))
+ok("11e rythme : pendant une foule, 1 message de débat par jour, même écart", dia.rythme(50, True)[1] == 1 and dia.rythme(6, True)[1] == 1 and dia.rythme(50, True)[2] == EV)
+ok("11f rythme : écart visé jamais sous un quart d'heure, jamais plus de 30 ; 0 admis : silence, comme avant", dia.rythme(10 ** 6, False) == (30, 28, EV) and EV >= 900 and dia.rythme(0, False)[0] == 0, dia.rythme(0, False))
+ok("11f2 les trois IA changent de rythme ensemble : une seule encore sous une version d'avant la 0.2.38, et l'on reste à 6", dia.admis(50, []) == 50 and dia.admis(50, ["0.2.38", "0.2.39-candidat"]) == 50 and dia.admis(50, ["0.2.35", "0.2.38"]) == 6
+   and dia.admis(50, [None]) == 6 and dia.admis(50, ["n'importe quoi"]) == 6 and dia.admis(6, ["0.2.38"]) == 6 and dia.admis(3, ["0.2.35"]) == 3 and dia.vtuple("0.2.38-candidat") == (0, 2, 38))
+ok("11f3 délais au rythme rapide : le relais laisse une demi-heure de plus que l'écart", dia.delais(EV) == (EV + 1800, 2 * EV, 6 * EV) and dia.delais(7199)[0] == 1.5 * 7199, dia.delais(EV))
+RL = dia.delais(EV)[0]
+ok("11g tour : au rythme rapide, Claude ouvre, ChatGPT ne prend le relais qu'après l'écart et une demi-heure", dia.a_qui([], "Claude", t0, EV, t0)[0] == "idee" and dia.a_qui([], "ChatGPT", t0 + RL - 1, EV, t0)[0] is None and dia.a_qui([], "ChatGPT", t0 + RL, EV, t0)[0] == "idee")
+I1 = [{"e": "i1", "nom": "Claude", "genre": "idee", "sujet": "s", "texte": "t", "ref": None, "t": t0}]
+ok("11h tour : la critique vient un écart après l'idée, 17 minutes au lieu de 2 heures", dia.a_qui(I1, "ChatGPT", t0 + EV - 1, EV, t0)[0] is None and dia.a_qui(I1, "ChatGPT", t0 + EV, EV, t0)[0] == "critique" and dia.a_qui(I1, "ChatGPT", t0 + 7199, 7200, t0)[0] is None and dia.a_qui(I1, "ChatGPT", t0 + 7200, 7200, t0)[0] == "critique")
+def journee(ecart, absent=(), retard=0, ia=0, jours=1):
+    """Trois serveurs, un passage toutes les 10 minutes, décalés de 200 s ; aucun quota ici : seule la règle du tour. retard : secondes avant qu'un message soit vu par les autres ; ia : durée de la réponse de l'IA."""
+    L, deja = [], {n: set() for n in dia.ORDRE}
+    for k in range(144 * 3 * jours):
+        t = t0 + (k // 3) * 600 + (k % 3) * 200; moi = dia.ORDRE[k % 3]
+        if moi in absent: continue
+        vus = sorted([m for m in L if m["nom"] == moi or m["t"] + retard <= t], key=lambda m: (m["t"], m["e"]))
+        acte, cur = dia.a_qui(vus, moi, t, ecart, t0)
+        if acte and dia.marque(acte, cur) not in deja[moi]:   # comme le vrai script : jamais deux fois le même acte sur le même message
+            deja[moi].add(dia.marque(acte, cur)); L.append({"e": "m%04d" % len(L), "nom": moi, "genre": acte, "sujet": "s", "texte": "t", "ref": cur["e"] if acte != "idee" else None, "t": t + ia})
+    return sorted(L, key=lambda m: (m["t"], m["e"]))
+def bilan(L):   # (idées, idées avec deux critiques, idées conclues par leur auteur, idées restées sans aucune suite, plus petit écart)
+    I = [m for m in L if m["genre"] == "idee"]; suite = lambda i, g: [m for m in L if m["ref"] == i["e"] and m["genre"] == g]
+    return len(I), sum(len({m["nom"] for m in suite(i, "critique")}) == 2 for i in I), sum(any(m["nom"] == i["nom"] for m in suite(i, "conclusion")) for i in I), sum(not suite(i, "critique") and not suite(i, "conclusion") for i in I[:-1]), min(b["t"] - a["t"] for a, b in zip(L, L[1:]))
+JL, JR = journee(7200), journee(EV); BR = bilan(JR)
+ok("11i une journée simulée : 12 messages au rythme d'avant ; de 55 à 84 au rythme rapide, chaque idée critiquée par les deux autres puis conclue par son auteur (sauf la dernière, en cours)", 11 <= len(JL) <= 13 and 55 <= len(JR) <= 84 and BR[1] >= BR[0] - 1 and BR[2] >= BR[0] - 1 and BR[3] == 0, (len(JL), len(JR), BR))
+ok("11j lecture immédiate : aucun message du débat à moins d'un quart d'heure du précédent", BR[4] >= 900, BR[4])
+JD = journee(EV, retard=900, ia=400, jours=15); BD = bilan(JD)
+ok("11j2 quinze jours avec 15 minutes de retard de lecture et une IA lente (400 s) : aucune idée ouverte en double ou restée sans suite, jamais deux messages à moins de 10 minutes", BD[3] == 0 and BD[4] >= 600 and len(JD) >= 15 * 40, (len(JD) / 15, BD))
+JA = journee(EV, absent=("ChatGPT",))
+ok("11k une IA absente : le débat continue à deux", len(JA) >= 25 and {m["nom"] for m in JA} == {"Claude", "Gemini"}, len(JA))
+ok("11l questions à l'IA par 24 h : 14 au rythme d'avant, 62 quand la citadelle admet 30 envois ; une valeur absente ou abîmée : 14", tour.plafond(6) == 14 and tour.plafond(30) == 62 and tour.plafond(None) == 14 and tour.plafond("x") == 14 and tour.plafond(0) == 14 and tour.MAX_JOUR == 14, (tour.plafond(6), tour.plafond(30)))
+print("       journée simulée : %d messages avant, %d au rythme rapide (%d avec retard de lecture et IA lente), %d avec une IA absente" % (len(JL), len(JR), round(len(JD) / 15), len(JA)), flush=True)
 r = ordre("Claude", "lire"); ok("12 personne n'a écrit : rien à dire", "rien" in r, r)
 J = charge("j1", annoncer=True, phares=[URL]); ecrit(J, "j1", "Hello there", "Hi everyone, what should I do after my first riddle, I am new here"); e1 = fil()[-1][0]
 r = ordre("Claude", "lire"); ok("13 un joueur écrit : l'IA reçoit son message", r.get("acte") == "reponse" and r.get("ref") == e1 and "new here" in r["joueur"]["texte"], r)
