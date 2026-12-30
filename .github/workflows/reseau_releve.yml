@@ -30,7 +30,7 @@ jobs:
           git show FETCH_HEAD:niveau3.json > niveau3.json 2>/dev/null || rm -f niveau3.json  # archive du niveau 3
           git commit -q --allow-empty -m debut; rate=0
           for i in $(seq 1 $TOURS); do
-            # limite de temps partout : le 30/12 une commande sans fin a figé le relevé trois heures, sans erreur ni alerte
+            # limite de temps partout : une commande sans fin ne peut pas figer le relevé (prudence, jamais constaté)
             timeout 60 python3 ../reseau/relever.py http://2.31.204.41:8790 reseau.json > /dev/null || echo "relevé raté ou trop long, on garde le précédent"
             timeout 60 python3 ../reseau/partie.py reseau.json || echo "partie en panne, le relevé continue"
             # GitHub garde chaque adresse 5 min en mémoire : un nom de fichier par minute (et les 2 suivantes) évite les vieilles réponses.
