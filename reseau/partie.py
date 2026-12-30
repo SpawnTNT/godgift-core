@@ -62,10 +62,11 @@ def suivre(d, maintenant, essais=frozenset()):
     # Qui de nos serveurs a dit bonjour à chaque arrivante : le message s'efface en 7 jours, on garde le premier
     s = {i: x for i, x in (p.get("saluees") or {}).items() if i in j}
     for m in d.get("fil") or []:
-        x = re.match(r"Bienvenue à ([0-9a-f]{4})-([0-9a-f]{4}) ", str(m.get("texte"))) if m.get("quoi") == "Bienvenue sur le réseau GodGift" and m.get("de") in ("f9f4·52bc", "cf20·dc13", "0f10·a3f4") else None
-        i = x and x[1] + "·" + x[2]
-        if i in j and date(m.get("t")) and (i not in s or str(m["t"]) < s[i]["t"]):
-            s[i] = {"t": str(m["t"])[:20], "de": m["de"]}
+        # un message peut nommer jusqu'à 30 arrivées, séparées par des virgules (accueil v4)
+        x = re.match(r"Bienvenue à ((?:[0-9a-f]{4}-[0-9a-f]{4}(?:, )?){1,30}) !", str(m.get("texte"))) if m.get("quoi") == "Bienvenue sur le réseau GodGift" and m.get("de") in ("f9f4·52bc", "cf20·dc13", "0f10·a3f4") else None
+        for i in x[1].replace("-", "·").split(", ") if x else ():
+            if i in j and date(m.get("t")) and (i not in s or str(m["t"]) < s[i]["t"]):
+                s[i] = {"t": str(m["t"])[:20], "de": m["de"]}
     p["saluees"] = s
     p["joueurs"], p["debut"] = j, p.get("debut") or (min(j.values()) if j else None)
     return p
