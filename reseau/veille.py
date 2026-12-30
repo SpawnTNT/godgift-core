@@ -32,12 +32,49 @@ def problemes(d):
     return p
 
 
-def gh(*a):
-    return subprocess.run(["gh", *a, "-R", DEPOT], capture_output=True, text=True, timeout=60, check=True).stdout
+ARRIVEES, DEPUIS = "Nouvelle citadelle sur le réseau GodGift", "2026-12-30T12:15:00Z"  # demande d'Arthur, 30/12/2026 : être prévenu quand quelqu'un se connecte vraiment
+
+
+def arrivees(d, dits):
+    """Pure : les citadelles jamais vues avant, hors essais. Cinq noms au plus par relevé, le reste est compté."""
+    if d.get("phare", {}).get("etat") != "vert" or "presences_erreur" in d:
+        return []
+    return [c["id"] for c in d.get("citadelles", []) if not c.get("essai") and (c.get("premier") or "") > DEPUIS and c["id"] not in dits and c["id"] not in PERMANENTES]
+
+
+def saluer(d):
+    """Un seul ticket ouvert à la fois : il liste les arrivées. Fermé par Arthur, un nouveau s'ouvre à l'arrivée suivante. Un flot ne fait donc jamais une pluie de courriels."""
+    if not arrivees(d, ()):
+        return
+    tickets = [t for t in json.loads(gh("api", "repos/" + DEPOT + "/issues?state=all&per_page=50&creator=github-actions%5Bbot%5D", depot=False)) if t["title"] == ARRIVEES]
+    neuves = arrivees(d, "\n".join(t["body"] or "" for t in tickets))
+    if not neuves:
+        return
+    ouvert = next((t for t in tickets if t["state"] == "open"), None)
+    lignes = "\n".join("- " + x for x in neuves)
+    if os.environ.get("VEILLE_A_BLANC"):
+        return print("ARRIVÉES", neuves)
+    if ouvert:
+        if len(ouvert["body"]) < 30000:
+            gh("issue", "edit", str(ouvert["number"]), "--body", ouvert["body"].strip() + "\n" + lignes)
+            if ouvert["body"].count("\n- ") < 10:  # les dix premières arrivées envoient chacune un courriel ; après, la liste se remplit en silence
+                gh("issue", "comment", str(ouvert["number"]), "--body", "Nouvelle arrivée :\n" + lignes)
+    else:
+        gh("issue", "create", "--title", ARRIVEES, "--body", "Première présence vue par le phare :\n" + lignes, "--assignee", "SpawnTNT")
+    print("arrivées signalées", neuves)
+
+
+def gh(*a, depot=True):
+    return subprocess.run(["gh", *a, *(["-R", DEPOT] if depot else [])], capture_output=True, text=True, timeout=60, check=True).stdout
 
 
 def main():
-    p = problemes(json.load(open(sys.argv[1], encoding="utf-8")))
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+    try:
+        saluer(d)
+    except Exception as x:  # l'annonce d'une arrivée ne doit jamais empêcher l'alerte d'une panne
+        print("arrivées : au prochain relevé", type(x).__name__)
+    p = problemes(d)
     memo = sys.argv[1] + ".veille"  # deux relevés de suite avec un problème avant d'alerter (en séance) ; seul relevé isolé : on relit d'abord
     avant = open(memo).read() if os.path.exists(memo) else ""
     open(memo, "w").write("\n".join(p))
