@@ -65,7 +65,7 @@ if(PORTE){document.getElementById('porte').hidden=false;document.getElementById(
 addEventListener('hashchange',()=>location.reload());
 if(!MOI){document.querySelector('.ac').hidden=true;const S=[...document.querySelectorAll('#p>section')],b=[...document.querySelectorAll('nav .d')],L=['La partie','En direct','Messages','Citadelles'];
  S.forEach((s,i)=>{if(!L.includes(s.getAttribute('aria-label'))){s.hidden=true;b[i].remove()}});
- const k=S.findIndex(s=>s.getAttribute('aria-label')==='La partie');S[k].parentNode.prepend(S[k]);b[0].before(b[k]);document.getElementById('pr').hidden=false;document.getElementById('pnp').hidden=true}
+ const k=S.findIndex(s=>s.getAttribute('aria-label')==='La partie');{const q=S.findIndex(s=>s.getAttribute('aria-label')==='En direct');S[q].after(S[k]);b[q].after(b[k])} /* la carte d'abord (Arthur, 30/12) */document.getElementById('pr').hidden=false;document.getElementById('pnp').hidden=true}
 // Le visiteur lit en français ou en anglais. Une seule couche traduit ce qui s'affiche ; les messages des joueurs restent dans leur langue.
 const FR=(()=>{let l='';try{l=localStorage.getItem('gg-langue')||''}catch(e){}return(l||navigator.language||'fr').toLowerCase().startsWith('fr')})();
 if(!MOI){const b=document.getElementById('lg');b.hidden=false;b.textContent=FR?'EN':'FR';b.setAttribute('aria-label',FR?'Read in English':'Lire en français');b.onclick=()=>{try{localStorage.setItem('gg-langue',FR?'en':'fr')}catch(e){}location.reload()};if(innerWidth<600)document.getElementById('f').remove();
@@ -85,7 +85,7 @@ const ver=v=>String(v||'?').replace('-candidat','');
 let G=[],D=null,err='',vus=null,neufs=new Set(),C=[],pos={},ph={};
 const cle=x=>x.k+x.id+(x.vers||'')+x.t;
 // Liens réels : une ligne verte entre deux citadelles = l'une s'est présentée au phare de l'autre depuis moins de 30 min (relevé chez ce phare).
-const liens=()=>(D.liens||[]).filter(l=>l.etat==='vert'&&l.phare).flatMap(l=>l.vus.filter(v=>!v.essai&&min(v.vu)<30).map(v=>({de:v.id,a:l.phare,t:v.vu})));
+const liens=(X=D)=>(X.liens||[]).filter(l=>l.etat==='vert'&&l.phare).flatMap(l=>l.vus.filter(v=>!v.essai&&min(v.vu)<30).map(v=>({de:v.id,a:l.phare,t:v.vu})));
 const dehors=()=>(D.citadelles||[]).filter(c=>!NOMS[c.id]&&!c.essai&&!((D.partie||{}).repetition||[]).includes(c.id));
 function signaux(){const F=D.fil||[];return[...dehors().map(c=>({k:'n',id:c.id,t:c.premier,x:`Nouvelle citadelle : ${c.id}`})),...liens().map(l=>({k:'l',id:l.de,vers:l.a,t:l.t,x:`${nom(l.de)} se relie à ${nom(l.a)}`})),...(D.annonces||[]).map(a=>({k:'a',id:a.id,t:a.t,x:`${nom(a.id)} s’annonce au phare`})),...F.map(m=>{const v=F.find(y=>m.vers&&y.e===m.vers);return{k:'m',id:m.de,t:m.t,vers:v&&v.de,x:`${nom(m.de)} ${v?'répond à '+nom(v.de):'écrit au réseau'} : ${m.quoi||TYPES[m.type]||m.type}`}})].sort((a,b)=>String(b.t).localeCompare(String(a.t)))}
 async function un(u,o){const a=new AbortController(),t=setTimeout(()=>a.abort(),8000);try{const r=await fetch(u,{cache:'no-store',signal:a.signal,...o});if(!r.ok)throw 0;const d=await r.json();if(!d.maj)throw 0;return d}finally{clearTimeout(t)}}
@@ -111,7 +111,7 @@ function alertes(){const P=[];if(D.phare&&D.phare.etat!=='vert')return['le phare
 // Les citadelles déclarées « essai » sans nom connu (bancs de mise au point) sont comptées, pas dessinées.
 function trier(d){const h=new Set((d.citadelles||[]).filter(c=>c.essai&&!(d.noms||{})[c.id]).map(c=>c.id));d.masques=h.size;d.bancs=[...(d.bancs||[]),...h];const B=new Set(d.bancs);d.citadelles=(d.citadelles||[]).filter(c=>!B.has(c.id));d.annonces=(d.annonces||[]).filter(a=>!B.has(a.id));d.fil=(d.fil||[]).filter(m=>!B.has(m.de));if(!MOI)coulisses(d);return d}
 // Le visiteur ne voit pas la cuisine : répétitions d'Arthur, contrôles automatiques et compte des essais restent dans la vue de pilotage. Sans la liste des répétitions (premier affichage), on attend avant de montrer une inconnue.
-function coulisses(d){const L=d.partie&&d.partie.repetition,x=i=>L?L.includes(i):!NOMS[i];d.masques=0;d.citadelles=d.citadelles.filter(c=>!x(c.id));d.annonces=d.annonces.filter(a=>!x(a.id));d.liens=(d.liens||[]).map(l=>({...l,vus:(l.vus||[]).filter(v=>!x(v.id))}));const F=d.fil,pour=m=>{const y=m.vers&&F.find(z=>z.e===m.vers),b=/^Bienvenue à ([0-9a-f]{4})-([0-9a-f]{4}) /.exec(m.texte||'');return !!(y&&x(y.de)||b&&x(b[1]+'·'+b[2]))};d.fil=F.filter(m=>!pour(m)&&m.type!=='rejeu'&&!/^Contrôle croisé/.test(m.quoi||'')&&(!x(m.de)||/^Bonjour /.test(m.quoi||'')))}
+function coulisses(d){d.toutes={citadelles:d.citadelles,liens:d.liens,fil:d.fil,partie:{}}; /* la carte montre tout le réseau, la même partout ; les listes, elles, laissent de côté les appareils de la maison */const L=d.partie&&d.partie.repetition,x=i=>L?L.includes(i):!NOMS[i];d.masques=0;d.citadelles=d.citadelles.filter(c=>!x(c.id));d.annonces=d.annonces.filter(a=>!x(a.id));d.liens=(d.liens||[]).map(l=>({...l,vus:(l.vus||[]).filter(v=>!x(v.id))}));const F=d.fil,pour=m=>{const y=m.vers&&F.find(z=>z.e===m.vers),b=/^Bienvenue à ([0-9a-f]{4})-([0-9a-f]{4}) /.exec(m.texte||'');return !!(y&&x(y.de)||b&&x(b[1]+'·'+b[2]))};d.fil=F.filter(m=>!pour(m)&&m.type!=='rejeu'&&!/^Contrôle croisé/.test(m.quoi||'')&&(!x(m.de)||/^Bonjour /.test(m.quoi||'')))}
 const montre=S=>MOI?S:S.filter(x=>x.k==='n'||x.k==='m'); // annonces et liens techniques : sur la carte, pas en toutes lettres
 let enCours=false;async function lire(){if(enCours)return;enCours=true;try{await lire1()}finally{enCours=false}}
 async function lire1(){
@@ -121,9 +121,10 @@ async function lire1(){
  rendre()}
 function frais(){const m=D?min(D.maj):0,al=D&&m<=10?alertes():[];if(al.length){$('frais').innerHTML='<b class="ko">⚠ '+esc(al[0])+(al.length>1?' (+'+(al.length-1)+')':'')+'</b>';return}$('frais').innerHTML=!D?`<span class="${err?'ko':''}">${esc(err||'Lecture…')}</span>`:`<span class="${m>10?'ko':'ok'}">●</span> relevé ${esc(age(D.maj))}${D.masques?' · '+D.masques+' essai'+(D.masques>1?'s':'')+' masqué'+(D.masques>1?'s':''):''}${m>10?' : séance en direct arrêtée':''}${err?' · '+esc(err):''}`}
 function couper(u){const h=Math.min(u.getBoundingClientRect().bottom,u.closest('.pan').getBoundingClientRect().bottom-6);for(const l of u.children){l.style.visibility='';if(l.getBoundingClientRect().bottom>h+1)l.style.visibility='hidden'}}
+const noeuds=X=>{const L=(X.citadelles||[]).map(c=>({...c,ligne:min(c.vu)<30,la:true}));for(const m of X.fil||[])if(!L.some(c=>c.id===m.de)&&(MOI||!((X.partie||{}).repetition||[]).includes(m.de)))L.push({id:m.de,version:m.version,vu:m.t});return L};
 function rendre(){
  frais();if(!D)return;
- const F=D.fil||[],L=(D.citadelles||[]).map(c=>({...c,ligne:min(c.vu)<30,la:true}));for(const m of F)if(!L.some(c=>c.id===m.de)&&(MOI||!((D.partie||{}).repetition||[]).includes(m.de)))L.push({id:m.de,version:m.version,vu:m.t});
+ const F=D.fil||[],L=noeuds(D);
  C=L.sort((a,b)=>String(a.premier||a.vu).localeCompare(String(b.premier||b.vu)));
  const S=signaux(),ligne=(t,x,n)=>`<li class="${n?'neuf':''}"><time>${esc(hm(t))}</time><span class="t">${x}</span></li>`;
  $('sig').innerHTML=montre(S).slice(0,innerWidth<800?3:12).map(x=>ligne(x.t,({m:'✉ ',l:'⇄ ',n:'★ '}[x.k]||'◉ ')+esc(x.x),neufs.has(cle(x)))).join('')||'<li>Aucun signal.</li>';neufs.clear();
@@ -160,8 +161,8 @@ function partie(){const p=D.partie||{},J={...(p.joueurs||{})},N2={...(p.niveau2|
 let K0=null;
 function dessin(){
  if(!K0)K0=creerCarte($('s'),{calme:matchMedia('(prefers-reduced-motion:reduce)').matches,centre:'phare'});
- const F=D.fil||[],par=new Map(F.map(m=>[m.e,m.de])),ici=new Set(C.map(c=>c.id)),li={},v=new Set(),met=(a,b,n)=>{if(a!==b&&ici.has(a)&&ici.has(b)){const k=[a,b].sort().join('|');li[k]=(li[k]||0)+n;return k}};
- for(const l of liens()){const k=met(l.de,l.a,1);if(k)v.add(k)}for(const m of F){const w=/^Bienvenue à ([0-9a-f]{4})-([0-9a-f]{4})/.exec(m.texte||''),b=par.get(m.vers)||(w?w[1]+'·'+w[2]:'');if(b)met(m.de,b,.5)}
+ const X=!MOI&&D.toutes||D,C=noeuds(X).sort((a,b)=>String(a.premier||a.vu).localeCompare(String(b.premier||b.vu))),F=X.fil||[],par=new Map(F.map(m=>[m.e,m.de])),ici=new Set(C.map(c=>c.id)),li={},v=new Set(),met=(a,b,n)=>{if(a!==b&&ici.has(a)&&ici.has(b)){const k=[a,b].sort().join('|');li[k]=(li[k]||0)+n;return k}};
+ for(const l of liens(X)){const k=met(l.de,l.a,1);if(k)v.add(k)}for(const m of F){const w=/^Bienvenue à ([0-9a-f]{4})-([0-9a-f]{4})/.exec(m.texte||''),b=par.get(m.vers)||(w?w[1]+'·'+w[2]:'');if(b)met(m.de,b,.5)}
  K0.poser(C.map(c=>({id:c.id,nom:nom(c.id)===c.id?'':nom(c.id),vif:c.ligne,note:c.la?(FR||MOI?'vue ':'seen ')+hm(c.vu):FR||MOI?'hors ligne':'offline'})),FR||MOI?'Phare':'Beacon',Object.entries(li).map(([k,n])=>[...k.split('|'),n]));
  $('sl').textContent=v.size+' lien'+(v.size>1?'s':'')+' entre citadelles · '+dehors().length+' venue'+(dehors().length>1?'s':'')+' de l’extérieur'}
 // Un vrai signal, rejoué : de la citadelle vers le phare, ou jusqu'au destinataire.
