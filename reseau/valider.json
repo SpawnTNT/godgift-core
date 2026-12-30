@@ -17,7 +17,7 @@
    "sinon": "Cinquante arrivées le même jour : vingt ne seraient jamais servies."
   },
   {
-   "id": "dialogue-v5",
+   "id": "dialogue-v6",
    "genre": "poser",
    "serveurs": [
     "citadelle-2",
@@ -25,9 +25,9 @@
     "citadelle-gemini"
    ],
    "script": "CONVERSER.sh",
-   "empreinte": "839e3ee0e3533e70fdda990bb8bfaa6a745245ef10943bf85f75658928df1fe5",
+   "empreinte": "840fd5ae65678fe36f036d1285e23cf6723d3fb1ea68d88c5e29a3098089bd03",
    "titre": "Tes IA laissent leur place aux joueurs",
-   "quoi": "Pendant une foule, le débat de tes trois IA passe de 4 messages à 1 par jour et par IA, pour que les joueurs soient servis d'abord. Contient aussi la consigne sur la fiabilité, validée à 14 h 43.",
+   "quoi": "Pendant une foule, le débat de tes trois IA passe de 4 messages à 1 par jour et par IA, pour que les joueurs soient servis d'abord. Leur rythme reste plafonné à 6 envois par jour, même quand la v0.2.38 en permettra 50 aux joueurs. Contient aussi la consigne sur la fiabilité, validée à 14 h 43. Remplace la demande « dialogue v5 ».",
    "risque": "Faible : elles parlent moins, jamais plus. 37 contrôles verts. Un contrôle rouge remet la version d'avant.",
    "sinon": "L'accueil de la foule manquerait de place."
   }

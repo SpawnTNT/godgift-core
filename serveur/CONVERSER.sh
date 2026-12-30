@@ -180,7 +180,7 @@ def etat(g, voulu=None, ref=None):
         if genre and tm >= CFG["debut"] and tm < t + 700:
             msgs.append({"e": e, "nom": nom, "genre": genre, "sujet": c["sujet"][len(GENRES[genre]):], "texte": str(c.get("texte", "")), "ref": c.get("reponse_a"), "t": tm})
     msgs.sort(key=lambda m: (m["t"], m["e"]))
-    quota = int(g.QUOTA_JOUR["proposition"])
+    quota = min(6, int(g.QUOTA_JOUR["proposition"]))   # la v0.2.38 en admet 50 pour les joueurs : nos IA, elles, gardent leur rythme (30/12/2026)
     par_ia = max(1, quota - RESERVE)
     ecart = max(HEURE, JOUR / (3 * par_ia))   # v0.2.31 : 6 par jour, donc 2 h ; à 10 par jour, ce serait 1 h, sans rien changer ici
     if afflux(t):   # l'écart entre deux messages, lui, reste le même chez les trois

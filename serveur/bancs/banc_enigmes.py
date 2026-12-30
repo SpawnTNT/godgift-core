@@ -39,7 +39,8 @@ i, cid, T = "aaaa·0001", "aaaa000122223333", G.OUVERTURE + 3600
 s = {n: resoudre(i, n, "1") for n in range(2, 8)}; lus = [msg(cid, n, s[n], T + n) for n in s] + [msg(cid, 2, s[2], T + 99), msg(cid, 9, [1], T), msg("bbbb000122223333", 2, s[2], T, test=True), {"m": None}, 3, msg(cid, 2, resoudre(i, 2, "e"), G.OUVERTURE - 60)]
 r = G.relever(lus); ok("relève : chaque énigme une fois, la première heure compte", set(r) == {i} and set(r[i]["1"]) == set("234567") and r[i]["1"]["2"] == int(T + 2), r)
 ok("l'entraînement est compté à part", list(r[i]["e"]) == ["2"])
-ok("trois énigmes par jour au plus : 90 points, et 10 pour le premier message", G.compter(r[i], int(T), "1")[:2] == (100, 3) and G.compter(r[i], None, "1")[0] == 90, G.compter(r[i], int(T), "1"))
-r[i]["1"]["8"] = int(T + 86400); ok("le lendemain, ça repart", G.compter(r[i], None, "1")[:2] == (120, 4))
+ok("six énigmes le même jour comptent toutes", G.compter(r[i], int(T), "1")[:2] == (190, 6), G.compter(r[i], int(T), "1"))
+q = {"1": {str(n): int(T) + n for n in range(2, 37)}}; ok("trente énigmes par jour au plus : 900 points", G.compter(q, None, "1")[:2] == (900, 30), G.compter(q, None, "1"))
+q["1"]["99"] = int(T + 86400); ok("le lendemain, ça repart", G.compter(q, None, "1")[:2] == (930, 31))
 ok("clôture : après, plus de points pour la manche", G.manche(G.CLOTURE) == "e" and G.manche(G.CLOTURE - 1) == "1" and G.manche(G.OUVERTURE) == "1" and G.manche(G.OUVERTURE - 1) == "e")
 print("BANC ENIGMES :", sum(R), "VERT,", len(R) - sum(R), "ROUGE"); sys.exit(not all(R))

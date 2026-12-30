@@ -3,7 +3,7 @@ Chaque citadelle a sa variante, tirée de son numéro public. Une preuve compte 
 import re, sys
 from datetime import datetime, timezone
 OUVERTURE, CLOTURE = datetime(2027, 1, 3, 8, 3, tzinfo=timezone.utc).timestamp(), datetime(2027, 1, 17, 20, 0, tzinfo=timezone.utc).timestamp()
-SUJET, DEFAUT, PAR_JOUR, VERIFICATEUR = 10, 30, 3, 3
+SUJET, DEFAUT, PAR_JOUR, VERIFICATEUR = 10, 30, 30, 3
 U = 0xFFFFFFFF
 
 
@@ -85,7 +85,7 @@ def relever(lus):
 
 
 def compter(resolues, n2, g):
-    """Points d'une citadelle dans la manche g : (points, défauts comptés, heure du dernier point). Trois énigmes par jour au plus (jour UTC)."""
+    """Points d'une citadelle dans la manche g : (points, défauts comptés, heure du dernier point). Trente énigmes par jour au plus (jour UTC ; trois avant le 30/12/2026)."""
     jours, bons, fin = {}, 0, 0
     for t in sorted((resolues or {}).get(g, {}).values()):
         j = datetime.fromtimestamp(t, timezone.utc).date()
