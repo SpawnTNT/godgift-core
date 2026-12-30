@@ -61,7 +61,7 @@
    "sha256": "7995f5bfd33ccef72a321f3e85a17168f14953eaed1782194fff7d8a1c608581",
    "lignes": 3,
    "depose": true,
-   "bloc": null
+   "bloc": 982330
   },
   {
    "feuillet": "00010.txt",
@@ -74,6 +74,13 @@
    "feuillet": "00011.txt",
    "sha256": "01704922b4d6440da911923e8207619647db95f0af6879f4631fad80cd9f1271",
    "lignes": 2,
+   "depose": true,
+   "bloc": null
+  },
+  {
+   "feuillet": "00012.txt",
+   "sha256": "3cdeee487f59aa758f6aa5264699029c0fc8f2aa4e4e02b8b2ebb20ca06d7d90",
+   "lignes": 3,
    "depose": true,
    "bloc": null
   }
@@ -89,6 +96,7 @@
   "4768979b852385b2327d96eeea6cd0dfffc32376f3291fcf46b9f58654e9e2b6",
   "8b3cdac4c5748162b2dc9aebd41b17e243ef587a9c719c967f8078d42b336dba",
   "987c8603314add40c3845c259cd19a0ba409f4070c8596b0f258cd4dcaa70017",
+  "997221ea3fad3ebbdaa0ae64dfc8952c7ad79a3a5d86a26a587b7e01fb82b10a",
   "9d52f7879e2ea50262859b6056d65b7d78c1cce9f165af454dc19e2d05e0db90",
   "cac2eda5756a11c8dbce87626f89f79e69d954dce7d1d822fa032145aaf0e5a9",
   "f976bb862638b001d6987eec1cf9b375553ea20c4c9dd505c2118aaad0340898",
