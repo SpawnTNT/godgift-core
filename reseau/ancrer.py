@@ -1,11 +1,13 @@
 """Ancrage des preuves dans Bitcoin (demande d'Arthur, 29/12/2026). Gratuit, sans portefeuille ni clé : OpenTimestamps.
-Chaque ligne du registre public (joueur, niveau 2, énigme résolue) devient une empreinte SHA-256. Un feuillet rassemble ces empreintes et porte celle du feuillet d'avant :
+Chaque ligne du registre public (joueur, niveau 2, énigme résolue, total de points) devient une empreinte SHA-256. Un feuillet rassemble ces empreintes et porte celle du feuillet d'avant :
 changer une ligne ou un feuillet ancien se voit. Seule l'empreinte du feuillet part vers Bitcoin. Un feuillet déjà écrit n'est jamais modifié.
   python3 ancrer.py feuillet reseau.json DOSSIER    écrit un feuillet s'il y a du nouveau, le dépose, puis complète les anciens
   python3 ancrer.py verifier reseau.json DOSSIER [abcd·1234]    refait tout le calcul : chaîne, lignes, blocs
+Les points (30/12/2026) : un total n'est écrit que s'il est égal au total recalculé depuis les preuves ; une preuve déjà notée qui disparaît du registre donne ROUGE (sortie 2).
 « Gravé » n'est écrit que si la racine calculée est celle du vrai bloc, lue sur un explorateur public."""
 import hashlib, json, os, re, subprocess, sys, urllib.request
 from datetime import datetime, timezone
+import enigmes
 
 EXPLORATEURS = ("https://blockstream.info/api", "https://mempool.space/api")
 TITRE = "GodGift Core, registre des preuves, format 1"
@@ -15,7 +17,31 @@ def lignes(d):
     """Les faits publics du registre, une ligne chacun, recalculables par tous depuis reseau.json."""
     p = d.get("partie") or {}
     l = [f"joueur|{i}|{t}" for i, t in (p.get("joueurs") or {}).items()] + [f"niveau2|{i}|{t}" for i, t in (p.get("niveau2") or {}).items()]
+    l += [f"niveau2|{i}|{t}" for i, t in (p.get("essais_niveau2") or {}).items()]
     return l + [f"defaut|{i}|{g}|{n}|{t}" for i, x in (p.get("resolues") or {}).items() for g, h in x.items() for n, t in h.items()]
+
+
+def totaux(d, maintenant):
+    """(lignes de points, erreurs). Chaque total affiché est recalculé depuis les preuves ; un total faux n'est jamais écrit.
+    Un total daté du futur (points d'accueil de la manche, avant son ouverture) attend son heure."""
+    p, l, faux = d.get("partie") or {}, [], []
+    for ou, n2 in (("classement", p.get("niveau2") or {}), ("essais", p.get("essais_niveau2") or {})):
+        for g in ("e", "1"):
+            affiches = {x[0]: tuple(x[1:]) for x in (p.get(ou) or {}).get(g) or []}
+            ids = set(affiches) | {i for i in (p.get("resolues") or {}) if (i in (p.get("joueurs") or {})) == (ou == "classement")}
+            for i in sorted(ids):
+                t2 = int(datetime.strptime(n2[i][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()) if n2.get(i) else None
+                q = enigmes.compter((p.get("resolues") or {}).get(i), t2, g)
+                if affiches.get(i, (0, 0, 0)) != q:
+                    faux.append(f"{i} manche {g} : affiché {affiches.get(i)}, recalculé {q}")
+                elif q[0] and q[2] <= maintenant.timestamp():
+                    l.append(f"points|{g}|{i}|{q[0]}|{q[1]}|{q[2]}")
+    return l, faux
+
+
+def reperes(d):
+    """Une empreinte par énigme résolue, sans l'heure : sert à voir qu'une preuve a disparu."""
+    return {h(f"repere|{i}|{g}|{n}") for i, x in ((d.get("partie") or {}).get("resolues") or {}).items() for g, k in x.items() for n in k}
 
 
 def h(b):
@@ -48,7 +74,7 @@ def chaine(A):
 def ecrire(d, A, maintenant):
     """Un feuillet neuf avec les seules lignes nouvelles, ou None."""
     avant, vues = chaine(A)
-    neuves = sorted({h(x) for x in lignes(d)} - set(vues))
+    neuves = sorted({h(x) for x in lignes(d) + totaux(d, maintenant)[0]} - set(vues))
     if not neuves:
         return None
     f = f"{len(feuillets(A)) + 1:05d}.txt"
@@ -96,10 +122,12 @@ def ots(*a):
 def main():
     quoi, d, A = sys.argv[1], json.load(open(sys.argv[2], encoding="utf-8")), sys.argv[3]
     if quoi == "feuillet":
-        neuf = ecrire(d, A, datetime.now(timezone.utc))
+        maintenant = datetime.now(timezone.utc)
+        neuf = ecrire(d, A, maintenant)
         print("feuillet neuf :", neuf or "rien de nouveau")
         e = os.path.join(A, "etat.json")
-        connus = {x["feuillet"]: x for x in (json.load(open(e, encoding="utf-8"))["feuillets"] if os.path.exists(e) else [])}
+        ancien = json.load(open(e, encoding="utf-8")) if os.path.exists(e) else {}
+        connus = {x["feuillet"]: x for x in ancien.get("feuillets", [])}
         etat = []
         for f in feuillets(A):
             c = os.path.join(A, f)
@@ -114,13 +142,22 @@ def main():
                         os.remove(c + ".ots.bak")
                 n = bloc(A, f)
             etat.append({"feuillet": f, "sha256": h(b), "lignes": len(l), "depose": os.path.exists(c + ".ots"), "bloc": n})
-        json.dump({"feuillets": etat}, open(e, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        ici, notes = reperes(d), set(ancien.get("preuves", []))
+        with open(e, "w", encoding="utf-8") as s:  # une preuve notée le reste, même disparue : l'alerte ne s'éteint pas seule
+            json.dump({"feuillets": etat, "preuves": sorted(notes | ici)}, s, ensure_ascii=False, indent=1)
         print(json.dumps(etat[-3:], ensure_ascii=False))
+        faux = totaux(d, maintenant)[1]
+        for x in faux:
+            print("ROUGE total de points faux :", x)
+        if notes - ici:
+            print("ROUGE", len(notes - ici), "preuve(s) déjà notée(s) ont disparu du registre")
+        if faux or notes - ici:
+            sys.exit(2)
         sys.exit(0 if all(x["depose"] for x in etat) else 1)
     _, vues = chaine(A)
     print("VERT  chaîne intacte :", len(feuillets(A)), "feuillet(s)")
     blocs = {f: bloc(A, f) for f in feuillets(A)}
-    for x in sorted(lignes(d)):
+    for x in sorted(lignes(d) + totaux(d, datetime.now(timezone.utc))[0]):
         if len(sys.argv) > 4 and sys.argv[4] not in x:
             continue
         f = vues.get(h(x))
