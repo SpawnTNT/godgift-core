@@ -5,10 +5,12 @@
 # Version 2 (30/12/2026, demande d'Arthur du 29/12 à 22 h 47) : elles répondent aussi aux joueurs qui écrivent sur le forum. Une seule IA par message, 3 réponses par joueur et par jour, dans le même plafond de 4.
 # Version 4 (30/12/2026, demande d'Arthur à 14 h 40) : le débat porte sur la fiabilité et la preuve des données ; chaque idée est le plan d'une petite pièce qu'un autre peut tester.
 # Même version : quand plus de 6 joueurs attendent (fichier écrit par l'accueil), le dialogue passe de 4 messages à 1 et laisse ses places à l'accueil.
-# Version 7 (30/12/2026, demande d'Arthur à 21 h 25 : « ouvrir des flux plus rapides entre IA ») : dès que le programme en service admet plus de 6 envois
-# par jour (v0.2.38) ET que nos trois IA l'ont toutes (elles changent de rythme ensemble), le débat avance d'un message toutes les 23 minutes environ au lieu
-# de 2 heures : 62 par jour au lieu de 12, soit 21 par IA, sur une journée simulée ; le plafond est de 30 envois par jour et par IA. Relais, patience et abandon
-# suivent ce rythme, et le plafond des questions posées à l'IA aussi. Tant que le programme en service s'arrête à 6 : rien ne change, au message près.
+# Version 8 (30/12/2026, demandes d'Arthur à 21 h 25, « ouvrir des flux plus rapides entre IA », puis à 22 h 34, « passe à toutes les 10 minutes ») : dès que le programme
+# en service admet plus de 6 envois par jour (v0.2.38 : 50) ET que nos trois IA l'ont toutes (elles changent de rythme ensemble), le débat avance d'un message toutes
+# les 12 minutes au plus serré (un toutes les 15 minutes environ en pratique, 83 à 102 par jour sur des journées simulées, au lieu de 12) : 40 par IA et par jour
+# au plus, en gardant chaque jour 8 places pour accueillir et répondre aux joueurs et 2 pour les contrôles croisés.
+# Le jour où le programme admettra 60 envois, ce sera toutes les 10 minutes, sans rien changer ici. La minuterie passe toutes les 2 minutes et demie. Relais, patience,
+# abandon et plafond des questions posées à l'IA suivent ce rythme. Tant que le programme en service s'arrête à 6 : mêmes nombres qu'avant (4 par IA, 2 heures).
 # Pendant une foule : toujours 1 message de débat par jour. Relecture neuve du 30/12 (22 h) appliquée.
 # Un contrôle rouge : le dialogue d'avant est remis.
 # Arrêt pour tous : le mot ARRET dans serveur/DIALOGUE.txt (page « dialogue » des actions GitHub). Arrêt ici : systemctl disable --now aede-ia-tour.timer
@@ -34,7 +36,7 @@ CFG = json.load(open(os.environ.get("DIALOGUE_CFG_ESSAI") or "/etc/aede-dialogue
 ORDRE = ["Claude", "ChatGPT", "Gemini"]
 AFFLUX = os.environ.get("DIALOGUE_AFFLUX_ESSAI") or "/var/lib/aede-accueil/afflux.json"   # beaucoup de joueurs attendent : une seule place par jour pour le dialogue, un joueur d'abord
 RESERVE, HEURE, JOUR = 2, 3600, 86400   # 2 propositions par jour restent aux contrôles croisés
-RYTHME, ECART_MIN, VERSION_RAPIDE = 30, 900, (0, 2, 38)   # v7 : au plus 30 envois par jour et par IA ; écart visé jamais sous un quart d'heure (le temps qu'une citadelle relise le phare) ; la v0.2.38 est la première à admettre plus de 6 envois
+RYTHME, ECART_MIN, VERSION_RAPIDE, RESERVE_JOUEURS = 60, 600, (0, 2, 38), 8   # v8 : au plus 60 envois par jour et par IA ; écart visé jamais sous dix minutes ; la v0.2.38 est la première à admettre plus de 6 envois ; 8 places par jour restent aux joueurs (accueil, réponses) dès qu'il y en a plus de 6
 
 
 def vtuple(v):
@@ -51,8 +53,8 @@ def admis(programme, autres):
 def rythme(admis, foule):
     """Pure : (envois par jour pour cette IA, dont messages du débat, secondes visées entre deux messages du débat sur tout le réseau)."""
     quota = min(RYTHME, int(admis))
-    par_ia = max(1, quota - RESERVE)
-    return quota, (1 if foule else par_ia), max(ECART_MIN, JOUR / (3 * par_ia))   # 6 admis : 4 et 2 h, comme avant ; 50 admis : 28 au plus et 17 min d'écart visé (23 min en pratique, minuterie comprise)
+    par_ia = max(1, min(quota, 6) - RESERVE, quota - RESERVE - RESERVE_JOUEURS)   # jamais moins qu'au rythme d'avant ; au-delà, 8 places par jour restent aux joueurs
+    return quota, (1 if foule else par_ia), max(ECART_MIN, JOUR / (3 * par_ia))   # 6 admis : 4 et 2 h, comme avant ; 50 admis : 40 et 12 min ; 60 admis : 50 et 10 min
 
 
 def delais(ecart):
@@ -342,7 +344,7 @@ MAX_JOUR = 14   # questions à l'IA par 24 h, reprises comprises, quand le rése
 
 
 def plafond(quota):
-    """Pure : questions à l'IA par 24 h. 14 au rythme d'avant ; 62 quand la citadelle admet 30 envois (deux questions par envoi au plus, et deux de marge)."""
+    """Pure : questions à l'IA par 24 h. 14 au rythme d'avant ; 102 quand la citadelle admet 50 envois (deux questions par envoi au plus, et deux de marge)."""
     try:
         return max(MAX_JOUR, 2 * int(quota) + 2)
     except (TypeError, ValueError):
@@ -538,12 +540,12 @@ printf 'aede-ia ALL=(gg) NOPASSWD: %s lire, %s publier\n' $L/dialogue.sh $L/dial
 visudo -cqf /etc/sudoers.d/aede-ia.neuf >/dev/null && mv -f /etc/sudoers.d/aede-ia.neuf /etc/sudoers.d/aede-ia && ok "2 deux appels permis, rien d'autre" || { ko "2 passage : ARRET"; rm -f /etc/sudoers.d/aede-ia.neuf; exit 1; }
 [ $IA = ChatGPT ] && sed -i '/^\[mcp_servers\.godgift\]/,$d' $I/.codex/config.toml   # plus aucun outil pour ChatGPT
 install -d $U/aede-ia-tour.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/python3 -B -I %s/tour_dialogue.py\nTimeoutStartSec=2700\n' $L > $U/aede-ia-tour.service.d/dialogue.conf
-printf '[Unit]\nDescription=Dialogue des IA : a qui le tour, toutes les 10 minutes\n[Timer]\nOnActiveSec=%s\nOnBootSec=%s\nOnUnitInactiveSec=600\n[Install]\nWantedBy=timers.target\n' $((D+30)) $((D+180)) > $U/aede-ia-tour.timer
+printf '[Unit]\nDescription=Dialogue des IA : a qui le tour, toutes les 2 minutes et demie\n[Timer]\nOnActiveSec=%s\nOnBootSec=%s\nOnUnitInactiveSec=150\n[Install]\nWantedBy=timers.target\n' $((D+30)) $((D+180)) > $U/aede-ia-tour.timer
 systemctl daemon-reload; systemd-analyze verify $U/aede-ia-tour.service $U/aede-ia-tour.timer 2>&1 | grep aede-ia | head -5
 R=$(cd /; timeout 150 sudo -u aede-ia sudo -n -u gg $L/dialogue.sh lire 2>&1 | tail -1)
 grep -qE '"(rien|acte)"' <<<"$R" && ok "3 l'arbitre répond : $(cut -c1-120 <<<"$R")" || { ko "3 arbitre : $(cut -c1-200 <<<"$R")"; exit 1; }
 { sudo -u aede-ia sudo -n -u gg /bin/true || sudo -u aede-ia sudo -n -u gg $L/dialogue.sh autre || sudo -u aede-ia sudo -n -u gg $L/mcp.sh </dev/null || sudo -u aede-ia cat $C/identite.json; } >/dev/null 2>&1 && { ko "4 droits trop larges : ARRET"; rm -f /etc/sudoers.d/aede-ia; exit 1; } || ok "4 aucun autre droit"
-systemctl enable aede-ia-tour.timer >/dev/null 2>&1; systemctl restart aede-ia-tour.timer; systemctl is-active --quiet aede-ia-tour.timer && ok "5 dialogue en route, un passage toutes les 10 minutes" || { ko "5 minuterie"; exit 1; }
+systemctl enable aede-ia-tour.timer >/dev/null 2>&1; systemctl restart aede-ia-tour.timer; systemctl is-active --quiet aede-ia-tour.timer && ok "5 dialogue en route, un passage toutes les 2 minutes et demie (avant : 10 minutes" || { ko "5 minuterie"; exit 1; }
 systemctl is-active --quiet godgift && ok "6 godgift toujours actif" || { ko "6 godgift inactif"; exit 1; }
 printf '\n  DIALOGUE EN ROUTE (%s) : %s\n' "$(TZ=Europe/Paris date '+%d/%m %H:%M')" "$IA" > /dev/tty1 2>/dev/null
 grep -q "def a_repondre" $L/dialogue.py && ok "7 elles répondent aussi aux joueurs" || { ko "7 version"; exit 1; }
