@@ -174,5 +174,6 @@ out["jours"] = {k: jours[k] for k in sorted(jours)[-8:]}
 # Bancs de mise au point déjà vus (essai sans nom) : leurs annonces passées ne sont pas celles du réseau
 # Du plus ancien au plus récent : la coupe enlève les plus vieux (avant, un tri alphabétique enlevait des essais du jour)
 out["bancs"] = list(dict.fromkeys(avant.get("bancs", []) + [c["id"] for c in reversed(out["citadelles"]) if c["essai"] and c["id"] not in out["noms"]]))[-500:]
-json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False)
+with open(OUT + ".neuf", "w", encoding="utf-8") as f: json.dump(out, f, ensure_ascii=False)
+os.replace(OUT + ".neuf", OUT)  # jamais un relevé à moitié écrit si le temps est dépassé
 print(json.dumps(out, ensure_ascii=False)[:600])
