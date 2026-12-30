@@ -68,14 +68,14 @@
    "sha256": "ef789ea59a1d8f33e489ef06fd16b73764ad7f9d823e2ac66ad672e930c0e63a",
    "lignes": 1,
    "depose": true,
-   "bloc": null
+   "bloc": 982337
   },
   {
    "feuillet": "00011.txt",
    "sha256": "01704922b4d6440da911923e8207619647db95f0af6879f4631fad80cd9f1271",
    "lignes": 2,
    "depose": true,
-   "bloc": null
+   "bloc": 982337
   },
   {
    "feuillet": "00012.txt",
