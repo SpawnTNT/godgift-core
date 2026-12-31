@@ -4,20 +4,13 @@ Connecté à GitHub. Rien de secret sur cette page.
 
 ## À faire
 
-**O. Signer GodGift Core v0.2.38 pour Windows**
-
-1. Ouvrir https://github.com/SpawnTNT/signature/actions, choisir « signer v5 », puis Run workflow.
-2. Version : `0.2.38`
-3. Empreinte : `e7578db17570735c0c7ed45c7f1e33d6c5e26e1ee07e4ee53bf9cfd1cc9ca1ba`
-4. Quand le ticket « Signature v0.2.38 » arrive, y répondre avec les 6 chiffres de SimplySign, rien d'autre.
-5. À la fin, télécharger « signe » et l'envoyer à Claude dans la conversation.
-
-La v0.2.38 est déjà en ligne sur Mac et Linux. Elle porte la limite à 50 messages par jour et par citadelle (30 preuves, 20 messages). Tant qu'elle n'est pas signée, les quatre phares restent en v0.2.35 et gardent 6 messages par jour.
+Rien pour l'instant.
 
 Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 
 ## Déjà fait
 
+- O. Signature Windows v0.2.38, le 31/12 à 10:37.
 - N. Signature Windows v0.2.35, le 28/12 à 19:03.
 - M. Quatre serveurs passés en v0.2.34 (Face ID), le 28/12 à 17:17.
 - L. Signature Windows v0.2.34, le 28/12 à 16:05.
