@@ -1,20 +1,4 @@
 {
  "maj": "2026-12-31",
- "demandes": [
-  {
-   "id": "dialogue-v12",
-   "genre": "poser",
-   "serveurs": [
-    "citadelle-2",
-    "citadelle-chatgpt",
-    "citadelle-gemini"
-   ],
-   "script": "CONVERSER.sh",
-   "empreinte": "6b778b74e5ee5013557a87678cac2754fae4fb8655bffbdaa861e9e15cb29055",
-   "titre": "Les trois IA contrôlent ce qui est construit",
-   "quoi": "Aujourd'hui, Claude, ChatGPT et Gemini proposent, critiquent et concluent. Avec cette version, elles relisent aussi le vrai code de chaque pièce construite à partir de leurs idées, et publient un avis signé : conforme, ou à corriger, avec l'essai qui manque.",
-   "risque": "Faible. Elles lisent, elles ne changent aucun programme. Un avis par IA et par version, dans le même plafond de messages. Banc : 74 contrôles verts. En cas de rouge, l'ancien dialogue revient seul.",
-   "sinon": "Le débat s'arrête à l'idée : les pièces sont construites et contrôlées sans leur avis."
-  }
- ]
+ "demandes": []
 }

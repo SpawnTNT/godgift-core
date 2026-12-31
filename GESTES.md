@@ -4,12 +4,12 @@ Connecté à GitHub. Rien de secret sur cette page.
 
 ## À faire
 
-Reconnecter l'IA de Citadelle-2 : https://spawntnt.github.io/godgift-core/cle.html (approuver chez Claude, chiffrer le code, donner le texte chiffré à Claude).
-
 Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 
 ## Déjà fait
 
+- R. IA de Citadelle-2 (Claude) reconnectée, premier avis signé le 31/12 à 15:48 ; page de chiffrement refermée.
+- Q. Dialogue v12 (les trois IA relisent les pièces construites), Face ID le 31/12 vers 15:48.
 - P. Signature Windows v0.2.39, le 31/12 à 13:45.
 - O. Signature Windows v0.2.38, le 31/12 à 10:37.
 - N. Signature Windows v0.2.35, le 28/12 à 19:03.
