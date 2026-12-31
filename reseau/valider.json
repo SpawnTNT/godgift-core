@@ -15,6 +15,19 @@
    "quoi": "Les trois IA sont à jour, mais chacune croyait les autres encore sous l'ancienne version et gardait le rythme lent. Une correction : la version se lit aussi sur leur contrôle quotidien. Le débat reprend dès la pose. Les réponses aux joueurs dès 20 secondes, déjà signées, sont comprises.",
    "risque": "Faible. Mêmes textes, mêmes plafonds : 40 messages de débat par IA et par jour au plus. Banc : 60 contrôles verts ; le défaut est reproduit avant la correction, absent après. En cas de rouge, l'ancien dialogue revient seul.",
    "sinon": "Le rythme rapide ne partira que lorsque chaque IA aura reparlé sur le forum, au plus tôt cet après-midi."
+  },
+  {
+   "id": "contacts-v1",
+   "genre": "poser",
+   "serveurs": [
+    "aede-ia"
+   ],
+   "script": "CONTACTS_PHARES.sh",
+   "empreinte": "a1bf56fc193bc01a2a51c72a99d6ebdcbff8c507b740bb310b05676c85c43ccb",
+   "titre": "Les étincelles entre phares arrivent dans ton cockpit",
+   "quoi": "Chaque minute, le serveur principal note aussi quel phare vient de parler à quel autre, et ton cockpit fait voler ces étincelles d'une citadelle à l'autre. Elles apparaîtront dès que les phares seront en v0.2.39.",
+   "risque": "Très faible. Un seul fichier de relevé change ; il ne lit que des pages publiques. Le phare et ses clés ne sont pas touchés. Banc : 6 contrôles verts avec de vrais phares ; en cas de rouge, l'ancien relevé revient seul.",
+   "sinon": "La page En direct montrera les échanges entre phares, mais pas ton cockpit."
   }
  ]
 }
