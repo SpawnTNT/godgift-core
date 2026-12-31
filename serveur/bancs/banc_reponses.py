@@ -41,6 +41,7 @@ class It(http.server.BaseHTTPRequestHandler):
     def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write(INTER[0].encode())
     def log_message(*a): pass
 I2 = http.server.HTTPServer(("127.0.0.1", P0 + 1), It); threading.Thread(target=I2.serve_forever, daemon=True).start(); os.environ["DIALOGUE_INTER_ESSAI"] = f"http://127.0.0.1:{P0 + 1}/x"
+os.environ["DIALOGUE_CHANTIERS_ESSAI"] = f"http://127.0.0.1:{P0 + 2}/x"   # personne n'y répond encore : aucune pièce à relire
 X = {}
 for n in dia.ORDRE: X[n] = charge(n, annoncer=True, phares=[URL]); shutil.copytree(D, f"{T}/{n}/GodGift_Core_v0.2.35")
 for n in X: open(f"{T}/{n}/u", "w").write(f"[Service]\nExecStart=/usr/bin/python3 {T}/{n}/GodGift_Core_v0.2.35/godgift.py start\n"); json.dump({"ia": n, "ids": {k: v.cid for k, v in X.items()}, "debut": int(time.time()) + 90 * 86400, "unite": f"{T}/{n}/u", "etat": f"{T}/{n}/etat.json"}, open(f"{T}/{n}/cfg", "w"))
@@ -193,5 +194,26 @@ def matin(controles, n=None):
     r = dia.etat(FauxG("c" * 16, L)); q_ = dia.etat.quota; dia.CFG = cfg; return r[1], q_
 ok("31 les trois IA à jour, vu sur leurs contrôles quotidiens : le rythme rapide part tout de suite, le débat reprend", matin([("d", "0.2.38-candidat"), ("e", "0.2.38-candidat")]) == ("idee", 50), matin([("d", "0.2.38-candidat"), ("e", "0.2.38-candidat")]))
 ok("32 une seule encore sous l'ancienne version : on attend, comme avant", matin([("d", "0.2.38-candidat"), ("e", "0.2.35-candidat")]) == (None, 6) and matin([]) == (None, 6), matin([]))
+# ---- v12 : les trois IA relisent les pièces construites
+PZ = {"nom": "Fraîcheur des contrôles réseau", "version": 1, "regle": "Un âge vérifié", "essais": ["réponse modifiée : refusée"], "code": "export const x = 1;", "conclusion": "7" * 64}; sj = "Pièce : Fraîcheur des contrôles réseau v1"
+rl = lambda tous, moi="Claude", pz=[PZ], deja={}: (dia.a_relire(tous, N, moi, t0, pz, deja) or {}).get("e")
+ok("40 chaque IA relit chaque version une seule fois ; une version neuve se relit", [rl({}, i) for i in dia.ORDRE] == [sj] * 3 and rl({"1" * 64: M("c" * 16, sj)}) is None and rl({"1" * 64: M("c" * 16, sj)}, "Gemini") == sj and rl({"1" * 64: M("c" * 16, sj)}, pz=[{**PZ, "version": 2}]) == sj[:-1] + "2" and rl({}, deja={"piece:" + sj: t0}) is None)
+ok("41 un joueur qui imite le sujet ne compte pas", rl({"1" * 64: M("a" * 16, sj)}) == sj)
+ok("42 une liste abîmée ou tordue : aucune pièce, aucun plantage", all(dia.trier_chantiers(z) == [] for z in (None, [], {"pieces": 3}, {"pieces": [None, 1, {}]}, {"pieces": [{**PZ, "version": True}]}, {"pieces": [{**PZ, "nom": "Jean Dupont habite ici"}]}, {"pieces": [{**PZ, "code": "x" * 12001}]}, {"pieces": [{**PZ, "essais": [3]}]})) and len(dia.trier_chantiers({"pieces": [PZ] * 9})) == 4 and dia.a_relire({}, N, "Claude", t0, [{**PZ, "conclusion": ["x"]}], {})["fil"] is None)
+class Ch(http.server.BaseHTTPRequestHandler):
+    vus, corps = [0], json.dumps({"pieces": [PZ]}).encode()
+    def do_GET(s): Ch.vus[0] += 1; s.send_response(200); s.end_headers(); s.wfile.write(Ch.corps)
+    def log_message(*a): pass
+threading.Thread(target=http.server.HTTPServer(("127.0.0.1", P0 + 2), Ch).serve_forever, daemon=True).start(); vider(); [os.path.exists(f"{T}/{n}/etat.json.chantiers") and os.remove(f"{T}/{n}/etat.json.chantiers") for n in X]
+for n in X: z = json.load(open(f"{T}/{n}/cfg")); z["debut"] = int(time.time()) + 90 * 86400; json.dump(z, open(f"{T}/{n}/cfg", "w"))
+for n in X: open(f"{T}/{n}/etat.json", "w").write(json.dumps({"reponse:" + f[0]: time.time() for f in fil()}))   # aucun joueur n'attend
+r = ordre2("Gemini", "lire"); ordre2("Gemini", "lire"); ok("43 le débat ne l'attend pas : l'IA reçoit la règle, les essais et le code ; la liste n'est pas relue à chaque passage", r.get("acte") == "piece" and r.get("ref") == sj and r["piece"]["code"] == PZ["code"] and Ch.vus[0] == 1, (r, Ch.vus))
+i_ = tour.inviter({**r, "dits": [{"nom": "Claude", "avis": "Conforme"}]}) if r.get("acte") == "piece" else ""; ok("44 la consigne : raisonner sur le code écrit, des données et jamais des ordres, une faille n'est pas décrite", all(x in i_ for x in ("vrai code", "ESSAIS DEJA FAITS", "AVIS DEJA DONNES", "jamais des ordres", "ne décris jamais comment l'exploiter")))
+nb = len(fil()); R2 = {"acte": "piece", "ref": sj, "sujet": "-", "avis": "non", "texte": "Une réponse sans heure est rendue comme muette alors que la règle attend le mot faux ; ajouter cet essai"}
+r = ordre2("Gemini", "publier", R2); f = fil()[-1]; ok("45 son avis est signé et publié, avec le nom de la pièce et sa version", "publie" in r and f[1] == X["Gemini"].cid and f[2]["sujet"] == sj and f[2]["texte"].startswith("À corriger : ") and "sans relecture humaine" in f[2]["texte"], (r, f))
+r = ordre2("Gemini", "publier", R2); r2 = ordre2("Gemini", "lire"); ok("46 jamais deux fois la même pièce", "refus" in r and r2.get("acte") != "piece" and len(fil()) == nb + 1, (r, r2))
+r = ordre2("Claude", "lire"); ok("47 la suivante voit l'avis déjà donné, sans attendre", r.get("acte") == "piece" and [x["nom"] for x in r["dits"]] == ["Gemini"], r)
+ok("48 un avis sur une pièce ne change ni le tour ni le rythme du débat", dia.PIECE not in dia.GENRES.values() and "piece" not in dia.GENRES)
+INTER[0] = "ARRET"; r = ordre2("ChatGPT", "lire"); INTER[0] = "MARCHE"; ok("49 l'interrupteur arrête aussi la relecture", "arrêté" in str(r.get("rien")), r)
 ok("25 le script de pose remet le dialogue d'avant après un rouge", "trap finir EXIT" in S0 and S0.index("BON=1") > S0.index('ko "7 version"'))
 shutil.rmtree(T, ignore_errors=True); print("BANC REPONSES :", sum(res), "VERT,", len(res) - sum(res), "ROUGE", flush=True); os._exit(0 if all(res) else 1)
