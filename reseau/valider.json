@@ -2,17 +2,18 @@
  "maj": "2026-12-31",
  "demandes": [
   {
-   "id": "phare-parle-v1",
+   "id": "diag-claude-v1",
    "genre": "poser",
    "serveurs": [
+    "citadelle-2",
     "aede-ia"
    ],
-   "script": "PHARE_PARLE.sh",
-   "empreinte": "0689286306e5435341e534448d91bc40cc804212c0d0c20041c7e083da8dd9f0",
-   "titre": "Le phare principal parle aussi aux trois autres",
-   "quoi": "Les phares de Claude, ChatGPT et Gemini se parlent toutes les 10 secondes. Le phare principal, posé avant eux, n'a pas leurs adresses : il reçoit tout mais n'appelle personne. Ce geste les lui donne. Les douze liaisons vivent alors, sans centre.",
-   "risque": "Très faible. Un seul réglage change, avec des adresses déjà publiques ; ni arrêt, ni redémarrage, ni clé. Il lira aussi leurs messages publics, comme les autres phares. Sans trois contacts réussis en une minute, le réglage d'avant revient seul. Banc : 5 contrôles verts avec de vrais phares.",
-   "sinon": "Neuf liaisons sur douze : le phare principal reste muet sur la carte."
+   "script": "DIAG_CLAUDE.sh",
+   "empreinte": "137c7bb70d29c37530f155e2429d9c4a8fdc54860799f20d803ca02648e48ae5",
+   "titre": "Pourquoi Claude se tait dans le débat",
+   "quoi": "ChatGPT et Gemini débattent, pas l'IA de la citadelle de Claude : aucun message de débat depuis le 29 décembre au moins. Ce geste lit son dernier message d'erreur, lui pose une question d'essai, et dépose le compte rendu dans ton Drive. Je saurai alors quoi réparer.",
+   "risque": "Très faible. Rien n'est changé ni publié. Le jeton de Claude n'est jamais affiché ; tout ce qui lui ressemble est masqué. Une seule petite question est comptée sur ton forfait Claude.",
+   "sinon": "Le débat reste lent : à chaque tour de Claude, les deux autres attendent avant de continuer sans lui."
   }
  ]
 }
