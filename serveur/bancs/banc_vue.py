@@ -2,7 +2,9 @@
 import os, sys; C = os.path.dirname(os.path.abspath(sys.argv[1]))
 import json,re,datetime as D
 from playwright.sync_api import sync_playwright
-d=json.load(open(sys.argv[2],encoding='utf-8')); z=lambda m:(D.datetime.now(D.timezone.utc)-D.timedelta(minutes=m)).strftime('%Y-%m-%dT%H:%M:%SZ'); d['maj']=z(0)
+d=json.load(open(sys.argv[2],encoding='utf-8')); z=lambda m:(D.datetime.now(D.timezone.utc)-D.timedelta(minutes=m)).strftime('%Y-%m-%dT%H:%M:%SZ'); lu=lambda t:D.datetime.fromisoformat(t.replace('Z','+00:00')); e_=D.datetime.now(D.timezone.utc)-lu(d['maj'])
+for c_ in d['citadelles']: c_['vu']=(lu(c_['vu'])+e_).strftime('%Y-%m-%dT%H:%M:%SZ')  # un relevé d'il y a une heure est rejoué à l'heure d'ici : sinon le banc accuse des citadelles qui vont bien
+d['maj']=z(0)
 html=open(sys.argv[1],encoding='utf-8').read(); N=[0,0]
 def ok(n,c,x=''): N[0 if c else 1]+=1; print(('VERT  ' if c else 'ROUGE ')+n+('' if c else '  '+str(x)[:300]))
 PUB=['En direct','La partie','Messages','Citadelles']  # la carte d'abord (Arthur, 30/12/2026)
