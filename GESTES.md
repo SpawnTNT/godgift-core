@@ -4,26 +4,13 @@ Connecté à GitHub. Rien de secret sur cette page.
 
 ## À faire
 
-**P. Signature Windows v0.2.39.** https://github.com/SpawnTNT/signature/actions/workflows/signer_v5.yml, bouton Run workflow.
-
-Version :
-
-```
-0.2.39
-```
-
-Empreinte :
-
-```
-ffb950fc0d5be93c600122050df68917e4552f087c587e86e28ae70537f3e764
-```
-
-Puis le code SimplySign, dans le ticket qui s'ouvre (5 minutes).
+Deux Face ID, page https://spawntnt.github.io/godgift-core/#pilote, onglet Valider : dialogue des IA, contacts entre phares.
 
 Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 
 ## Déjà fait
 
+- P. Signature Windows v0.2.39, le 31/12 à 13:45.
 - O. Signature Windows v0.2.38, le 31/12 à 10:37.
 - N. Signature Windows v0.2.35, le 28/12 à 19:03.
 - M. Quatre serveurs passés en v0.2.34 (Face ID), le 28/12 à 17:17.
