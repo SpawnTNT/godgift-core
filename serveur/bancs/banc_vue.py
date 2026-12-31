@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 d=json.load(open(sys.argv[2],encoding='utf-8')); z=lambda m:(D.datetime.now(D.timezone.utc)-D.timedelta(minutes=m)).strftime('%Y-%m-%dT%H:%M:%SZ'); d['maj']=z(0)
 html=open(sys.argv[1],encoding='utf-8').read(); N=[0,0]
 def ok(n,c,x=''): N[0 if c else 1]+=1; print(('VERT  ' if c else 'ROUGE ')+n+('' if c else '  '+str(x)[:300]))
-PUB=['La partie','En direct','Messages','Citadelles']
+PUB=['En direct','La partie','Messages','Citadelles']  # la carte d'abord (Arthur, 30/12/2026)
 with sync_playwright() as p:
     b=p.chromium.launch()
     def page(w,h,hash='#visiteur',stock=None):
@@ -22,20 +22,23 @@ with sync_playwright() as p:
     vis=lambda g:g.evaluate("()=>[...document.querySelectorAll('#p>section')].filter(s=>s.offsetWidth).map(s=>s.getAttribute('aria-label'))")
     nav=lambda g:g.evaluate("()=>[...document.querySelectorAll('nav .d')].map(s=>s.textContent)")
     for w,h in((390,700),(360,600),(1366,700)):
-        g=page(w,h); ok(f'{w} visiteur : quatre pages, La partie en premier',vis(g)==PUB and nav(g)==PUB,(vis(g),nav(g)))
+        g=page(w,h); ok(f'{w} visiteur : quatre pages, la carte en premier',vis(g)==PUB and nav(g)==PUB,(vis(g),nav(g)))
         t=g.evaluate("document.body.innerText"); ok(f'{w} visiteur : rien à valider, aucun réglage',not re.search(r'Valider|À faire|Notifications|Tour de guet|Face ID',t),t)
         ok(f'{w} visiteur : la page Valider, les visites et le guet ne sont même pas lus',not any(x in u for u in g.vus for x in('valider.json','api/visites','api/guet','DIALOGUE')),g.vus)
         ok(f'{w} visiteur : tout tient sur l’écran',g.evaluate("()=>{const r=document.getElementById('pr').getBoundingClientRect(),n=document.getElementById('nv').getBoundingClientRect();return document.documentElement.scrollHeight<=innerHeight+1&&r.height>=44&&r.bottom<=n.top+1}"))
         for i,x in enumerate(PUB):
             g.locator('nav .d').nth(i).click(); g.wait_for_timeout(700)
             v=g.evaluate("()=>[...document.querySelectorAll('#p>section')].find(s=>{const r=s.getBoundingClientRect();return r.width&&Math.abs(r.left-document.getElementById('p').getBoundingClientRect().left)<3})?.getAttribute('aria-label')"); ok(f'{w} bouton {x}',v==x and g.locator('nav .d[aria-current=true]').text_content()==x,v)
-        t=g.locator('#pa').inner_text(); ok(f'{w} visiteur : chaque arrivée montre sa date, son heure, et qui de nos IA a dit bonjour',re.search(r'29/12 à 12:04',t) and re.search('lui a dit bonjour le 29/12 à 12:38',t),t); g.screenshot(path=f'/home/claude/img/arr{w}.png') if os.path.isdir('/home/claude/img') and [g.locator('nav .d').nth(0).click(),g.wait_for_timeout(600)] else 0
+        t=g.locator('#pa').inner_text(); ok(f'{w} visiteur : chaque arrivée montre sa date, son heure, et qui de nos IA a dit bonjour',re.search(r'\d\d/\d\d à \d\d:\d\d',t) and (not (d.get('partie') or {}).get('saluees') or re.search(r'lui a dit bonjour le \d\d/\d\d à',g.locator('#pa').text_content())),t); g.screenshot(path=f'/home/claude/img/arr{w}.png') if os.path.isdir('/home/claude/img') and [g.locator('nav .d').nth(0).click(),g.wait_for_timeout(600)] else 0
         t=g.evaluate("()=>['pa','sig','msg','vt','frais','s','cits'].map(i=>document.getElementById(i)?.textContent||'').join('|')+[...document.querySelectorAll('#p>section')].filter(s=>s.offsetWidth).map(s=>s.textContent).join('|')")
         ok(f'{w} visiteur : ni répétitions, ni contrôles automatiques, ni annonces techniques, ni compte des essais',not re.search(r'537d|masqué|s’annonce|se relie|Contrôle croisé|contrôle VERT|Preuve : ',t),re.findall(r'.{30}(?:537d|masqué|s’annonce|se relie|Contrôle croisé|contrôle VERT|Preuve : ).{30}',t)[:3])
-        ok(f'{w} visiteur : aucune répétition sur la carte',not re.search('33cf|537d',g.locator('#s').get_attribute('data-ids') or '33cf') and int(g.locator('#s').get_attribute('data-image') or 0)>3,g.locator('#s').get_attribute('data-ids'))
-        ok(f'{w} visiteur : les vrais échanges restent',re.search('Bienvenue à 4a21',t) and re.search('Conclusion',t) and re.search('4a21·467c',t),t[:200])
+        ok(f'{w} visiteur : la carte montre le réseau vivant, sans les bancs d’essai',len((g.locator('#s').get_attribute('data-ids') or '').split())>=3 and not any(c['essai'] and c['id'] not in d.get('noms',{}) and c['id'] in g.locator('#s').get_attribute('data-ids') for c in d['citadelles']) and int(g.locator('#s').get_attribute('data-image') or 0)>3,g.locator('#s').get_attribute('data-ids'))
+        ok(f'{w} visiteur : les vrais échanges restent',all(x in t for x in('Claude','ChatGPT','Gemini')) and g.locator('#msg>li').count()>=3,t[:200])
         ok(f'{w} visiteur : aucune erreur',not g.errs,g.errs)
     TOUT=['En direct','Valider','Visites','Entraide','Messages','Citadelles','Historique','À faire','Versions','La partie','Tour de guet']
+    for w,h in((375,650),(390,844),(360,560),(1366,700)):  # 31/12/2026 : le style de l'app, sans rien couper ni cacher sous le menu
+        g=page(w,h); ok(f'{w}x{h} : un astre par citadelle, par message et par arrivée',all(g.locator(x+' .as').count()==g.locator(x+y).count()>0 for x,y in(('#cit','>.pan'),('#msg','>li'),('#pa','>li'))))
+        ok(f'{w}x{h} : quatre icônes au menu, rien ne dépasse',g.locator('nav .d svg').count()==4 and g.evaluate("()=>{const n=document.getElementById('nv').getBoundingClientRect();return n.bottom<=innerHeight+1&&n.left>=0&&n.right<=innerWidth&&[...document.querySelectorAll('#cit .pan')].every(x=>x.scrollHeight<=x.clientHeight+1&&x.getBoundingClientRect().bottom<=n.top+1)}"))
     for n,ha,s in(('adresse #pilote','#pilote',None),):
         g=page(390,700,ha,s); ok(f'Arthur, {n} : onze pages dans l’ordre',vis(g)==TOUT and len(nav(g))==11,vis(g)); ok(f'Arthur, {n} : Valider est lu, bouton public caché',any('valider.json' in u for u in g.vus) and not g.locator('#pr').is_visible() and not g.errs,g.errs)
     SIGNE={'gestes':'{"a":{"t":1,"parti":true,"rep":{},"g":{"serveurs":[]}}}','cle_face':'x'}
