@@ -118,7 +118,7 @@ const montre=S=>MOI?S:S.filter(x=>x.k==='n'||x.k==='m');
 const extrait=x=>{if(innerWidth<800||x.k!=='m')return'';const m=(D.fil||[]).find(y=>y.de===x.id&&y.t===x.t),t=m&&String(m.texte||'').trim();return t?'<small class="ex">« '+esc(t.slice(0,160))+(t.length>160?'…':'')+' »</small>':''}; // le début du message, tel qu'il a été signé // annonces et liens techniques : sur la carte, pas en toutes lettres
 let enCours=false;async function lire(){if(enCours)return;enCours=true;try{await lire1()}finally{enCours=false}}
 async function lire1(){
- try{const d=trier(await chercher());if(!D||d.maj>D.maj)D=d;err='';if(!dlgEtat){dlgDernier();if(dlgEtat)dessinerD()}
+ try{const d=trier(await chercher());recevoir(d);if(!D||d.maj>D.maj)D=d;err='';if(!dlgEtat){dlgDernier();if(dlgEtat)dessinerD()}
   const S=signaux(),k=new Set(S.map(cle));if(vus)for(const x of S)if(!vus.has(cle(x))){neufs.add(cle(x));setTimeout(()=>voler(x),200);if(x.k==='n'||x.k==='m'){tour=0;$('sig').scrollTop=0;enVol=cle(x);volT=Date.now();setTimeout(()=>{if(enVol===cle(x)){enVol='';rendre()}},20000)}}if(vus!==k)annoncerNeufs(vus?S.filter(x=>!vus.has(cle(x))):[]);vus=k;
  }catch(e){err='lecture impossible, nouvel essai bientôt'}
  rendre()}
@@ -163,13 +163,16 @@ function partie(){const p=D.partie||{},J={...(p.joueurs||{})},N2={...(p.niveau2|
 // La carte en relief, la même que dans l'app (carte.js) : le phare au centre, les citadelles réelles autour. Un arc entre deux citadelles = lien relevé depuis moins de 30 min, ou messages échangés.
 let K0=null;
 function dessin(){
- if(!K0)K0=creerCarte($('s'),{calme:matchMedia('(prefers-reduced-motion:reduce)').matches,centre:'phare',vrai:true});
+ if(!K0)K0=creerCarte($('s'),{calme:matchMedia('(prefers-reduced-motion:reduce)').matches,centre:'phare',vrai:true,invite:FR||MOI?'Vous':'You'});
  const X=!MOI&&D.toutes||D,C=noeuds(X).sort((a,b)=>String(a.premier||a.vu).localeCompare(String(b.premier||b.vu))),F=X.fil||[],par=new Map(F.map(m=>[m.e,m.de])),ici=new Set(C.map(c=>c.id)),li={},v=new Set(),met=(a,b,n)=>{if(a!==b&&ici.has(a)&&ici.has(b)){const k=[a,b].sort().join('|');li[k]=(li[k]||0)+n;return k}};
  for(const l of liens(X)){const k=met(l.de,l.a,1);if(k)v.add(k)}for(const m of F){const w=/^Bienvenue à ([0-9a-f]{4})-([0-9a-f]{4})/.exec(m.texte||''),b=par.get(m.vers)||(w?w[1]+'·'+w[2]:'');if(b)met(m.de,b,.5)}
  K0.poser(C.map(c=>({id:c.id,nom:nom(c.id)===c.id?'':nom(c.id),vif:c.ligne,note:c.la?(FR||MOI?'vue ':'seen ')+hm(c.vu):FR||MOI?'hors ligne':'offline'})),FR||MOI?'Phare':'Beacon',Object.entries(li).map(([k,n])=>[...k.split('|'),n]));
  $('sl').textContent=v.size+' lien'+(v.size>1?'s':'')+' entre citadelles · '+venues().length+' venue'+(venues().length>1?'s':'')+' de l’extérieur';$('sl').dataset.b=$('sl').textContent;$('sl').dataset.v='';dernier()}
 // Un vrai signal, à l'instant où il arrive : de la citadelle vers le phare, ou jusqu'au destinataire.
 function dernier(){const e=$('sl');if(!D||e.dataset.b===undefined)return;const x=signaux().find(y=>Date.parse(y.t)<=Date.now()+6e4),t=e.dataset.b+(x?' · dernier signe : '+nom(x.id)+', '+ageS(x.t):'');if(e.dataset.v!==t){e.dataset.v=t;e.textContent=t}} // le dernier envoi réel vu par le phare, quel qu'il soit
+// Ce qui arrive à l'instant à celui qui regarde : chaque phare vient de répondre au site, et sa réponse parvient ici. Une boule = une réponse réelle, jamais rejouée ; un phare muet n'envoie rien.
+let luV=null,fileL=[];function recevoir(d){const L=(d.lectures||[]).filter(l=>/^[0-9a-f]{4}·[0-9a-f]{4}$/.test(l.id)&&l.t),k=l=>l.id+l.t,vieux=!luV&&Date.now()-Date.parse(d.maj)>9e4;if(!vieux)for(const l of L)if(!luV||!luV.has(k(l)))fileL.push(l);fileL=fileL.slice(-6);if(L.length)luV=new Set(L.map(k))}
+setInterval(()=>{if(document.hidden){fileL=[];return}const l=K0&&D&&fileL.shift();if(l)K0.envoyer(l.id===(D.phare||{}).id?null:l.id,'invite',2600)},3300);
 function voler(x){if(!K0)return;K0.envoyer(x.id,x.k==='a'||!x.vers?null:x.vers);if(x.k==='m')setTimeout(()=>{for(const c of (C||[]).filter(c=>c.ligne&&c.id!==x.id).slice(0,8))K0.envoyer(null,c.id,1500)},2200)} // un message déposé part ensuite du phare vers chaque citadelle en ligne
 // La vie du réseau, une ligne à la fois : seulement de vrais événements, avec leur heure. Un nouvel arrivé s'annonce en haut de l'écran.
 const phrase=x=>{const m=x.k==='m'&&(D.fil||[]).find(y=>y.de===x.id&&y.t===x.t),q=m?m.quoi||'':'',n=nom(x.id);

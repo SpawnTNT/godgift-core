@@ -4,7 +4,7 @@ const T = Math.PI * 2, COULEUR = { Claude: [255, 168, 112], ChatGPT: [112, 226, 
 const rgba = ([r, g, b], a) => `rgba(${r},${g},${b},${Math.max(0, a).toFixed(3)})`, clair = (c, k) => c.map(x => Math.round(x + (255 - x) * k)), sombre = (c, k) => c.map(x => Math.round(x * k));
 const PHARE = new Path2D('M8.2 21L10 9.5H14L15.8 21ZM9 8.5H15L12 3Z'), CHATEAU = new Path2D('M3 21V4h4v3h3V4h4v3h3V4h4v17h-7v-5a2 2 0 0 0-4 0v5z');
 // vrai : aucune comète d'ambiance ; il ne vole que ce que la page envoie par envoyer(), c'est-à-dire un envoi réel (Arthur, 30/12/2026 à 22:08 : « les communications en flux, pas un replay »)
-export function creerCarte(cv, { calme = false, mini = false, vous = '', centre = 'chateau', vrai = false } = {}) {
+export function creerCarte(cv, { calme = false, mini = false, vous = '', centre = 'chateau', vrai = false, invite = '' } = {}) {
   const c = cv.getContext('2d'); let N = [], X = [], W = 0, H = 0, raf = 0, avant = 0, t = 0, tour = 0, elan = 0, tire = null, choisi = '', flash = 0, touches = [], nomVous = vous, vols = [];
   let g = 7; const alea = () => (g = g * 16807 % 2147483647) / 2147483647, ETOILES = Array.from({ length: mini ? 40 : 130 }, () => [alea(), alea(), .4 + alea() * 1.3, alea() * T, alea()]);
   const taille = () => { const r = cv.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); if (!r.width || !r.height) return false; if (Math.abs(r.width - W) > .5 || Math.abs(r.height - H) > .5) { W = r.width; H = r.height; cv.width = Math.round(W * k); cv.height = Math.round(H * k); } c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); return true; };
@@ -41,7 +41,10 @@ export function creerCarte(cv, { calme = false, mini = false, vous = '', centre 
     const q = c.createRadialGradient(cx - RS * .35, cy - RS * .45, RS * .1, cx, cy, RS * bat); q.addColorStop(0, '#fff3d6'); q.addColorStop(.4, '#ffc163'); q.addColorStop(1, '#ee7d0a'); c.fillStyle = q; c.beginPath(); c.arc(cx, cy, RS * bat, 0, T); c.fill(); chateau(cx, cy, RS / (centre === 'phare' ? 15 : 19), '#2a1503', centre === 'phare' ? PHARE : CHATEAU);
     avantP.forEach(planete);
     { // les signaux du moment, envoyés par la page : d'une citadelle au centre, puis à son destinataire
-      const ou = i => i === null ? { x: cx, y: cy, col: OR } : P.find(p => p.n.id === i), h = performance.now(); vols = vols.filter(v => h - v.t < v.d);
+      const ici = { x: cx, y: H - (W < 700 ? 74 : 56), col: [255, 255, 255] }, ou = i => i === null ? { x: cx, y: cy, col: OR } : i === 'invite' ? invite && ici : P.find(p => p.n.id === i), h = performance.now(); vols = vols.filter(v => h - v.t < v.d);
+      if (invite) { // celui qui regarde : chaque réponse d'un phare qui lui parvient arrive ici
+        const e = Math.max(0, ...vols.filter(v => v.a === 'invite').map(v => { const u = (h - v.t) / v.d; return u > .82 ? 1 - (u - .82) / .18 : 0; })); lueur(ici.x, ici.y, (15 + 16 * e) * Math.max(.8, pas), [160, 200, 255], .45 + .5 * e);
+        c.fillStyle = '#eef3ff'; c.beginPath(); c.arc(ici.x, ici.y, 4.5 + 2 * e, 0, T); c.fill(); if (e) { c.strokeStyle = `rgba(200,222,255,${e.toFixed(3)})`; c.lineWidth = 1.6; c.beginPath(); c.arc(ici.x, ici.y, 8 + 22 * (1 - e), 0, T); c.stroke(); } mot(invite, ici.x, ici.y + 20, 13, '#dfe8ff', 700); }
       for (const v of vols) { const a = ou(v.de), b = ou(v.a); if (!a || !b) continue; for (let j = 0; j < 20; j++) { const u = (h - v.t) / v.d - j * .012; if (u < 0 || u > 1) continue; const w = 1 - u, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - B * .5, x = w * w * a.x + 2 * w * u * mx + u * u * b.x, y = w * w * a.y + 2 * w * u * my + u * u * b.y; if (!j) lueur(x, y, 22 * pas, a.col, .8); c.fillStyle = rgba(clair(a.col, .7), 1 - j / 20); c.beginPath(); c.arc(x, y, Math.max(.6, (4.6 - j * .2) * Math.max(.7, pas)), 0, T); c.fill(); } } }
     P.forEach(nom); if (!mini && nomVous) mot(nomVous, cx, cy + RS * 1.35 + 14 * Math.max(.9, pas), 15.5 * Math.max(.9, Math.min(1.15, pas)), '#ffe0a8', 800);
   }
