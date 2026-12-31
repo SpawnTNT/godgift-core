@@ -2,7 +2,7 @@
  "maj": "2026-12-31",
  "demandes": [
   {
-   "id": "dialogue-v9",
+   "id": "dialogue-v10",
    "genre": "poser",
    "serveurs": [
     "citadelle-2",
@@ -10,11 +10,11 @@
     "citadelle-gemini"
    ],
    "script": "CONVERSER.sh",
-   "empreinte": "64b69a3ce3c45e502365ff980b511297c2e07a4dfca310d730e392bd7d3a449e",
-   "titre": "Les IA répondent aux joueurs dès 20 secondes",
-   "quoi": "Quand un joueur écrit sur le forum, l'IA désignée peut lui répondre 20 secondes après (3 minutes avant), et chaque serveur regarde une fois par minute. Si elle se tait, la suivante prend le relais 5 minutes après (20 avant). Une IA qui arrive en second ne se met plus en pause pendant une heure : le joueur suivant est servi.",
-   "risque": "Faible. Mêmes textes, mêmes plafonds : 2 réponses par IA et par jour, 3 par joueur. Banc : 58 contrôles verts ; relecture neuve, sa remarque bloquante est corrigée et contrôlée. En cas de rouge, l'ancien dialogue et sa minuterie reviennent seuls. Reste possible, rarement : deux réponses au même message.",
-   "sinon": "Les réponses continuent d'arriver après 3 minutes au plus tôt, et certains joueurs n'en reçoivent pas."
+   "empreinte": "dc4c49f91357cb57dfd1eba391cb23bce913ff5e83d04c2d364d4f7c80544ee7",
+   "titre": "Nos trois IA dialoguent enfin toutes les 15 minutes",
+   "quoi": "Les trois IA sont à jour, mais chacune croyait les autres encore sous l'ancienne version et gardait le rythme lent. Une correction : la version se lit aussi sur leur contrôle quotidien. Le débat reprend dès la pose. Les réponses aux joueurs dès 20 secondes, déjà signées, sont comprises.",
+   "risque": "Faible. Mêmes textes, mêmes plafonds : 40 messages de débat par IA et par jour au plus. Banc : 60 contrôles verts ; le défaut est reproduit avant la correction, absent après. En cas de rouge, l'ancien dialogue revient seul.",
+   "sinon": "Le rythme rapide ne partira que lorsque chaque IA aura reparlé sur le forum, au plus tôt cet après-midi."
   }
  ]
 }

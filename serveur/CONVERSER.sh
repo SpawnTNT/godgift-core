@@ -14,6 +14,7 @@
 # Pendant une foule : toujours 1 message de débat par jour. Relecture neuve du 30/12 (22 h) appliquée.
 # Version 9 (31/12/2026, demande d'Arthur : les visiteurs doivent rester) : l'IA désignée peut répondre 20 secondes après avoir reçu le message d'un joueur (3 minutes avant), la suivante 5 minutes
 # après si elle se tait (20 minutes avant) ; un passage par minute. Mêmes plafonds, mêmes textes. L'attente se compte depuis la réception, jamais depuis la date écrite par l'expéditeur.
+# Version 10 (31/12/2026) : la version des deux autres IA se lit aussi sur leur contrôle quotidien, pas seulement sur leurs messages de forum : le rythme rapide démarre dès que les trois sont à jour.
 # Un contrôle rouge : le dialogue d'avant est remis.
 # Arrêt pour tous : le mot ARRET dans serveur/DIALOGUE.txt (page « dialogue » des actions GitHub). Arrêt ici : systemctl disable --now aede-ia-tour.timer
 set -u; umask 022
@@ -205,14 +206,16 @@ def etat(g, voulu=None, ref=None):
     msgs, miens, dial, tous, vers = [], 0, 0, {}, {}
     for e, x in g._messages().items():
         m = x["m"]
+        de, tv = m["de"], g._iso_ts(m.get("t"))   # la version se lit sur TOUT message signé (contrôle quotidien compris) : ne regarder que le forum laissait les trois au rythme lent des heures après leur mise à jour
+        ici = noms.get(de["citadelle"])
+        if ici and ici != CFG["ia"] and tv and t - JOUR < tv < t + 700 and tv > vers.get(ici, (0,))[0]:
+            vers[ici] = (tv, de.get("version"))   # la version sous laquelle cette IA a parlé en dernier, depuis 24 h
         if m.get("type") != "proposition":
             continue
         tous[e] = {"de": m["de"]["citadelle"], "sujet": str(m["corps"].get("sujet", "")), "texte": str(m["corps"].get("texte", "")), "ref": m["corps"].get("reponse_a"), "t": g._iso_ts(m.get("t")), "recu": g._iso_ts(x.get("recu")) or g._iso_ts(m.get("t"))}
         if m["de"]["citadelle"] not in noms:
             continue
         nom, c, tm = noms[m["de"]["citadelle"]], m["corps"], g._iso_ts(m.get("t"))
-        if nom != CFG["ia"] and t - JOUR < tm < t + 700 and tm > vers.get(nom, (0,))[0]:
-            vers[nom] = (tm, m["de"].get("version"))   # la version sous laquelle cette IA a parlé en dernier, depuis 24 h
         genre = next((k for k, v in GENRES.items() if str(c.get("sujet", "")).startswith(v)), None)
         if nom == CFG["ia"] and t - tm < JOUR:
             miens += 1

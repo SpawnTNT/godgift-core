@@ -173,5 +173,19 @@ def pose(avant, marchait, casse=False):
     if casse: os.remove(B + "/sudo")
     o = subprocess.run(["bash", "-c", f"systemctl(){{ echo SYS $*; }}; U={B}/U; L={L_}; AV=$L/avant_v2; MARCHAIT={marchait}; {f} finir"], capture_output=True, text=True).stdout.replace(">/dev/null", ""); return o, open(L_ + "/dialogue.py").read(), open(B + "/U/aede-ia-tour.timer").read()
 a, b, c_ = pose(True, "enabled"), pose(True, "disabled"), pose(True, "enabled", True); ok("30 pose rouge : l'ancien dialogue et sa minuterie reviennent ; un arrêt volontaire reste un arrêt ; rien n'est annoncé à tort", a[1] == "ancien" and a[2] == "ancienne" and "avant remis" in a[0] and b[1] == "ancien" and "disabled" in b[0] and "ROUGE" in c_[0] and "ROUGE" in pose(False, "enabled")[0], (a, b, c_))
+# ---- version 10 : la matinée du 31/12 rejouée : débat arrêté la veille à 23 h 24, trois contrôles quotidiens sous la v0.2.38, plus rien sur le forum depuis la mise à jour
+class FauxG:
+    QUOTA_JOUR = {"proposition": 50}
+    def __init__(s, qui, L): s.qui, s.L = qui, L
+    def relire_relais(s, force): return [{"nouveaux": 0}]
+    def identity(s): return {"citadelle": s.qui}
+    def _iso_ts(s, t): return t
+    def _messages(s): return {f"{i:064x}": {"m": {"type": ty, "t": t, "de": {"citadelle": de, "version": v}, "corps": {"sujet": su, "texte": "un texte", "reponse_a": None if r is None else f"{r:064x}"}}, "recu": t} for i, (ty, t, de, v, su, r) in enumerate(s.L)}
+def matin(controles, n=None):
+    t = n or time.time(); cfg = dia.CFG; dia.CFG = {"ids": {v: k for k, v in N.items()}, "ia": "Claude", "debut": t - 9 * 86400, "etat": T + "/absent.json"}
+    L = [("proposition", t - 22 * H, "e" * 16, "0.2.35-candidat", "Idée : Avertir", None), ("proposition", t - 12.3 * H, "d" * 16, "0.2.35-candidat", "Critique : Avertir", 0)] + [("rejeu", t - 1.3 * H, x * 16, v, "", None) for x, v in controles]
+    r = dia.etat(FauxG("c" * 16, L)); q_ = dia.etat.quota; dia.CFG = cfg; return r[1], q_
+ok("31 les trois IA à jour, vu sur leurs contrôles quotidiens : le rythme rapide part tout de suite, le débat reprend", matin([("d", "0.2.38-candidat"), ("e", "0.2.38-candidat")]) == ("idee", 50), matin([("d", "0.2.38-candidat"), ("e", "0.2.38-candidat")]))
+ok("32 une seule encore sous l'ancienne version : on attend, comme avant", matin([("d", "0.2.38-candidat"), ("e", "0.2.35-candidat")]) == (None, 6) and matin([]) == (None, 6), matin([]))
 ok("25 le script de pose remet le dialogue d'avant après un rouge", "trap finir EXIT" in S0 and S0.index("BON=1") > S0.index('ko "7 version"'))
 shutil.rmtree(T, ignore_errors=True); print("BANC REPONSES :", sum(res), "VERT,", len(res) - sum(res), "ROUGE", flush=True); os._exit(0 if all(res) else 1)
