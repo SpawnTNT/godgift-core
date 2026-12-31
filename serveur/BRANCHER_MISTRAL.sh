@@ -49,6 +49,14 @@ API, MODELES = "https://api.mistral.ai/v1", ("mistral-small-latest", "mistral-la
 I = "/var/lib/aede-ia"
 
 
+class Net(urllib.request.HTTPRedirectHandler):  # la clé ne suit jamais une redirection vers un autre serveur
+    def redirect_request(self, *a):
+        return None
+
+
+ouvrir_net = urllib.request.build_opener(Net).open
+
+
 def ecran(t):
     t = re.sub(r"[^\n\x20-\x7e\u00a0-\u017f\u2013-\u2026]", "", str(t))[:2500]
     with open(I + "/dernier.txt", "w", encoding="utf-8") as f:
@@ -77,7 +85,7 @@ def mistral(cle, invite):
         for essai in range(2):
             try:
                 q = urllib.request.Request(API + "/chat/completions", json.dumps({**corps, "model": m}).encode(), {"content-type": "application/json", "accept": "application/json", "authorization": "Bearer " + cle})
-                with urllib.request.urlopen(q, timeout=180) as r:
+                with ouvrir_net(q, timeout=180) as r:
                     d = json.loads(r.read(2_000_000))
                 t = d["choices"][0]["message"]["content"]
                 if isinstance(t, list):  # certains modèles rendent une liste de morceaux
@@ -137,6 +145,14 @@ K, I = "/var/lib/aede-coffre", "/var/lib/aede-ia"
 DER = bytes.fromhex("3059301306072a8648ce3d020106082a8648ce3d030107034200")
 
 
+class Net(urllib.request.HTTPRedirectHandler):  # la clé ne suit jamais une redirection vers un autre serveur
+    def redirect_request(self, *a):
+        return None
+
+
+ouvrir_net = urllib.request.build_opener(Net).open
+
+
 def ecran(t):
     with open("/dev/tty1", "w") as f:
         f.write("\033c\n  CITADELLE MISTRAL - RECEPTION DE LA CLE\n\n  " + t + "\n")
@@ -178,7 +194,7 @@ except Exception as e:
     ecran("Texte chiffre illisible (" + type(e).__name__ + "). Recommencez depuis la page de la cle.")
     sys.exit(0)
 try:
-    with urllib.request.urlopen(urllib.request.Request(API + "/models", headers={"authorization": "Bearer " + cle}), timeout=60) as r:
+    with ouvrir_net(urllib.request.Request(API + "/models", headers={"authorization": "Bearer " + cle}), timeout=60) as r:
         r.read(1_000_000)
 except urllib.error.HTTPError as e:
     if e.code in (400, 401, 403):

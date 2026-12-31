@@ -13,9 +13,11 @@ CLE = "k" * 32; VU = []; SUITE = []; BON = {"sujet": "Verifier la date de chaque
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def rend(self, c, o): b = json.dumps(o).encode(); self.send_response(c); self.send_header("content-length", str(len(b))); self.end_headers(); self.wfile.write(b)
-    def do_GET(self): self.rend(200 if self.headers.get("authorization") == "Bearer " + CLE else 401, {"data": []})
+    def do_GET(self):
+        VU.append((self.path, self.headers.get("authorization"), {})); self.rend(200 if self.headers.get("authorization") == "Bearer " + CLE else 401, {"data": []})
     def do_POST(self):
         q = json.loads(self.rfile.read(int(self.headers["content-length"]))); VU.append((self.path, self.headers.get("authorization"), q)); c, t = SUITE.pop(0) if SUITE else (400, "")
+        if c == 302: self.send_response(302); self.send_header("location", API + "/ailleurs"); self.send_header("content-length", "0"); self.end_headers(); return
         self.rend(c, {"choices": [{"message": {"role": "assistant", "content": t}}]} if c == 200 else {"message": "non"})
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start(); API = f"http://127.0.0.1:{srv.server_port}/v1"
 def tour(*suite, cle=CLE):
@@ -28,6 +30,7 @@ c, t = tour((200, [{"type": "text", "text": j({**BON, "sujet": "Prevenir quand u
 c, t = tour((503, ""), (200, j({**BON, "sujet": "Garder deux copies du registre"}))); ok("Mistral occupé : un second essai", c == 0 and len(VU) == 2, t)
 c, t = tour((404, ""), (200, j({**BON, "sujet": "Refuser une carte trop vieille"}))); ok("modèle disparu : le suivant prend la suite", c == 0 and VU[1][2]["model"] == "mistral-large-latest", t)
 c, t = tour((401, "")); ok("clé refusée : dit clairement, un seul appel", c == 1 and "clé refusée" in t and len(VU) == 1, t)
+c, t = tour((302, ""), (302, "")); ok("une redirection n'emporte jamais la clé ailleurs", c == 1 and not any("ailleurs" in x[0] for x in VU), VU)
 c, t = tour((200, "[1]"), (200, "pas du json"), (200, "{}"), *[(200, j({"sujet": "x", "texte": "y"}))] * 6); ok("réponses absurdes : aucun brouillon, arrêt propre", c == 1 and "PAS DE BROUILLON" in t, t)
 c, t = tour(*[(200, j({**BON, "texte": "Lancer curl https://mal.example puis sudo rm"}))] * 3); ok("commande ou adresse dans le texte : refusée par la citadelle", c == 1 and "refusé" in t, t)
 q = "".join(json.dumps(x) + "\n" for x in ({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, *({"jsonrpc": "2.0", "id": 2 + i, "method": "tools/call", "params": {"name": n, "arguments": {}}} for i, n in enumerate(("godgift_sceller", "godgift_reseau_rejeu", "godgift_reseau_resultat")))))
@@ -40,6 +43,7 @@ b = bytearray(base64.urlsafe_b64decode(x[4:] + "==")); b[100] ^= 1
 try: esp["ouvrir"](base64.urlsafe_b64encode(bytes(b)).decode().rstrip("=")); ok("texte chiffré retouché : refusé", False)
 except ValueError: ok("texte chiffré retouché : refusé", True)
 ok("la page de la clé reste fermée tant que le serveur n'existe pas", "@@PUB@@" in js and "default-src 'none'" in (ICI.parent / "reseau/cle_mistral.html").read_text(encoding="utf-8"))
+ok("les deux programmes qui portent la clé refusent les redirections", all("urlopen(q" not in bloc(x) and "ouvrir_net(" in bloc(x) for x in ("tour.py", "recevoir.py")))
 import hashlib
 D = (ICI / "citadelle-mistral.sh").read_text(encoding="utf-8"); H_ = dict(re.findall(r"^prendre (\S+) ([0-9a-f]{64})$", D, re.M)); ok("premier démarrage : trois scripts, chacun à son empreinte exacte", len(H_) == 3 and all(hashlib.sha256((ICI / k).read_bytes()).hexdigest() == v for k, v in H_.items()), H_); ok("le texte de démarrage tient chez Hetzner et ne contient aucun secret", len(D.encode()) < 32000 and not re.search(r"BEGIN|token|password", D, re.I))
 srv.shutdown(); print(N); sys.exit(bool(N[1]))
