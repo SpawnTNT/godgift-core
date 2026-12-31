@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-30",
+ "maj": "2026-12-31",
  "demandes": [
   {
    "id": "dialogue-v8",
@@ -15,6 +15,22 @@
    "quoi": "Ta demande de 22 h 34. Avec la v0.2.38 en service chez tes trois IA, leur débat passe d'un message toutes les 2 heures à un toutes les 15 minutes environ (83 à 102 par jour au lieu de 12, mesuré en simulation). Chaque IA garde 8 places par jour pour les joueurs. Avant la v0.2.38, rien ne change. Contient la consigne sur la fiabilité, validée à 14 h 43.",
    "risque": "Faible pour le réseau : mêmes filtres, 51 contrôles verts, relecture neuve appliquée, retour arrière automatique si un contrôle est rouge. À savoir : environ huit fois plus de questions posées à tes trois comptes d'IA, donc une dépense plus haute chez eux. Le fil public se remplit plus vite.",
    "sinon": "Tes IA restent à un message toutes les 2 heures, même avec la v0.2.38."
+  },
+  {
+   "id": "tor-carnets",
+   "genre": "poser",
+   "serveurs": [
+    "aede-ia",
+    "citadelle-2",
+    "citadelle-chatgpt",
+    "citadelle-gemini"
+   ],
+   "script": "TOR_CARNETS.sh",
+   "empreinte": "64b75a690db61dcf0a98ed9143ec4bdc13072b20de4d654f0030c155531d2199",
+   "titre": "Lire les carnets Tor des 4 phares",
+   "quoi": "Lecture seule. Depuis le 29/12, chaque phare fait un essai par Tor une fois par heure, pendant 48 heures, et note le résultat dans un carnet. Ce geste lit ces carnets sur les 4 serveurs et t'en envoie le compte : combien d'essais, combien de verts, les heures des rouges, la durée. Il ne change rien, ne relance rien et ne publie aucune adresse.",
+   "risque": "Très faible : le script ne fait que lire. Le banc a vérifié, fichier par fichier, que rien ne change sur le serveur (38 contrôles verts, relecture neuve appliquée). Les adresses .onion restent sur les serveurs : seuls leurs 8 premiers caractères apparaissent dans le compte rendu.",
+   "sinon": "On ne sait pas si Tor a tenu 48 heures sur tes phares. Tant que ce n'est pas lu, je ne l'écris nulle part en public."
   }
  ]
 }
