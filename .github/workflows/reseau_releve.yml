@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [reseau/relever.py, reseau/veille.py, reseau/partie.py, reseau/enigmes.py, reseau/repetition.txt, reseau/regler_dialogue.py, reseau/cle_face.json, serveur/face.py, .github/workflows/reseau_releve.yml]
+    paths: [reseau/relever.py, reseau/journal.py, reseau/veille.py, reseau/partie.py, reseau/enigmes.py, reseau/repetition.txt, reseau/regler_dialogue.py, reseau/cle_face.json, serveur/face.py, .github/workflows/reseau_releve.yml]
 permissions: {contents: write, issues: write}  # issues : l'alerte de veille.py
 concurrency: {group: releve, cancel-in-progress: "${{ github.event_name != 'schedule' }}"}
 jobs:
@@ -28,15 +28,18 @@ jobs:
           for k in 1 2 3 4 5; do timeout 60 git fetch -q --depth 1 origin donnees && break; [ $k = 5 ] && exit 1; sleep 20; done
           git show FETCH_HEAD:reseau.json > reseau.json && python3 -c "import json; assert json.load(open('reseau.json')).get('partie')"
           git show FETCH_HEAD:niveau3.json > niveau3.json 2>/dev/null || rm -f niveau3.json  # archive du niveau 3
+          # journal des empreintes (31/12/2026) : s'il existe à distance, il est repris en entier, sinon on s'arrête plutôt que de l'écraser par un journal vide
+          if git cat-file -e FETCH_HEAD:journal.jsonl 2>/dev/null; then git show FETCH_HEAD:journal.jsonl > journal.jsonl && [ -s journal.jsonl ] || exit 1; fi
           git commit -q --allow-empty -m debut; rate=0
           for i in $(seq 1 $TOURS); do
             # limite de temps partout : une commande sans fin ne peut pas figer le relevé (prudence, jamais constaté)
             timeout 60 python3 ../reseau/relever.py http://2.31.204.41:8790 reseau.json > /dev/null || echo "relevé raté ou trop long, on garde le précédent"
             timeout 60 python3 ../reseau/partie.py reseau.json || echo "partie en panne, le relevé continue"
+            timeout 30 python3 ../reseau/journal.py reseau.json journal.jsonl || echo "journal en panne, le relevé continue"
             # GitHub garde chaque adresse 5 min en mémoire : un nom de fichier par minute (et les 2 suivantes) évite les vieilles réponses.
             n=$(($(date +%s)/60)); mkdir -p m; for k in 0 1 2; do cp reseau.json m/$((n+k)).json; done
             for f in m/*.json; do b=$(basename $f .json); [ $b -ge $((n-8)) ] || git rm -q --cached --ignore-unmatch $f; [ $b -ge $((n-8)) ] || mv $f /tmp/; done
-            git add reseau.json m; [ ! -f niveau3.json ] || git add niveau3.json; git commit -q --amend -m "releve $(date -u +%FT%TZ)"
+            git add reseau.json m; [ ! -f niveau3.json ] || git add niveau3.json; [ ! -f journal.jsonl ] || git add journal.jsonl; git commit -q --amend -m "releve $(date -u +%FT%TZ)"
             timeout 60 git push -qf origin donnees && rate=0 || rate=$((rate+1)); [ $rate -lt 5 ] || exit 1
             timeout 90 python3 ../reseau/veille.py reseau.json || echo "veille en panne, le relevé continue"
             timeout 15 python3 ../reseau/regler_dialogue.py || true  # recopie le réglage signé par Face ID

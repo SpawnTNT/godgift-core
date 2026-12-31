@@ -65,6 +65,10 @@ try:
         out["fil"].append({"t": m.get("t"), "type": t, "de": cid[:4] + "·" + cid[4:8], "quoi": str(quoi)[:80], "e": str(x.get("e", ""))[:64],
                            "texte": (("Contrôle de la v" + str(c.get("version")) + " : " + str(c.get("verdict")) + ". " + str(c.get("banc"))) if t == "rejeu" else str(c.get("texte") or c.get("note") or ""))[:400], "version": m.get("de", {}).get("version"),
                            "vers": str(c.get("reponse_a") or c.get("proposition") or c.get("resultat") or "")[:64]})
+    try:  # toutes les empreintes vues au phare, À CÔTÉ du relevé, jamais dedans : reseau/journal.py les garde (date, genre, empreinte ; ni texte ni auteur)
+        with open(OUT + ".empreintes", "w", encoding="utf-8") as f: json.dump(sorted([str(m["t"]), str(m["type"]), m["e"]] for m in out["fil"] if m["e"] and m["t"]), f)
+    except OSError:
+        pass  # le relevé ne dépend pas du journal
     out["fil"] = sorted(out["fil"], key=lambda x: str(x["t"]), reverse=True)[:80]
 except Exception as e:
     out["relais_erreur"] = str(e)[:120]
