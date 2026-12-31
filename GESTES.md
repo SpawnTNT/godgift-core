@@ -4,7 +4,7 @@ Connecté à GitHub. Rien de secret sur cette page.
 
 ## À faire
 
-Deux Face ID, page https://spawntnt.github.io/godgift-core/#pilote, onglet Valider : dialogue des IA, contacts entre phares.
+Un Face ID, page https://spawntnt.github.io/godgift-core/#pilote, onglet Valider : le phare principal parle aux trois autres.
 
 Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 
