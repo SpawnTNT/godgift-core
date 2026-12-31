@@ -4,7 +4,7 @@ Connecté à GitHub. Rien de secret sur cette page.
 
 ## À faire
 
-Deux Face ID, page https://spawntnt.github.io/godgift-core/#pilote, onglet Valider : le débat n'attend plus une IA en panne ; préparer le retour de Claude.
+Reconnecter l'IA de Citadelle-2 : https://spawntnt.github.io/godgift-core/cle.html (approuver chez Claude, chiffrer le code, donner le texte chiffré à Claude).
 
 Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 
