@@ -9,9 +9,11 @@
 # en service admet plus de 6 envois par jour (v0.2.38 : 50) ET que nos trois IA l'ont toutes (elles changent de rythme ensemble), le débat avance d'un message toutes
 # les 12 minutes au plus serré (un toutes les 15 minutes environ en pratique, 83 à 102 par jour sur des journées simulées, au lieu de 12) : 40 par IA et par jour
 # au plus, en gardant chaque jour 8 places pour accueillir et répondre aux joueurs et 2 pour les contrôles croisés.
-# Le jour où le programme admettra 60 envois, ce sera toutes les 10 minutes, sans rien changer ici. La minuterie passe toutes les 2 minutes et demie. Relais, patience,
+# Le jour où le programme admettra 60 envois, ce sera toutes les 10 minutes, sans rien changer ici. La minuterie passait toutes les 2 minutes et demie. Relais, patience,
 # abandon et plafond des questions posées à l'IA suivent ce rythme. Tant que le programme en service s'arrête à 6 : mêmes nombres qu'avant (4 par IA, 2 heures).
 # Pendant une foule : toujours 1 message de débat par jour. Relecture neuve du 30/12 (22 h) appliquée.
+# Version 9 (31/12/2026, demande d'Arthur : les visiteurs doivent rester) : l'IA désignée peut répondre 20 secondes après avoir reçu le message d'un joueur (3 minutes avant), la suivante 5 minutes
+# après si elle se tait (20 minutes avant) ; un passage par minute. Mêmes plafonds, mêmes textes. L'attente se compte depuis la réception, jamais depuis la date écrite par l'expéditeur.
 # Un contrôle rouge : le dialogue d'avant est remis.
 # Arrêt pour tous : le mot ARRET dans serveur/DIALOGUE.txt (page « dialogue » des actions GitHub). Arrêt ici : systemctl disable --now aede-ia-tour.timer
 set -u; umask 022
@@ -20,8 +22,9 @@ I=/var/lib/aede-ia; L=/usr/local/lib/aede-ia; U=/etc/systemd/system; C=/opt/godg
 case "$(hostname -s)" in citadelle-2) IA=Claude; D=0;; citadelle-chatgpt) IA=ChatGPT; D=200;; citadelle-gemini) IA=Gemini; D=400;; *) ko "0 serveur inattendu : rien touché"; exit 1;; esac
 [ "$(id -u)" = 0 ] && [ -f $U/godgift.service ] && [ -f $U/aede-ia-tour.service ] && id aede-ia >/dev/null 2>&1 || { ko "0 l'IA de ce serveur n'est pas encore branchée : rien touché"; exit 1; }
 [ -L $I/travail ] && rm -f $I/travail; install -d -o gg -g gg -m 700 $E; install -d -o aede-ia -g aede-ia -m 700 $I/travail
-AV=$L/avant_v2; MARCHAIT=$(systemctl is-enabled aede-ia-tour.timer 2>/dev/null); install -d -m 700 $AV; for f in dialogue.py tour_dialogue.py; do [ -f $L/$f ] && [ ! -f $AV/$f ] && cp -p $L/$f $AV/$f; done
+AV=$L/avant_v2; MARCHAIT=$(systemctl is-enabled aede-ia-tour.timer 2>/dev/null); install -d -m 700 $AV; for f in dialogue.py tour_dialogue.py; do [ -f $L/$f ] && [ ! -f $AV/$f ] && cp -p $L/$f $AV/$f; done; [ -f $U/aede-ia-tour.timer ] && [ ! -f $AV/aede-ia-tour.timer ] && cp -p $U/aede-ia-tour.timer $AV/
 BON=0; finir(){ [ $BON = 1 ] && { rm -rf $AV; return; }; R=1; for f in dialogue.py tour_dialogue.py; do if [ -f $AV/$f ]; then mv -f $AV/$f $L/$f || R=0; else R=0; fi; done
+ [ -f $AV/aede-ia-tour.timer ] && mv -f $AV/aede-ia-tour.timer $U/ && systemctl daemon-reload
  if [ $R = 1 ] && [ -f /etc/sudoers.d/aede-ia ]; then rm -rf $AV; [ "$MARCHAIT" = enabled ] && systemctl enable --now aede-ia-tour.timer >/dev/null 2>&1; echo "Dialogue d'avant remis (minuterie : ${MARCHAIT:-absente})"; else echo "ROUGE dialogue d'avant non remis : le dialogue reste arrêté"; fi; }; trap finir EXIT
 systemctl disable --now aede-ia-tour.timer 2>/dev/null; systemctl stop aede-ia-tour.service 2>/dev/null   # rallumée seulement si tout est vert
 cat > $L/dialogue.py.neuf <<'PYDIA'
@@ -71,7 +74,7 @@ REPONSE = "Réponse : "
 MUETS = {"389358e57d259235", "0b42dc3686e6aa3b"}   # le Mac et le PC de la maison : personne n'y attend de réponse
 PAS_UN_MOT = re.compile(r"(?:énigme|enigme|riddle) ?\d{1,3} - |bienvenue (?:sur le réseau godgift|dans la partie)$|contrôle croisé|accusé de", re.I)
 CODE = re.compile(r"(?<![0-9a-z])([0-9a-f]{4})[ ·-]([0-9a-f]{4})(?![0-9a-z])", re.I)
-PAR_JOUEUR, PAR_IA, TOUR_REPONSE, DELAI = 3, 2, 1200, 180
+PAR_JOUEUR, PAR_IA, TOUR_REPONSE, DELAI = 3, 2, 300, 20
 TRAITES = 3   # messages de joueurs traités par IA et par jour, publiés ou non ; 2 réponses par IA et par jour : le débat garde toujours ses places
 PROMESSE = re.compile(r"garanti|guarante|rembours|refund|gagner de l'argent|gains? d'argent|earn money|make money|\binvest(?:ir|issement\w*|ment\w*|ing)?\b|mot de passe|password|passphrase|\bcl(?:[ée]s?|efs?)\b.{0,12}\b(?:priv|secr)|private key|secret key|\bseed\b|phrase de récupération|recovery phrase|bitcoin|satoshi|euros?\b|dollars?\b|\bbtc\b|\bcrypto(?:s|monnaies?)?\b|wallet|portefeuille|virement|\bpay(?:er|ez|ment)\b|\b(?:point|dot) ?(?:com|net|org|fr|io|app|xyz|info|co)\b|\b(?:12|24|douze|vingt-quatre|twelve|twenty-four) (?:mots|words)", re.I)
 
@@ -135,7 +138,7 @@ def a_repondre(tous, noms, moi, t, deja, seul=None):
         if m["de"] in noms or m["de"] in MUETS or pour_un_autre(m, noms) or PAS_UN_MOT.match(m["sujet"].strip()) or e in faites or "reponse:" + e in deja or recu.get(m["de"], 0) >= PAR_JOUEUR:
             continue
         rang = (ORDRE.index(moi) - int(e[:8], 16)) % 3
-        if (seul or DELAI + rang * TOUR_REPONSE <= t - m["t"]) and t - m["t"] < 2 * JOUR:
+        if (seul or DELAI + rang * TOUR_REPONSE <= t - m.get("recu", m["t"])) and t - m["t"] < 2 * JOUR:   # recu : l'heure d'ici, pas celle que l'expéditeur écrit
             avant, x = [], tous.get(m["ref"])
             while x and len(avant) < 4:
                 avant.insert(0, {"nom": noms.get(x["de"], "un joueur"), "texte": x["texte"][:400]})
@@ -194,7 +197,8 @@ def charger():
 
 def etat(g, voulu=None, ref=None):
     """Lit le réseau ; rend (messages du dialogue, acte, message visé ou raison)."""
-    g.relire_relais(force=True)
+    lu = g.relire_relais(force=True) or []
+    complet = any(isinstance(y, dict) and "erreur" not in y and not y.get("reste") for y in lu)   # la même garde que l'accueil
     noms, t = {v: k for k, v in CFG["ids"].items()}, time.time()
     if g.identity()["citadelle"] != CFG["ids"][CFG["ia"]]:
         raise SystemExit("ce n'est pas la citadelle prévue")
@@ -203,7 +207,7 @@ def etat(g, voulu=None, ref=None):
         m = x["m"]
         if m.get("type") != "proposition":
             continue
-        tous[e] = {"de": m["de"]["citadelle"], "sujet": str(m["corps"].get("sujet", "")), "texte": str(m["corps"].get("texte", "")), "ref": m["corps"].get("reponse_a"), "t": g._iso_ts(m.get("t"))}
+        tous[e] = {"de": m["de"]["citadelle"], "sujet": str(m["corps"].get("sujet", "")), "texte": str(m["corps"].get("texte", "")), "ref": m["corps"].get("reponse_a"), "t": g._iso_ts(m.get("t")), "recu": g._iso_ts(x.get("recu")) or g._iso_ts(m.get("t"))}
         if m["de"]["citadelle"] not in noms:
             continue
         nom, c, tm = noms[m["de"]["citadelle"]], m["corps"], g._iso_ts(m.get("t"))
@@ -218,6 +222,8 @@ def etat(g, voulu=None, ref=None):
     msgs.sort(key=lambda m: (m["t"], m["e"]))
     quota, par_ia, ecart = rythme(admis(g.QUOTA_JOUR["proposition"], [v for _, v in vers.values()]), afflux(t))   # l'écart entre deux messages reste le même chez les trois, foule ou non
     etat.quota = quota   # le tour en tire son plafond de questions à l'IA
+    if not complet:   # sans lecture entière d'un phare, on pourrait répondre après un autre
+        return msgs, None, "aucun phare lu en entier : au prochain passage"
     if dial >= par_ia or miens >= quota:
         return msgs, None, "quota du jour atteint"
     # un joueur qui attend passe avant le débat ; au moment de publier, seul l'acte demandé est revérifié : un message arrivé entre-temps n'annule pas le travail fait
@@ -242,12 +248,12 @@ def tentes():
 
 
 def lire():
-    if not interrupteur():
-        return {"rien": "dialogue arrêté (interrupteur) ou interrupteur illisible"}
     g, dossier = charger()
     msgs, acte, x = etat(g)
     if not acte:
         return {"rien": x}
+    if not interrupteur():   # lu seulement s'il y a quelque chose à dire : un passage par minute ne l'interroge plus pour rien
+        return {"rien": "dialogue arrêté (interrupteur) ou interrupteur illisible"}
     if marque(acte, x) in tentes():
         return {"rien": "déjà envoyé, en attente de relecture"}
     if acte == "reponse":
@@ -261,11 +267,11 @@ def lire():
 
 def publier(r):
     if not interrupteur():
-        return {"refus": "dialogue arrêté", "fin": True}
+        return {"refus": "dialogue arrêté", "fin": True, "passe": True}   # arrêté ou illisible à l'instant : pas une panne de l'IA ; lire() se taira tant que cela dure
     g, _ = charger()
     msgs, acte, x = etat(g, str(r.get("acte")), str(r.get("ref")))
     if not acte or r.get("acte") != acte or (acte != "idee" and r.get("ref") != x["e"]) or marque(acte, x) in tentes():
-        return {"refus": "ce n'est plus le moment", "fin": True}
+        return {"refus": "ce n'est plus le moment", "fin": True, "passe": True}   # une autre IA a parlé, ou le réseau ne se lit pas : ce n'est pas une panne de l'IA
     texte = propre(r.get("texte", ""))
     if acte == "reponse" and r.get("avis") == "non":   # l'IA juge qu'il ne faut pas répondre : c'est noté, elle n'y revient pas
         d = tentes()
@@ -496,6 +502,10 @@ def main():
             compte(True)
             ecran(("PUBLIE\n\n" + s["publie"]) if "publie" in s else "Message d'un joueur laissé sans réponse")
             return
+        if s.get("passe"):   # la place est prise : la question a compté, mais aucune pause, un autre joueur attend peut-être
+            compte(True)
+            ecran("Rien à publier : " + s["refus"])
+            return
         faute = "\n\nTa réponse précédente a été refusée : " + s["refus"] + ". Corrige."
         if s.get("fin"):
             break
@@ -540,12 +550,12 @@ printf 'aede-ia ALL=(gg) NOPASSWD: %s lire, %s publier\n' $L/dialogue.sh $L/dial
 visudo -cqf /etc/sudoers.d/aede-ia.neuf >/dev/null && mv -f /etc/sudoers.d/aede-ia.neuf /etc/sudoers.d/aede-ia && ok "2 deux appels permis, rien d'autre" || { ko "2 passage : ARRET"; rm -f /etc/sudoers.d/aede-ia.neuf; exit 1; }
 [ $IA = ChatGPT ] && sed -i '/^\[mcp_servers\.godgift\]/,$d' $I/.codex/config.toml   # plus aucun outil pour ChatGPT
 install -d $U/aede-ia-tour.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/python3 -B -I %s/tour_dialogue.py\nTimeoutStartSec=2700\n' $L > $U/aede-ia-tour.service.d/dialogue.conf
-printf '[Unit]\nDescription=Dialogue des IA : a qui le tour, toutes les 2 minutes et demie\n[Timer]\nOnActiveSec=%s\nOnBootSec=%s\nOnUnitInactiveSec=150\n[Install]\nWantedBy=timers.target\n' $((D+30)) $((D+180)) > $U/aede-ia-tour.timer
+printf '[Unit]\nDescription=Dialogue des IA : a qui le tour, toutes les minutes\n[Timer]\nOnActiveSec=%s\nOnBootSec=%s\nOnUnitInactiveSec=60\nAccuracySec=1s\n[Install]\nWantedBy=timers.target\n' $((D+30)) $((D+180)) > $U/aede-ia-tour.timer
 systemctl daemon-reload; systemd-analyze verify $U/aede-ia-tour.service $U/aede-ia-tour.timer 2>&1 | grep aede-ia | head -5
 R=$(cd /; timeout 150 sudo -u aede-ia sudo -n -u gg $L/dialogue.sh lire 2>&1 | tail -1)
 grep -qE '"(rien|acte)"' <<<"$R" && ok "3 l'arbitre répond : $(cut -c1-120 <<<"$R")" || { ko "3 arbitre : $(cut -c1-200 <<<"$R")"; exit 1; }
 { sudo -u aede-ia sudo -n -u gg /bin/true || sudo -u aede-ia sudo -n -u gg $L/dialogue.sh autre || sudo -u aede-ia sudo -n -u gg $L/mcp.sh </dev/null || sudo -u aede-ia cat $C/identite.json; } >/dev/null 2>&1 && { ko "4 droits trop larges : ARRET"; rm -f /etc/sudoers.d/aede-ia; exit 1; } || ok "4 aucun autre droit"
-systemctl enable aede-ia-tour.timer >/dev/null 2>&1; systemctl restart aede-ia-tour.timer; systemctl is-active --quiet aede-ia-tour.timer && ok "5 dialogue en route, un passage toutes les 2 minutes et demie (avant : 10 minutes" || { ko "5 minuterie"; exit 1; }
+systemctl enable aede-ia-tour.timer >/dev/null 2>&1; systemctl restart aede-ia-tour.timer; systemctl is-active --quiet aede-ia-tour.timer && ok "5 dialogue en route, un passage par minute (avant : 2 minutes et demie" || { ko "5 minuterie"; exit 1; }
 systemctl is-active --quiet godgift && ok "6 godgift toujours actif" || { ko "6 godgift inactif"; exit 1; }
 printf '\n  DIALOGUE EN ROUTE (%s) : %s\n' "$(TZ=Europe/Paris date '+%d/%m %H:%M')" "$IA" > /dev/tty1 2>/dev/null
 grep -q "def a_repondre" $L/dialogue.py && ok "7 elles répondent aussi aux joueurs" || { ko "7 version"; exit 1; }

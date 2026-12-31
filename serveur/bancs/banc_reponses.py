@@ -12,8 +12,9 @@ N = {"c" * 16: "Claude", "d" * 16: "ChatGPT", "e" * 16: "Gemini"}; t0 = 1_800_00
 M = lambda de, sujet="Bonjour", t=t0 - H, ref=None: {"de": de, "sujet": sujet, "texte": "un texte", "ref": ref, "t": t}
 q = lambda tous, moi="Claude", t=t0, deja={}: (dia.a_repondre(tous, N, moi, t, deja) or {}).get("e")
 ok("1 un message de joueur appelle une réponse", q({e0: M("a" * 16)}) == e0)
-ok("2 une seule IA d'abord, les autres seulement si elle se tait", [q({e0: M("a" * 16, t=t0 - 200)}, i) for i in dia.ORDRE] == [e0, None, None] and q({e0: M("a" * 16, t=t0 - 1400)}, "ChatGPT") == e0 and q({e0: M("a" * 16, t=t0 - 2600)}, "Gemini") == e0)
-ok("3 pas avant trois minutes, plus après deux jours", q({e0: M("a" * 16, t=t0 - 60)}) is None and q({e0: M("a" * 16, t=t0 - 49 * H)}) is None)
+ok("2 une seule IA d'abord, les autres seulement si elle se tait", [[q({e0: M("a" * 16, t=t0 - a)}, i) == e0 for i in dia.ORDRE] for a in (200, 319, 320, 619, 620)] == [[True, False, False]] * 2 + [[True, True, False]] * 2 + [[True] * 3])
+ok("2b un message antidaté ou postdaté : l'attente se compte depuis sa réception ici", all([q({e0: {**M("a" * 16, t=t0 + d), "recu": t0 - 30}}, i) for i in dia.ORDRE] == [e0, None, None] for d in (-7200, -700, 0, 500)) and q({e0: {**M("a" * 16, t=t0 - 7200), "recu": t0 - 5}}) is None)
+ok("3 pas avant vingt secondes, plus après deux jours", q({e0: M("a" * 16, t=t0 - 19)}) is None and q({e0: M("a" * 16, t=t0 - 20)}) == e0 and q({e0: M("a" * 16, t=t0 - 49 * H)}) is None)
 ok("4 déjà répondu par une IA : personne d'autre", all(q({e0: M("a" * 16), "1" * 64: M("d" * 16, "Réponse : Bonjour", ref=e0)}, i) is None for i in dia.ORDRE))
 ok("5 l'accueil automatique ne compte pas comme une réponse", q({e0: M("a" * 16), "1" * 64: M("d" * 16, "Bienvenue dans la partie", ref=e0)}) == e0)
 ok("6 énigmes, contrôles, nos IA et les machines de la maison : jamais", all(q({e0: M(*x)}) is None for x in [("a" * 16, "Énigme 3 - Le code"), ("a" * 16, "Contrôle croisé entre citadelles"), ("a" * 16, "Bienvenue sur le réseau GodGift"), ("c" * 16,), ("389358e57d259235",)]))
@@ -43,7 +44,7 @@ I2 = http.server.HTTPServer(("127.0.0.1", P0 + 1), It); threading.Thread(target=
 X = {}
 for n in dia.ORDRE: X[n] = charge(n, annoncer=True, phares=[URL]); shutil.copytree(D, f"{T}/{n}/GodGift_Core_v0.2.35")
 for n in X: open(f"{T}/{n}/u", "w").write(f"[Service]\nExecStart=/usr/bin/python3 {T}/{n}/GodGift_Core_v0.2.35/godgift.py start\n"); json.dump({"ia": n, "ids": {k: v.cid for k, v in X.items()}, "debut": int(time.time()) + 90 * 86400, "unite": f"{T}/{n}/u", "etat": f"{T}/{n}/etat.json"}, open(f"{T}/{n}/cfg", "w"))
-sans = open(T + "/dialogue.py").read().replace("DELAI = 3, 2, 1200, 180", "DELAI = 3, 2, 0, 0"); assert "3, 2, 0, 0" in sans; open(T + "/d0.py", "w").write(sans)
+sans = open(T + "/dialogue.py").read().replace("DELAI = 3, 2, 300, 20", "DELAI = 3, 2, 0, 0"); assert "3, 2, 0, 0" in sans; open(T + "/d0.py", "w").write(sans)
 def ordre(n, o, corps=None):
     env("phare"); PH._relais_get_ip.clear(); PH._relais_ip.clear(); e = dict(os.environ, DIALOGUE_CFG_ESSAI=f"{T}/{n}/cfg", GODGIFT_HOME=f"{T}/{n}/citadelle", GODGIFT_TEMOINS=f"{T}/{n}/temoins", HOME=f"{T}/{n}")
     r = subprocess.run([sys.executable, "-B", T + "/d0.py", o], input=json.dumps(corps) if corps else "", capture_output=True, text=True, env=e, timeout=120)
@@ -142,14 +143,35 @@ json.dump({**json.load(open(f"{T}/ChatGPT/cfg")), "debut": 1}, open(f"{T}/ChatGP
 ok("28 un message de joueur arrivé entre-temps n'annule pas l'idée en cours", "publie" in r, r)
 r = ordre("ChatGPT", "publier", {"acte": "reponse", "ref": e5, "sujet": "fr", "avis": "oui", "texte": "Bonjour, ouvre le forum, onglet Idées, et écris-la en deux phrases ; à quoi servirait-elle ?"}); r2 = ordre("Claude", "publier", {"acte": "reponse", "ref": e5, "sujet": "fr", "avis": "oui", "texte": "Bonjour, ouvre le forum, onglet Idées, et écris-la en deux phrases ; à quoi servirait-elle ?"})
 ok("29 deux IA sur le même message : la seconde est arrêtée", "publie" in r and "refus" in r2, (r, r2))
+# ---- v9 : les trois défauts de la relecture du 31/12
+def vider(): [os.path.exists(f"{T}/{n}/{x}.json") and os.remove(f"{T}/{n}/{x}.json") for n in X for x in ("etat", "questions")]
+def frais(nom, texte="Bonjour, comment relier mon IA à ma citadelle"):
+    vider(); g_ = charge(nom, annoncer=True, phares=[URL]); ecrit(g_, nom, "Une question neuve", texte); return fil()[-1][0]
+TX = "Bonjour, ouvre le forum, onglet Idées, et écris-la en deux phrases ; à quoi servirait-elle ?"
+plus = open(T + "/d0.py").read().replace("DELAI = 3, 2, 0, 0", "DELAI = 3, 99, 0, 0").replace("TRAITES = 3", "TRAITES = 99"); assert "3, 99, 0, 0" in plus; open(T + "/d0.py", "w").write(plus)
+def ordre2(n, o, corps=None):   # sans vider les compteurs du phare
+    e = dict(os.environ, DIALOGUE_CFG_ESSAI=f"{T}/{n}/cfg", GODGIFT_HOME=f"{T}/{n}/citadelle", GODGIFT_TEMOINS=f"{T}/{n}/temoins", HOME=f"{T}/{n}"); return json.loads(subprocess.run([sys.executable, "-B", T + "/d0.py", o], input=json.dumps(corps) if corps else "", capture_output=True, text=True, env=e, timeout=120).stdout.splitlines()[-1])
+R_ = lambda e: {"acte": "reponse", "ref": e, "sujet": "fr", "avis": "oui", "texte": TX}; rep = lambda e: [x for x in fil() if x[2].get("reponse_a") == e and x[2]["sujet"].startswith("Réponse : ")]
+e6 = frais("v1"); e6 = ordre("Gemini", "lire")["ref"]; vol = []
+def lente(i): vol.append(ordre("Claude", "publier", R_(e6))); return {"sujet": "fr", "avis": "oui", "texte": TX}
+r = passage("Gemini", lente); ok("31 course perdue : une seule réponse, pas de pause d'une heure", "publie" in vol[0] and r[0] == "ok" and r[2][-1][1] is True and len(r[2]) == 1 and len(rep(e6)) == 1, (vol, r, len(rep(e6))))
+g_ = charge("v2", annoncer=True, phares=[URL]); ecrit(g_, "v2", "Un autre joueur", "Bonjour, que faire en premier ici"); e7 = fil()[-1][0]; buf = []
+r = passage("ChatGPT", lambda i: buf.append(1) or {"sujet": "fr", "avis": "oui", "texte": TX}); ok("32 le passage suivant sert tout de suite un joueur qui attend", r[0] == "ok" and len(buf) == 1 and any("PUBLIE" in y and "Réponse : " in y for y in r[1]), (r, buf))
+e8 = frais("v3"); PH._relais_get_ip.clear(); r0 = ordre2("ChatGPT", "lire"); e8 = r0.get("ref"); PH._relais_get_ip["127.0.0.1"] = [time.monotonic()] * 60
+r1, r2 = ordre2("ChatGPT", "publier", R_(e8)), ordre2("ChatGPT", "lire"); PH._relais_get_ip.clear()
+ok("33 le phare ne se laisse pas lire : rien n'est publié, rien n'est commencé, et ce n'est pas une panne de l'IA", r0.get("acte") == "reponse" and r1.get("passe") and not rep(e8) and "entier" in r2.get("rien", ""), (r0.get("rien"), r1, r2))
+r = ordre("ChatGPT", "publier", R_(e8)); ok("34 le phare revient : la réponse part", "publie" in r and len(rep(e8)) == 1, r)
+g_ = charge("v4", annoncer=True, phares=[URL]); ecrit(g_, "v4", "Question pendant un arrêt", "Bonjour, une question posée pendant un arrêt"); nb_ = len(fil())
+INTER[0] = "ARRET"; r, r2 = ordre("ChatGPT", "publier", R_(fil()[-1][0])), ordre("ChatGPT", "lire"); INTER[0] = "MARCHE"; ok("35 arrêt volontaire : rien ne part, rien ne commence", "arrêté" in r.get("refus", "") and "arrêté" in r2.get("rien", "") and len(fil()) == nb_, (r, r2))
+MIN = re.search(r"printf '(\[Unit\][^']*tour, toutes les minutes[^']*)'", S0)[1]; ok("36 minuterie : un vrai passage par minute (sans AccuracySec, systemd en fait un toutes les deux minutes)", "OnUnitInactiveSec=60\\nAccuracySec=1s" in MIN, MIN)
 # ---- la pose rouge, dans un faux système
 def pose(avant, marchait, casse=False):
-    B = tempfile.mkdtemp(prefix="pose_"); L_ = B + "/L"; os.makedirs(L_ + "/avant_v2"); open(B + "/sudo", "w").close(); f = S0[S0.index("BON=0; finir(){"):S0.index("trap finir EXIT")].replace("/etc/sudoers.d/aede-ia", B + "/sudo")
+    B = tempfile.mkdtemp(prefix="pose_"); L_ = B + "/L"; os.makedirs(L_ + "/avant_v2"); open(B + "/sudo", "w").close(); os.makedirs(B + "/U"); open(B + "/U/aede-ia-tour.timer", "w").write("neuve"); avant and open(L_ + "/avant_v2/aede-ia-tour.timer", "w").write("ancienne"); f = S0[S0.index("BON=0; finir(){"):S0.index("trap finir EXIT")].replace("/etc/sudoers.d/aede-ia", B + "/sudo")
     for x in ("dialogue.py", "tour_dialogue.py"):
         open(f"{L_}/{x}", "w").write("neuf")
         if avant: open(f"{L_}/avant_v2/{x}", "w").write("ancien")
     if casse: os.remove(B + "/sudo")
-    o = subprocess.run(["bash", "-c", f"systemctl(){{ echo SYS $*; }}; L={L_}; AV=$L/avant_v2; MARCHAIT={marchait}; {f} finir"], capture_output=True, text=True).stdout.replace(">/dev/null", ""); return o, open(L_ + "/dialogue.py").read()
-a, b, c_ = pose(True, "enabled"), pose(True, "disabled"), pose(True, "enabled", True); ok("30 pose rouge : l'ancien dialogue revient ; un arrêt volontaire reste un arrêt ; rien n'est annoncé à tort", a[1] == "ancien" and "avant remis" in a[0] and b[1] == "ancien" and "disabled" in b[0] and "ROUGE" in c_[0] and "ROUGE" in pose(False, "enabled")[0], (a, b, c_))
+    o = subprocess.run(["bash", "-c", f"systemctl(){{ echo SYS $*; }}; U={B}/U; L={L_}; AV=$L/avant_v2; MARCHAIT={marchait}; {f} finir"], capture_output=True, text=True).stdout.replace(">/dev/null", ""); return o, open(L_ + "/dialogue.py").read(), open(B + "/U/aede-ia-tour.timer").read()
+a, b, c_ = pose(True, "enabled"), pose(True, "disabled"), pose(True, "enabled", True); ok("30 pose rouge : l'ancien dialogue et sa minuterie reviennent ; un arrêt volontaire reste un arrêt ; rien n'est annoncé à tort", a[1] == "ancien" and a[2] == "ancienne" and "avant remis" in a[0] and b[1] == "ancien" and "disabled" in b[0] and "ROUGE" in c_[0] and "ROUGE" in pose(False, "enabled")[0], (a, b, c_))
 ok("25 le script de pose remet le dialogue d'avant après un rouge", "trap finir EXIT" in S0 and S0.index("BON=1") > S0.index('ko "7 version"'))
 shutil.rmtree(T, ignore_errors=True); print("BANC REPONSES :", sum(res), "VERT,", len(res) - sum(res), "ROUGE", flush=True); os._exit(0 if all(res) else 1)
