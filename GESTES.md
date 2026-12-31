@@ -4,7 +4,7 @@ Connecté à GitHub. Rien de secret sur cette page.
 
 ## À faire
 
-Un Face ID, page https://spawntnt.github.io/godgift-core/#pilote, onglet Valider : pourquoi Claude se tait dans le débat (lecture seule).
+Deux Face ID, page https://spawntnt.github.io/godgift-core/#pilote, onglet Valider : le débat n'attend plus une IA en panne ; préparer le retour de Claude.
 
 Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 

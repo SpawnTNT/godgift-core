@@ -15,6 +15,7 @@
 # Version 9 (31/12/2026, demande d'Arthur : les visiteurs doivent rester) : l'IA désignée peut répondre 20 secondes après avoir reçu le message d'un joueur (3 minutes avant), la suivante 5 minutes
 # après si elle se tait (20 minutes avant) ; un passage par minute. Mêmes plafonds, mêmes textes. L'attente se compte depuis la réception, jamais depuis la date écrite par l'expéditeur.
 # Version 10 (31/12/2026) : la version des deux autres IA se lit aussi sur leur contrôle quotidien, pas seulement sur leurs messages de forum : le rythme rapide démarre dès que les trois sont à jour.
+# Version 11 (31/12/2026) : une IA muette depuis six heures passe après les autres. Vu ce jour : le jeton de Claude, révoqué, retenait chaque débat près d'une heure.
 # Un contrôle rouge : le dialogue d'avant est remis.
 # Arrêt pour tous : le mot ARRET dans serveur/DIALOGUE.txt (page « dialogue » des actions GitHub). Arrêt ici : systemctl disable --now aede-ia-tour.timer
 set -u; umask 022
@@ -85,10 +86,14 @@ def a_qui(msgs, moi, t, ecart, debut):
     RELAI, PATIENCE, ABANDON = delais(ecart)
     der = msgs[-1]["t"] if msgs else debut - ecart
     prevu = der + ecart
+    # v11 : au rythme rapide, une IA qui n'a rien dit du débat depuis six heures passe après les autres : une panne chez elle ne retient plus tout le monde. Dès qu'elle reparle, elle reprend sa place.
+    vives = {m["nom"] for m in msgs if t - m["t"] < 6 * HEURE} if ecart < 2 * HEURE else set(ORDRE)
+    vives = vives or set(ORDRE)
+    d_abord = lambda l: sorted(l, key=lambda n: n not in vives)   # tri stable : entre IA vives, l'ordre d'avant
     idees = [m for m in msgs if m["genre"] == "idee"]
     cur = idees[-1] if idees else None
     if not cur:
-        acte, ordre = "idee", list(ORDRE)
+        acte, ordre = "idee", d_abord(ORDRE)
     else:
         i = ORDRE.index(cur["nom"])
         suite = [ORDRE[(i + k) % 3] for k in (1, 2)]
@@ -97,11 +102,11 @@ def a_qui(msgs, moi, t, ecart, debut):
         fini = any(m["genre"] == "conclusion" and m["nom"] == cur["nom"] for m in lies)
         manque = [n for n in suite if n not in crit]
         if fini or t > prevu + ABANDON:
-            acte, ordre = "idee", suite + [cur["nom"]]
+            acte, ordre = "idee", d_abord(suite + [cur["nom"]])
             if not fini:
                 prevu += ABANDON
-        elif manque and not (crit and t > prevu + PATIENCE):
-            acte, ordre = "critique", manque
+        elif manque and not (crit and t > prevu + (PATIENCE if set(manque) & vives else ecart)):   # il ne manque qu'une IA muette : un tour lui est laissé, pas deux
+            acte, ordre = "critique", d_abord(manque)
         else:
             acte, ordre = "conclusion", [cur["nom"]]
     if moi not in ordre:

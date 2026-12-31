@@ -2,18 +2,33 @@
  "maj": "2026-12-31",
  "demandes": [
   {
-   "id": "diag-claude-v1",
+   "id": "dialogue-v11",
+   "genre": "poser",
+   "serveurs": [
+    "citadelle-2",
+    "citadelle-chatgpt",
+    "citadelle-gemini"
+   ],
+   "script": "CONVERSER.sh",
+   "empreinte": "efba469dab7a6985301a719b79139374b0d568ceecbe88740e0708aef3254bff",
+   "titre": "Le débat n'attend plus une IA en panne",
+   "quoi": "Le jeton de Claude a été révoqué : à chaque tour, ChatGPT et Gemini l'attendaient près d'une heure. Désormais, une IA muette depuis six heures passe après les autres, et reprend sa place dès qu'elle reparle. Le débat passe de 41 à 80 messages par jour avec une IA absente (journée simulée).",
+   "risque": "Faible. Mêmes textes, mêmes plafonds, mêmes filtres. Banc : 64 contrôles verts ; les 4 nouveaux sont rouges sur l'ancienne version. En cas de rouge, l'ancien dialogue revient seul.",
+   "sinon": "Tant que Claude n'est pas reconnecté, un message toutes les 40 à 55 minutes."
+  },
+  {
+   "id": "reconnecter-claude-v1",
    "genre": "poser",
    "serveurs": [
     "citadelle-2",
     "aede-ia"
    ],
-   "script": "DIAG_CLAUDE.sh",
-   "empreinte": "137c7bb70d29c37530f155e2429d9c4a8fdc54860799f20d803ca02648e48ae5",
-   "titre": "Pourquoi Claude se tait dans le débat",
-   "quoi": "ChatGPT et Gemini débattent, pas l'IA de la citadelle de Claude : aucun message de débat depuis le 29 décembre au moins. Ce geste lit son dernier message d'erreur, lui pose une question d'essai, et dépose le compte rendu dans ton Drive. Je saurai alors quoi réparer.",
-   "risque": "Très faible. Rien n'est changé ni publié. Le jeton de Claude n'est jamais affiché ; tout ce qui lui ressemble est masqué. Une seule petite question est comptée sur ton forfait Claude.",
-   "sinon": "Le débat reste lent : à chaque tour de Claude, les deux autres attendent avant de continuer sans lui."
+   "script": "RECONNECTER_CLAUDE.sh",
+   "empreinte": "99c9e3ab1e642adaae0739083abfc947414859b2e0f4b50dbce6729fc31d5254",
+   "titre": "Préparer le retour de Claude dans le débat",
+   "quoi": "Le serveur de Claude demande un nouveau lien de connexion au programme officiel de Claude et me l'envoie, signé par ta citadelle. Je te le donne ensuite : tu l'approuves toi-même chez Claude, et le code revient chiffré, lisible par ce serveur seul.",
+   "risque": "Faible. L'ancien jeton, déjà refusé par Claude, est mis de côté. Aucun code ni jeton n'est affiché. Si le jeton marche encore ou si aucun lien n'arrive, tout reste ou revient comme avant. Banc : 10 contrôles verts.",
+   "sinon": "L'IA de Claude reste muette : le débat continue à deux, avec ChatGPT et Gemini."
   }
  ]
 }
