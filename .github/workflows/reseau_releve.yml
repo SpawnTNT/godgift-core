@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
     paths: [reseau/relever.py, reseau/journal.py, reseau/veille.py, reseau/partie.py, reseau/enigmes.py, reseau/repetition.txt, reseau/regler_dialogue.py, reseau/cle_face.json, serveur/face.py, .github/workflows/reseau_releve.yml]
-permissions: {contents: write, issues: write}  # issues : l'alerte de veille.py
+permissions: {contents: write, issues: write, actions: write}  # issues : l'alerte de veille.py
 concurrency: {group: releve, cancel-in-progress: "${{ github.event_name != 'schedule' }}"}
 jobs:
   relever:
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - name: Relever
-        env: {TOURS: "${{ github.event_name == 'schedule' && 55 || 300 }}", PAUSE: "${{ github.event_name == 'schedule' && 290 || 57 }}", GH_TOKEN: "${{ github.token }}"}
+        env: {TOURS: "${{ github.event_name == 'schedule' && 55 || 285 }}", PAUSE: "${{ github.event_name == 'schedule' && 290 || 57 }}", GH_TOKEN: "${{ github.token }}"}
         run: |
           mkdir d; cd d; git init -q -b donnees
           git config user.name releve-reseau; git config user.email releve@users.noreply.github.com
@@ -46,3 +46,11 @@ jobs:
             if [ $TOURS = 1 ] && [ -s reseau.json.veille ]; then sleep 90; timeout 60 python3 ../reseau/relever.py http://2.31.204.41:8790 reseau.json > /dev/null; timeout 90 python3 ../reseau/veille.py reseau.json; fi  # relevé isolé : confirmer avant d'alerter
             [ $i = $TOURS ] || sleep $PAUSE
           done
+      # Le relais (31/12/2026) : à 10 h 13 une séance s'est terminée et la minuterie de GitHub n'a rien relancé pendant plus de 40 minutes : arrivées et points figés.
+      # Chaque séance lance donc la suivante. Arrêt prévu : le 18/01/2027, après la clôture de la manche 1 ; ensuite, la minuterie seule. Pour arrêter avant : annuler la séance en cours.
+      - name: Passer le relais
+        if: success()
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          [ "$(date -u +%Y%m%d)" -lt 20270118 ] || { echo "fin du relais"; exit 0; }
+          for k in 1 2 3; do gh workflow run reseau_releve.yml -R "$GITHUB_REPOSITORY" --ref main && exit 0; sleep 20; done; exit 1
