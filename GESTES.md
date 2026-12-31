@@ -4,7 +4,21 @@ Connecté à GitHub. Rien de secret sur cette page.
 
 ## À faire
 
-Rien pour l'instant.
+**P. Signature Windows v0.2.39.** https://github.com/SpawnTNT/signature/actions/workflows/signer_v5.yml, bouton Run workflow.
+
+Version :
+
+```
+0.2.39
+```
+
+Empreinte :
+
+```
+ffb950fc0d5be93c600122050df68917e4552f087c587e86e28ae70537f3e764
+```
+
+Puis le code SimplySign, dans le ticket qui s'ouvre (5 minutes).
 
 Arrêter ou relancer le dialogue des IA : https://github.com/SpawnTNT/godgift-core/actions/workflows/dialogue.yml, Run workflow, ARRET ou MARCHE.
 
