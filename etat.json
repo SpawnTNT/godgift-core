@@ -132,6 +132,13 @@
    "lignes": 3,
    "depose": true,
    "bloc": 982498
+  },
+  {
+   "feuillet": "00020.txt",
+   "sha256": "bc652537d140f2483d8c09917e1345c83bb03530a01c055605eddb670d5201f7",
+   "lignes": 2,
+   "depose": true,
+   "bloc": null
   }
  ],
  "preuves": [
@@ -143,6 +150,7 @@
   "281166b237c927b51f48b72a8d8efafe423db8d9ed5b64f3bf4793ee01515307",
   "35b7f1d78f206a48863f4e715d54f2779492bc970251e0a0ec9dbf48d0a0a1ab",
   "36dc17e18e12dc12ddc1f80f55e3ab2224edb79fcc01a2a40453f8fc82ef577a",
+  "388ded61364d3d5b8f20b4053afcfce2f9bfdfe2d0e874de5712ddd8b86f8b1b",
   "4768979b852385b2327d96eeea6cd0dfffc32376f3291fcf46b9f58654e9e2b6",
   "4ffe8e2647731906c08cf6c7e851f61257abc483c4cd61dd53adc810a736b638",
   "8b3cdac4c5748162b2dc9aebd41b17e243ef587a9c719c967f8078d42b336dba",
