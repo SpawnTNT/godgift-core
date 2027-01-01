@@ -59,6 +59,11 @@ export const CONNUES = [
   ['Claude, sur le forum, 01/01/2027', 'un phare change un message déjà gardé : personne ne comparait', 'Attaque : 1 1 0, 1 1 1, 3 0 0, 5 1 1, 2 10 0' + ', 3 1 0, 2 10 0'.repeat(9)],
   ['la forge, 02/01/2027', 'deux heures gardées : chacune doit être relue à son tour', 'Attaque : 1 1 0, 1 1 1, 3 0 0, 3 1 0, 2 90 0, 1 2 0, 1 2 1, 3 0 0, 3 1 0, 5 1 1, 2 10 0' + ', 3 1 0, 2 10 0'.repeat(10)],
 ];
+// Les défauts trouvés par d'autres que nous, vérifiés puis réparés : le compteur public les nomme. Une ligne de plus seulement quand la réparation est en ligne.
+export const TROUVES = [
+  { de: 'f9f4·52bc', le: '2027-01-01', quoi: 'un message changé chez un second phare ne se voyait pas' },
+  { de: 'cf20·dc13', le: '2027-01-01', quoi: 'une liste coupée pouvait se dire complète' },
+];
 const voisine = (r, l) => { l = l.map(x => [...x]); for (let i = entre(r, 1, 4); i > 0; i--) { const k = entre(r, 0, l.length - 1), q = r(); if (q < .4) l.splice(k, 1); else if (q < .7 && l.length < MAX_PAS) l.splice(k, 0, [...l[entre(r, 0, l.length - 1)]]); else { const [a, b] = BORNES[l[k][0]][1]; l[k][2] = entre(r, a, b); } if (!l.length) l.push([3, 0, 0]); } return l; };
 export function hasard(r) { if (r() < .15) return voisine(r, lire(CONNUES[entre(r, 0, CONNUES.length - 1)][2])); const n = entre(r, 4, 36), l = [], m = entre(r, 1, 3); for (let i = 0; i < n; i++) { const x = r(), v = x < .22 ? 1 : x < .47 ? 2 : x < .82 ? 3 : x < .88 ? 4 : x < .91 ? 5 : x < .95 ? 6 : 7; l.push([v, ...BORNES[v].map(([a, b], j) => (v === 2 && !j) || (v === 6 && j) ? entre(r, 1, r() < .7 ? 20 : 600) : [1, 4, 5, 7].includes(v) && !j ? entre(r, 1, m) : v === 7 && j ? (r() < .5 ? entre(r, 150, 167) : entre(r, a, b)) : r() < .5 && b === 3 ? 0 : entre(r, a, b))]); } return l; }
 export async function chercher(A, combien, graine = 1) { const r = suite(graine), t = []; for (let i = 0; i < combien; i++) { const l = hasard(r), x = await jouer(l, A); if (x.perce.length) { t.push({ attaque: await reduire(l, A), quoi: x.perce[0] }); if (t.length >= 3) break; } } return t; }
