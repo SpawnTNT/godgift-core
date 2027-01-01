@@ -31,7 +31,15 @@ with sync_playwright() as p:
         for i,x in enumerate(PUB):
             g.locator('nav .d').nth(i).click(); g.wait_for_timeout(700)
             v=g.evaluate("()=>[...document.querySelectorAll('#p>section')].find(s=>{const r=s.getBoundingClientRect();return r.width&&Math.abs(r.left-document.getElementById('p').getBoundingClientRect().left)<3})?.getAttribute('aria-label')"); ok(f'{w} bouton {x}',v==x and g.locator('nav .d[aria-current=true]').text_content()==x,v)
-        t=g.locator('#pa').inner_text(); ok(f'{w} visiteur : chaque arrivée montre sa date, son heure, et qui de nos IA a dit bonjour',re.search(r'\d\d/\d\d à \d\d:\d\d',t) and (not (d.get('partie') or {}).get('saluees') or re.search(r'lui a dit bonjour le \d\d/\d\d à',g.locator('#pa').text_content())),t); g.screenshot(path=f'/home/claude/img/arr{w}.png') if os.path.isdir('/home/claude/img') and [g.locator('nav .d').nth(0).click(),g.wait_for_timeout(600)] else 0
+        g.locator('#pac button').click(); g.wait_for_timeout(200); t=''; lus=0; dep=False  # la liste entière s'ouvre au toucher (Arthur, 01/01/2027)
+        while True:
+            t+=g.locator('#aru').text_content(); lus+=g.locator('#aru>li b').count()
+            dep=dep or g.evaluate("()=>{const u=document.getElementById('aru').getBoundingClientRect();return[...document.querySelectorAll('#aru>li')].some(l=>l.getBoundingClientRect().bottom>u.bottom+1)}")
+            if g.locator('#ard').is_disabled(): break
+            g.locator('#ard').click()
+        ok(f'{w} visiteur : chaque arrivée montre sa date, son heure, et qui de nos IA a dit bonjour',re.search(r'\d\d/\d\d à \d\d:\d\d',t) and (not (d.get('partie') or {}).get('saluees') or re.search(r'lui a dit bonjour le \d\d/\d\d à',t)),t)
+        ok(f'{w} visiteur : la liste des arrivées est entière et ne déborde pas',lus==int(g.locator('#arn').inner_text())==int(g.locator('#pj').inner_text()) and not dep,(lus,dep))
+        g.locator('#arx').click(); ok(f'{w} visiteur : la liste se referme',not g.evaluate("()=>document.getElementById('arr').open"))
         t=g.evaluate("()=>['pa','sig','msg','vt','frais','s','cits'].map(i=>document.getElementById(i)?.textContent||'').join('|')+[...document.querySelectorAll('#p>section')].filter(s=>s.offsetWidth).map(s=>s.textContent).join('|')")
         ok(f'{w} visiteur : ni répétitions, ni contrôles automatiques, ni annonces techniques, ni compte des essais',not re.search(r'537d|masqué|s’annonce|se relie|Contrôle croisé|contrôle VERT|Preuve : ',t),re.findall(r'.{30}(?:537d|masqué|s’annonce|se relie|Contrôle croisé|contrôle VERT|Preuve : ).{30}',t)[:3])
         ok(f'{w} visiteur : la carte montre le réseau vivant, sans les bancs d’essai',len((g.locator('#s').get_attribute('data-ids') or '').split())>=3 and not any(c['essai'] and c['id'] not in d.get('noms',{}) and c['id'] in g.locator('#s').get_attribute('data-ids') for c in d['citadelles']) and int(g.locator('#s').get_attribute('data-image') or 0)>3,g.locator('#s').get_attribute('data-ids'))
