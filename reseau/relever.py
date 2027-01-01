@@ -6,6 +6,10 @@ U, OUT = sys.argv[1].rstrip("/"), sys.argv[2]
 def lire(p, u=None, delai=15):
     with urllib.request.urlopen((u or U) + p, timeout=delai) as r:
         return json.loads(r.read(2_000_000))
+VRAIES = {x[:8]: x for x in ("da1080797d179d97", "f9f452bcb36e40c4", "cf20dc1364181811", "0f10a3f4527606a1", "2bd64ec89341b5b0")}
+def usurpe(cid):
+    """Le numéro public ne montre que huit caractères : une clé fabriquée pour commencer comme celle d'une de nos IA s'afficherait sous son nom."""
+    return VRAIES.get(str(cid)[:8], str(cid)) != str(cid)
 try:
     avant = json.load(open(OUT, encoding="utf-8"))  # relevé d'avant : garde l'historique des annonces
 except FileNotFoundError:
@@ -22,6 +26,7 @@ try:
     for p in lire("/gg/presences")[:256]:
         k = p.get("carte", {})
         cid = str(k.get("citadelle", ""))
+        if usurpe(cid): continue
         out["citadelles"].append({"id": cid[:4] + "·" + cid[4:8], "version": k.get("version"), "essai": bool(k.get("test")),
                                   "vu": p.get("vu"), "premier": p.get("premier")})
         a = {"id": cid[:4] + "·" + cid[4:8], "t": str(p.get("vu"))[:20]}  # une annonce = le « vu » de cette citadelle a changé
@@ -40,7 +45,7 @@ for v in ("http://5.222.107.198:8777", "http://2.31.6.125:8777", "http://2.31.9.
         e["phare"] = k[:4] + "·" + k[4:8]
         for p in lire("/gg/presences", v, 6)[:256]:
             i = str(p.get("carte", {}).get("citadelle", ""))
-            if i != k:
+            if i != k and not usurpe(i):
                 e["vus"].append({"id": i[:4] + "·" + i[4:8], "vu": str(p.get("vu"))[:20], "premier": str(p.get("premier"))[:20], "essai": bool(p.get("carte", {}).get("test"))})
         e["etat"] = "vert"
     except Exception as x:
@@ -86,7 +91,7 @@ def relayer(limite=25):
         for _ in range(PAGES):
             r = lire("/gg/relais?depuis=%d&stock=%s" % (depuis, stock))
             s = re.sub(r"[^0-9a-f]", "", str(r.get("stock") or ""))[:32]
-            page = [x for x in r.get("messages") or [] if isinstance(x, dict) and isinstance(x.get("m"), dict)]
+            page = [x for x in r.get("messages") or [] if isinstance(x, dict) and isinstance(x.get("m"), dict) and not usurpe((x["m"].get("de") or {}).get("citadelle"))]
             if stock and s != stock:  # relais recréé chez le phare : il ressert tout depuis le début, les empreintes écartent les doublons
                 depuis = 0
             stock = s

@@ -130,7 +130,7 @@ async function chercher(){
  if(fond)fond.annonces=A;return{...(fond||{}),...v,annonces:A}}
 const PERM=['f9f4·52bc','cf20·dc13','0f10·a3f4','2bd6·4ec8'];
 function alertes(){const P=[];if(D.phare&&D.phare.etat!=='vert')return['le phare ne répond plus'];
- for(const i of PERM){const c=(D.citadelles||[]).find(x=>x.id===i),m=(D.fil||[]).find(x=>x.type==='rejeu'&&x.de===i);if(!c||(Date.parse(D.maj)-Date.parse(c.vu))/6e4>50) /* l'âge se compte à l'heure du relevé : un relevé en retard n'accuse personne */ P.push(nom(i)+' ne s’annonce plus');if(m&&min(m.t)<1620&&/ROUGE/.test(m.quoi))P.push('contrôle ROUGE chez '+nom(i))}return P}
+ for(const i of PERM){const c=(D.citadelles||[]).find(x=>x.id===i),m=(D.fil||[]).find(x=>x.type==='rejeu'&&x.de===i);if((!c&&(D.citadelles||[]).length<250)||c&&(Date.parse(D.maj)-Date.parse(c.vu))/6e4>50) /* l'âge se compte à l'heure du relevé : un relevé en retard n'accuse personne */ P.push(nom(i)+' ne s’annonce plus');if(m&&min(m.t)<1620&&/ROUGE/.test(m.quoi))P.push('contrôle ROUGE chez '+nom(i))}return P}
 // Les citadelles déclarées « essai » sans nom connu (bancs de mise au point) sont comptées, pas dessinées.
 function trier(d){const h=new Set((d.citadelles||[]).filter(c=>c.essai&&!(d.noms||{})[c.id]).map(c=>c.id));d.masques=h.size;d.bancs=[...(d.bancs||[]),...h];const B=new Set(d.bancs);d.citadelles=(d.citadelles||[]).filter(c=>!B.has(c.id));d.annonces=(d.annonces||[]).filter(a=>!B.has(a.id));d.fil=(d.fil||[]).filter(m=>!B.has(m.de));if(!MOI)coulisses(d);return d}
 // Le visiteur ne voit pas la cuisine : répétitions d'Arthur, contrôles automatiques et compte des essais restent dans la vue de pilotage. Sans la liste des répétitions (premier affichage), on attend avant de montrer une inconnue.

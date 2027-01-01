@@ -19,8 +19,9 @@ def problemes(d):
     if "presences_erreur" in d or "relais_erreur" in d:
         return []  # lecture incomplète : ce relevé ne prouve rien
     vus, fil, p = {c["id"]: c.get("vu") for c in d.get("citadelles", [])}, d.get("fil", []), []
+    foule = len(vus) >= 250  # un phare ne montre que 256 citadelles, tirées au sort : l'absence ne prouve plus rien (audit du 01/01/2027)
     for i, n in PERMANENTES.items():
-        if age_min(vus.get(i)) > 50:  # trois annonces manquées
+        if age_min(vus.get(i)) > 50 and not (foule and i not in vus):  # trois annonces manquées
             p.append(f"{n} ne s'annonce plus depuis plus de 50 minutes.")
         c = next((m for m in fil if m["type"] == "rejeu" and m["de"] == i), None)
         if c and age_min(c["t"]) < 27 * 60 and "ROUGE" in c["quoi"]:
