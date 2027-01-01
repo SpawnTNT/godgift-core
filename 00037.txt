@@ -1,0 +1,5 @@
+GodGift Core, registre des preuves, format 1
+date: 2027-01-01T22:23:24Z
+precedent: c08cde4464b0d179f76c8c56a55185e0221e8d4129379ba4984e3514e651d155
+
+ef5add214c11466ba6d9dfdd73746e726733c38a2a725fc7a7b821977db549b7
