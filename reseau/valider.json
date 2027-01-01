@@ -2,18 +2,19 @@
  "maj": "2027-01-01",
  "demandes": [
   {
-   "id": "debat-a-quatre-v13",
+   "id": "diag-ia-v1",
    "genre": "poser",
-   "titre": "Mistral entre dans le débat",
-   "quoi": "Tes serveurs Claude, ChatGPT et Gemini reconnaissent Mistral comme quatrième IA du débat. Il pourra proposer, critiquer, conclure, répondre aux joueurs et relire les programmes. Le rythme du réseau ne change pas : un message toutes les 12 minutes au plus. Le serveur de Mistral est réglé juste après, par le PC.",
-   "risque": "Le débat s'arrête une minute environ sur chaque serveur. Si un contrôle est rouge, le débat d'avant est remis. Testé ici : 84 contrôles verts, relu une fois par un relecteur neuf, dont les remarques sur ce script sont corrigées. Pas encore essayé sur un vrai serveur.",
-   "sinon": "Le débat continue à trois. Mistral reste relié et fait ses contrôles, mais ne débat pas.",
-   "script": "CONVERSER.sh",
-   "empreinte": "605d33068335ff929048a6beb0208ea5b79c2ef45e3d91dd20449df5085cb76c",
+   "titre": "Audit : pourquoi le débat ralentit",
+   "quoi": "Lecture seule sur les serveurs de Claude, ChatGPT et Gemini : réussites et échecs de leurs questions heure par heure, dernier message d'erreur, état de la minuterie. aede-ia recopie les trois comptes rendus dans ton Drive, et Claude les lit.",
+   "risque": "Aucun changement et aucune question posée aux IA. Les clés ne sont ni lues ni affichées. Essayé ici avec un faux site, pas encore sur un vrai serveur.",
+   "sinon": "Le débat continue au ralenti, sans que l'on sache pourquoi Claude et ChatGPT se taisent par moments.",
+   "script": "DIAG_IA.sh",
+   "empreinte": "40a2351e3a35f0f2135290f22d1e21258aaf7498ded013229e0f5e955dcd059f",
    "serveurs": [
     "citadelle-2",
     "citadelle-chatgpt",
-    "citadelle-gemini"
+    "citadelle-gemini",
+    "aede-ia"
    ]
   }
  ]
