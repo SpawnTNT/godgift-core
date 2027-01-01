@@ -1,0 +1,13 @@
+# Tâche temporaire : lit la liste PUBLIQUE des citadelles, rien d'autre. Branche supprimée aussitôt.
+name: essai-id-mistral
+on: {push: {branches: [essai-id-mistral]}}
+permissions: {}
+jobs:
+  lire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - run: |
+          for p in 5.222.107.198 2.31.6.125 2.31.9.179; do
+            echo "phare $p"; curl -sS -m 20 "http://$p:8777/gg/presences" | grep -oE '2bd6[0-9a-f]{12,60}' | sort -u || true
+          done
