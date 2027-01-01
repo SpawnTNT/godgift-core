@@ -1,6 +1,6 @@
 """Relève PUBLIQUE du phare d'AEDE -> reseau.json (pour la page « Réseau GodGift en direct »).
 Aucune signature n'est faite ici ; les données sont celles que tout le monde peut lire au phare."""
-import json, os, re, sys, urllib.request
+import json, os, re, sys, time, urllib.request
 from datetime import datetime, timezone
 U, OUT = sys.argv[1].rstrip("/"), sys.argv[2]
 def lire(p, u=None, delai=15):
@@ -46,15 +46,77 @@ for v in ("http://5.222.107.198:8777", "http://2.31.6.125:8777", "http://2.31.9.
     except Exception as x:
         e["erreur"], e["vus"] = str(x)[:80], []
     out["liens"].append(e)
+# 01/01/2027 : tout relire chaque minute dépassait, vers 1 000 messages, les 60 lectures par dix minutes que le phare accorde à une adresse : les points nouveaux n'auraient plus été comptés.
+# Ce qui est déjà lu reste ici, à côté du relevé (jamais publié) ; on ne demande que la suite. Une lecture coupée garde ses pages et reprend à la minute suivante.
+LUS, GARDE, PAGES = OUT + ".lus", 7 * 86400, 40
+PHARES = os.environ.get("RELEVE_AUTRES_ESSAI", "http://5.222.107.198:8777,http://2.31.6.125:8777,http://2.31.9.179:8777").split(",")
+def vraie_arrivee(neufs):
+    """Un message passé par un autre phare n'arrive au principal qu'un quart d'heure plus tard : son heure est celle du premier phare qui l'a reçu, jamais celle écrite par le joueur."""
+    ecrit = lambda x: datetime.strptime(str(x["m"].get("t")), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+    tard = {}
+    for x in neufs:
+        try:
+            if time.time() - int(x["seq"]) / 1000 < 7200 and int(x["seq"]) / 1000 - ecrit(x) > 120: tard[x["e"]] = x
+        except (TypeError, ValueError):
+            pass
+    for u in PHARES if tard else ():
+        try:
+            d = int(min(ecrit(x) for x in tard.values()) * 1000) - 600000
+            for _ in range(5):
+                r = lire("/gg/relais?depuis=%d" % d, u, 5)
+                for y in r.get("messages") or []:
+                    x = tard.get(str(y.get("e")))
+                    if x and ecrit(x) * 1000 - 600000 <= int(y["seq"]) < x["seq"]: x["seq"] = int(y["seq"])
+                if len(r.get("messages") or []) < 200: break
+                d = int(r["curseur"])
+        except Exception:
+            pass  # un phare muet : l'heure du principal reste
+def relayer(limite=25):
+    try:
+        b = json.load(open(LUS, encoding="utf-8")); depuis, stock, l = int(b["depuis"]), str(b["stock"]), list(b["l"])
+    except (OSError, ValueError, KeyError, TypeError):
+        depuis, stock, l = 0, "", []
+    vus, avant_l, complet, erreur, fin = {x["e"] for x in l}, len(l), False, None, time.monotonic() + limite
+    try:
+        for _ in range(PAGES):
+            r = lire("/gg/relais?depuis=%d&stock=%s" % (depuis, stock))
+            s = re.sub(r"[^0-9a-f]", "", str(r.get("stock") or ""))[:32]
+            page = [x for x in r.get("messages") or [] if isinstance(x, dict) and isinstance(x.get("m"), dict)]
+            if stock and s != stock:  # relais recréé chez le phare : il ressert tout depuis le début, les empreintes écartent les doublons
+                depuis = 0
+            stock = s
+            for x in page:
+                if str(x.get("e")) not in vus:
+                    vus.add(str(x.get("e"))); l.append({"seq": x.get("seq"), "e": str(x.get("e")), "m": x["m"]})
+            suite, depuis = int(r.get("curseur") or 0) > depuis, max(depuis, int(r.get("curseur") or 0))
+            complet = not suite or len(r.get("messages") or []) < 200  # page incomplète : il n'y a pas de suite
+            if complet or time.monotonic() > fin:
+                break
+        if not complet: erreur = "lecture incomplète, suite à la minute suivante"
+    except Exception as e:
+        erreur = str(e)[:120]
+    vraie_arrivee(l[avant_l:])
+    vieux = datetime.fromtimestamp(time.time() - GARDE, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    l = [x for x in l if str(x["m"].get("t")) >= vieux]
+    with open(LUS + ".neuf", "w", encoding="utf-8") as f: json.dump({"depuis": depuis, "stock": stock, "l": l}, f, ensure_ascii=False)
+    os.replace(LUS + ".neuf", LUS)
+    return l, erreur
+def garder(fil, n=80, chacun=12, total=240):
+    """Les n derniers messages, et toujours : les derniers de chaque citadelle, les contrôles depuis 26 h et leurs réponses. Un joueur très actif n'efface plus les autres."""
+    fil = sorted(fil, key=lambda x: str(x["t"]), reverse=True)
+    h26 = datetime.fromtimestamp(time.time() - 26 * 3600, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    controles = {x["e"] for x in fil if x["type"] == "rejeu" and str(x["t"]) >= h26}
+    compte, pris = {}, set(range(min(n, len(fil))))
+    pris |= set([i for i, x in enumerate(fil) if x["e"] in controles or (x["vers"] and x["vers"] in controles)][:total - n])  # les contrôles d'abord
+    for i, x in enumerate(fil):
+        compte[x["de"]] = compte.get(x["de"], 0) + 1
+        if len(pris) < total and compte[x["de"]] <= chacun: pris.add(i)
+    return [fil[i] for i in sorted(pris)]
 lus = []
 try:
-    depuis = 0
-    for _ in range(20):  # pages de 200
-        r = lire("/gg/relais?depuis=%d" % depuis)
-        lus += r.get("messages") or []
-        if not r.get("messages") or r.get("curseur", 0) <= depuis:
-            break
-        depuis = r["curseur"]
+    lus, e = relayer()
+    if e:
+        out["relais_erreur"] = e  # dit, mais ce qui est déjà lu reste compté et montré
     for x in lus:
         m = x.get("m", {}) if isinstance(x, dict) else {}
         t = m.get("type", "?")
@@ -69,7 +131,7 @@ try:
         with open(OUT + ".empreintes", "w", encoding="utf-8") as f: json.dump(sorted([str(m["t"]), str(m["type"]), m["e"]] for m in out["fil"] if m["e"] and m["t"]), f)
     except OSError:
         pass  # le relevé ne dépend pas du journal
-    out["fil"] = sorted(out["fil"], key=lambda x: str(x["t"]), reverse=True)[:80]
+    out["fil"] = garder(out["fil"])
 except Exception as e:
     out["relais_erreur"] = str(e)[:120]
 try:

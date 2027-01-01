@@ -36,6 +36,7 @@ ecrit(B, "b", "Encore une idée"); relever(); c, s = journal(); L2 = lignes()
 ok("4 un message de plus : une ligne ajoutée à la fin, les anciennes inchangées", c == 0 and len(L2) == 4 and L2[:3] == L and "1 ajoutée" in s, (s, L2))
 env("phare")
 with contextlib.closing(PH._base_relais()) as db: db.execute("DELETE FROM m"); db.commit()  # le phare efface (7 jours passés)
+[os.remove(x) for x in [E.replace(".empreintes", ".lus")] if os.path.exists(x)]  # le relevé oublie lui aussi ce qui a sept jours (banc_releve.py)
 relever(); c, s = journal(); ok("5 le phare a effacé ses messages : le journal garde ses 4 lignes", c == 0 and lignes() == L2 and json.load(open(E)) == [], (s, lignes()))
 json.dump([["2026-12-31T04:00:00Z", "proposition", "ab" * 20], ["2026-12-31T04:00:01Z", "proposition", "cd" * 20, "en trop"], ["hier", "proposition", "ef" * 20], ["2026-12-31T04:00:02Z", "Un Texte Libre", "01" * 20],
            ["2026-12-31T04:00:03Z", "proposition", "pas une empreinte ; rm -rf /"], {"t": 1}, "x", None, ["2026-12-31T04:00:04Z", "proposition", "ab" * 20]], open(E, "w"))
