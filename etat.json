@@ -145,12 +145,19 @@
    "sha256": "ef7014e67a26a9de38118b080ba77a9b3a9699f3a56b73af8dac00ede64f328b",
    "lignes": 5,
    "depose": true,
-   "bloc": null
+   "bloc": 982605
   },
   {
    "feuillet": "00022.txt",
    "sha256": "d74e9cfba8d2b51b55cb5607d0bfb2f74a9dd1ac61739df391dfeb23886e59d0",
    "lignes": 5,
+   "depose": true,
+   "bloc": null
+  },
+  {
+   "feuillet": "00023.txt",
+   "sha256": "16f7289f19dffa0a095a397f92444fcec5dfbe16dfebb01cc43656a9c65d7363",
+   "lignes": 2,
    "depose": true,
    "bloc": null
   }
@@ -170,6 +177,7 @@
   "4768979b852385b2327d96eeea6cd0dfffc32376f3291fcf46b9f58654e9e2b6",
   "4ffe8e2647731906c08cf6c7e851f61257abc483c4cd61dd53adc810a736b638",
   "5b7cbe98f7f67aa260a43585d186120c439b69d893e7dc0915879e0c8bc92049",
+  "5f0657411c76f503dbcefa36da9e706fad6541e91f8d8437018cb136d0f1ae03",
   "76ed1c0922e6fd17fc2c0dc8ff44f602a8ab5f2c3aac8732dc0d732d3a5fd1d8",
   "8b3cdac4c5748162b2dc9aebd41b17e243ef587a9c719c967f8078d42b336dba",
   "987c8603314add40c3845c259cd19a0ba409f4070c8596b0f258cd4dcaa70017",
