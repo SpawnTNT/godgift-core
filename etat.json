@@ -166,14 +166,14 @@
    "sha256": "295761df564abf4d301d664d9cafe94db792c84ace6ca1c871a2834581ce4812",
    "lignes": 1,
    "depose": true,
-   "bloc": null
+   "bloc": 982638
   },
   {
    "feuillet": "00025.txt",
    "sha256": "a831521821bb1e168d7e9264bbeace8d3f794725f76c0a2a77340af0845173d8",
    "lignes": 4,
    "depose": true,
-   "bloc": null
+   "bloc": 982638
   },
   {
    "feuillet": "00026.txt",
@@ -223,6 +223,13 @@
    "lignes": 4,
    "depose": true,
    "bloc": null
+  },
+  {
+   "feuillet": "00033.txt",
+   "sha256": "d4e86118a26f9b8f9ddaebf74efe8d89600b21dd33fc7544b83499d095ad133c",
+   "lignes": 3,
+   "depose": true,
+   "bloc": null
   }
  ],
  "preuves": [
@@ -232,6 +239,7 @@
   "0d09a25e8eeaa38721a2acacabe8110f32081d03eca83cfb3d2af925da332942",
   "0e5a9566d8039274e95e8ca817265b4169df162904b746ac3907e292d465ce9e",
   "15c7ebb13d6078ffd10f575a619c3315977c35ea0943ba096829daa31f09eff9",
+  "16f09d1299bf1245eca43cf6f8be335e123698607503a02b681bf7254131e67e",
   "1bdcc28f4dfa0d8c3dbecc599f8a71acc119aa8015277c6573d8cf632144eb60",
   "23e05ab944cc0824481ea9d5d5ea3f94e0f8b8e2592cdacaf96cc2ea377f04f8",
   "281166b237c927b51f48b72a8d8efafe423db8d9ed5b64f3bf4793ee01515307",
@@ -272,6 +280,7 @@
   "c7f054575de0729b75624ce397a9aab0f5e862c1b52246694b0904f2b4ec293a",
   "c88f47b846d93390cf11c95658603019b4c6d29799776bb1df5ca7fbc38a58a9",
   "cac2eda5756a11c8dbce87626f89f79e69d954dce7d1d822fa032145aaf0e5a9",
+  "cc106e5b215d4d937a491049e20e0085db256f2fdd8e24b0e2e2a77ae80a0974",
   "ccd173321dc5c942103aa94db6d5ac6b1831dc2a703f85039775efb93973eeb2",
   "d417aeef0b470c8a4298dd1aa2596aa87abb810527c31051972b598d06392e54",
   "d8a06feb63b1a8e43ff85e02af25b9d96f243be7a996cf1de037b0ab3c09ec31",
