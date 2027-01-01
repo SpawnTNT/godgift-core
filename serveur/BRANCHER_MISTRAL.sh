@@ -45,7 +45,7 @@ visudo -cqf /etc/sudoers.d/aede-ia.neuf >/dev/null && mv /etc/sudoers.d/aede-ia.
 cat > $L/tour.py <<'EOS'
 # Un tour : lit la citadelle, pose UNE question à Mistral, range UN brouillon. Mistral ne reçoit aucun outil : il répond par un texte, rien d'autre.
 import json, os, re, subprocess, sys, time, urllib.error, urllib.request
-API, MODELES = "https://api.mistral.ai/v1", ("mistral-small-latest", "mistral-large-latest")  # le moins cher d'abord
+API, MODELES = "https://api.mistral.ai/v1", ("mistral-small-latest", "mistral-medium-latest", "mistral-large-latest")  # le moins cher d'abord
 I = "/var/lib/aede-ia"
 
 
@@ -80,8 +80,9 @@ def citadelle(*appels):
 
 def mistral(cle, invite):
     corps = {"messages": [{"role": "user", "content": invite}], "max_tokens": 1500, "response_format": {"type": "json_object"}}
-    dernier = "aucun modèle"
+    refus = []  # la raison de chaque modèle : un abonnement peut en ouvrir un et fermer l'autre
     for m in MODELES:
+        dernier = "sans réponse"
         for essai in range(2):
             try:
                 q = urllib.request.Request(API + "/chat/completions", json.dumps({**corps, "model": m}).encode(), {"content-type": "application/json", "accept": "application/json", "authorization": "Bearer " + cle})
@@ -95,16 +96,20 @@ def mistral(cle, invite):
                     raise ValueError("pas un objet")
                 return m, r
             except urllib.error.HTTPError as e:
-                e.read(2000)
-                dernier = f"{m} : réponse {e.code} de Mistral"
-                if e.code in (401, 403):
-                    raise RuntimeError(dernier + " (clé refusée ou accès coupé)") from None
+                try:
+                    dit = json.loads(e.read(2000)).get("message", "")
+                except (OSError, ValueError, AttributeError):
+                    dit = ""
+                dernier = f"réponse {e.code}" + (f", {dit[:120]}" if isinstance(dit, str) and dit and cle not in dit else "")
+                if e.code == 401:
+                    raise RuntimeError(f"{m} : {dernier} (clé refusée)") from None
                 if e.code not in (429, 500, 503):
                     break
             except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
-                dernier = f"{m} : {type(e).__name__}"
+                dernier = type(e).__name__
             time.sleep(20)
-    raise RuntimeError(dernier)
+        refus.append(f"{m} : {dernier}")
+    raise RuntimeError("\n".join(refus))
 
 
 def main():

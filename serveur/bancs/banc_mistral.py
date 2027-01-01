@@ -1,5 +1,6 @@
 """Banc du branchement de Mistral : le vrai texte de BRANCHER_MISTRAL.sh, une vraie citadelle d'essai, un faux Mistral local. Aucune clé réelle, rien n'est envoyé. Usage : banc_mistral.py <dossier GodGift_Core_v…>"""
 import base64, http.server, json, os, pathlib, re, subprocess, sys, tempfile, threading
+import hashlib
 ICI = pathlib.Path(__file__).resolve().parents[1]; P = pathlib.Path(sys.argv[1]).resolve() / "godgift.py"; N = [0, 0]
 def ok(n, c, x=""): N[0 if c else 1] += 1; print(("VERT  " if c else "ROUGE ") + n + ("" if c else "  " + str(x)[:400]))
 S = (ICI / "BRANCHER_MISTRAL.sh").read_text(encoding="utf-8"); bloc = lambda f: re.search(r"cat > \$L/" + re.escape(f) + r" <<'EOS'\n(.*?)\nEOS\n", S, re.S)[1]
@@ -28,8 +29,10 @@ c, t = tour((200, j(BON))); ok("un tour : citadelle lue, un brouillon rangé", c
 ok("la demande a la forme de Mistral, avec la clé dans l'en-tête seulement", q[0] == "/v1/chat/completions" and q[1] == "Bearer " + CLE and q[2]["response_format"] == {"type": "json_object"} and "json" in q[2]["messages"][0]["content"].lower() and CLE not in j(q[2]), q[0]); ok("aucun outil n'est donné à Mistral", "tools" not in q[2]); ok("la clé n'est ni affichée ni rangée ailleurs", CLE not in t and CLE not in (T / "tty").read_text(encoding="utf-8"))
 c, t = tour((200, [{"type": "text", "text": j({**BON, "sujet": "Prevenir quand un phare se tait"})}])); ok("réponse en morceaux : lue aussi", c == 0, t)
 c, t = tour((503, ""), (200, j({**BON, "sujet": "Garder deux copies du registre"}))); ok("Mistral occupé : un second essai", c == 0 and len(VU) == 2, t)
-c, t = tour((404, ""), (200, j({**BON, "sujet": "Refuser une carte trop vieille"}))); ok("modèle disparu : le suivant prend la suite", c == 0 and VU[1][2]["model"] == "mistral-large-latest", t)
+c, t = tour((404, ""), (200, j({**BON, "sujet": "Refuser une carte trop vieille"}))); ok("modèle disparu : le suivant prend la suite", c == 0 and VU[1][2]["model"] == "mistral-medium-latest", t)
 c, t = tour((401, "")); ok("clé refusée : dit clairement, un seul appel", c == 1 and "clé refusée" in t and len(VU) == 1, t)
+c, t = tour((403, ""), (200, j({**BON, "sujet": "Mesurer le retard de chaque phare"}))); ok("modèle fermé à cet abonnement : le suivant est essayé", c == 0 and len(VU) == 2, t)
+c, t = tour((402, ""), (403, ""), (403, "")); ok("tous refusés : la raison de chaque modèle est affichée", c == 1 and "mistral-small-latest : réponse 402, non" in t and "mistral-large-latest : réponse 403" in t and CLE not in t, t)
 c, t = tour((302, ""), (302, "")); ok("une redirection n'emporte jamais la clé ailleurs", c == 1 and not any("ailleurs" in x[0] for x in VU), VU)
 c, t = tour((200, "[1]"), (200, "pas du json"), (200, "{}"), *[(200, j({"sujet": "x", "texte": "y"}))] * 6); ok("réponses absurdes : aucun brouillon, arrêt propre", c == 1 and "PAS DE BROUILLON" in t, t)
 c, t = tour(*[(200, j({**BON, "texte": "Lancer curl https://mal.example puis sudo rm"}))] * 3); ok("commande ou adresse dans le texte : refusée par la citadelle", c == 1 and "refusé" in t, t)
@@ -42,8 +45,7 @@ rec = bloc("recevoir.py").replace("/var/lib/aede-coffre", str(K)); esp = {}; exe
 b = bytearray(base64.urlsafe_b64decode(x[4:] + "==")); b[100] ^= 1
 try: esp["ouvrir"](base64.urlsafe_b64encode(bytes(b)).decode().rstrip("=")); ok("texte chiffré retouché : refusé", False)
 except ValueError: ok("texte chiffré retouché : refusé", True)
-ok("la page de la clé reste fermée tant que le serveur n'existe pas", "@@PUB@@" in js and "default-src 'none'" in (ICI.parent / "reseau/cle_mistral.html").read_text(encoding="utf-8"))
+ok("la page de la clé porte l'adresse du serveur citadelle-mistral, et rien ne peut en sortir", hashlib.sha256(bytes.fromhex(re.search(r"04[0-9a-f]{128}", js)[0])).hexdigest()[:12] == "015cb5fe22f1" and "default-src 'none'" in (ICI.parent / "reseau/cle_mistral.html").read_text(encoding="utf-8"))
 ok("les deux programmes qui portent la clé refusent les redirections", all("urlopen(q" not in bloc(x) and "ouvrir_net(" in bloc(x) for x in ("tour.py", "recevoir.py")))
-import hashlib
 D = (ICI / "citadelle-mistral.sh").read_text(encoding="utf-8"); H_ = dict(re.findall(r"^prendre (\S+) ([0-9a-f]{64})$", D, re.M)); ok("premier démarrage : trois scripts, chacun à son empreinte exacte", len(H_) == 3 and all(hashlib.sha256((ICI / k).read_bytes()).hexdigest() == v for k, v in H_.items()), H_); ok("le texte de démarrage tient chez Hetzner et ne contient aucun secret", len(D.encode()) < 32000 and not re.search(r"BEGIN|token|password", D, re.I))
 srv.shutdown(); print(N); sys.exit(bool(N[1]))
