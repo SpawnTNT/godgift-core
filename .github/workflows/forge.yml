@@ -1,0 +1,28 @@
+# La forge (01/01/2027, demande d'Arthur) : rejoue les attaques écrites par les IA et les joueurs, et attaque au hasard, toute seule. Aucun jeton d'IA, aucune clé, aucun serveur touché.
+# Une attaque est une suite de nombres : rien de ce qui vient du réseau n'est exécuté. Le résultat va sur la branche « forge ». Une percée ouvre UN ticket sans détail (le dépôt est public).
+# GitHub lance la minuterie quand il peut : compter une à plusieurs heures entre deux épreuves.
+name: forge
+on:
+  schedule: [{cron: "23 * * * *"}]
+  workflow_dispatch:
+  push: {branches: [main], paths: [forge/**, reseau/chantiers.json, .github/workflows/forge.yml]}
+permissions: {contents: write, issues: write}
+concurrency: {group: forge, cancel-in-progress: false}
+jobs:
+  epreuve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - name: Rejouer et attaquer
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          git fetch -q --depth 1 origin donnees && git show FETCH_HEAD:reseau.json > /tmp/reseau.json
+          git fetch -q --depth 1 origin forge 2>/dev/null && git show FETCH_HEAD:forge.json > /tmp/forge.json || echo "première épreuve"
+          r=0; timeout 900 node forge/epreuve.mjs /tmp/reseau.json /tmp/forge.json 150000 || r=$?
+          [ $r = 0 ] || [ $r = 3 ] || { echo "épreuve en panne ($r)"; exit 1; }
+          mkdir /tmp/f; cd /tmp/f; git init -q -b forge; git config user.name forge-reseau; git config user.email forge@users.noreply.github.com; cp /tmp/forge.json .; git add forge.json; git commit -qm "epreuve $(date -u +%FT%TZ)"
+          git remote add origin "$(git -C "$GITHUB_WORKSPACE" remote get-url origin)"; git config http.https://github.com/.extraheader "$(git -C "$GITHUB_WORKSPACE" config --get http.https://github.com/.extraheader)"; git push -qf origin forge
+          titre="Forge : une pièce a cédé"; n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --json number,title,author -q ".[]|select(.title==\"$titre\" and (.author.login|test(\"github-actions\")))|.number" | head -1)
+          if [ $r = 3 ] && [ -z "$n" ]; then gh issue create -R "$GITHUB_REPOSITORY" --title "$titre" --body "La machine a percé une pièce, ou ne voit plus un de ses sabotages. Le détail se rejoue chez nous, il n'est pas écrit ici." --assignee SpawnTNT; fi
+          if [ $r = 0 ] && [ -n "$n" ]; then gh issue close "$n" -R "$GITHUB_REPOSITORY" --comment "La pièce tient de nouveau."; fi
