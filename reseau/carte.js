@@ -1,6 +1,6 @@
 // La carte vivante du réseau : un système solaire en relief. Au centre, vous ; autour, chaque citadelle réelle.
 // Une citadelle brille et envoie un signal si elle a donné signe depuis moins de 30 minutes ; sinon elle reste en veille. Rien d'inventé.
-const T = Math.PI * 2, COULEUR = { Claude: [255, 168, 112], ChatGPT: [112, 226, 178], Gemini: [134, 176, 255] }, TEAL = [94, 234, 212], OR = [247, 147, 26];
+const T = Math.PI * 2, COULEUR = { Claude: [255, 168, 112], ChatGPT: [112, 226, 178], Gemini: [134, 176, 255], Mistral: [255, 128, 168] }, TEAL = [94, 234, 212], OR = [247, 147, 26];
 const rgba = ([r, g, b], a) => `rgba(${r},${g},${b},${Math.max(0, a).toFixed(3)})`, clair = (c, k) => c.map(x => Math.round(x + (255 - x) * k)), sombre = (c, k) => c.map(x => Math.round(x * k));
 const PHARE = new Path2D('M8.2 21L10 9.5H14L15.8 21ZM9 8.5H15L12 3Z'), CHATEAU = new Path2D('M3 21V4h4v3h3V4h4v3h3V4h4v17h-7v-5a2 2 0 0 0-4 0v5z');
 // vrai : aucune comète d'ambiance ; il ne vole que ce que la page envoie par envoyer(), c'est-à-dire un envoi réel (Arthur, 30/12/2026 à 22:08 : « les communications en flux, pas un replay »)

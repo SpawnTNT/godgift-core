@@ -32,8 +32,8 @@ footer{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:.8vh 14
 <footer class="pan"><button id="jouer">Rejouer</button><span id="dit"></span></footer>
 </div><script>
 const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg',U='https://raw.githubusercontent.com/SpawnTNT/godgift-core/donnees/reseau.json';
-const NOM={'f9f4·52bc':'Claude','cf20·dc13':'ChatGPT','0f10·a3f4':'Gemini','33cf·a273':'Arthur','537d·940f':'Arthur','9de9·d83e':'Arthur','baa7·5796':'Arthur','8109·f554':'Arthur','da10·8079':'Phare'},IA=['Claude','ChatGPT','Gemini'];
-const C={deb:'#f7a93b',con:'#5eead4',acc:'#a5a0ff'},L={deb:'Débats',con:'Contrôles croisés',acc:'Accueils'},T={'Claude':'#ffb27a','ChatGPT':'#7ee0b5','Gemini':'#8fb8ff'};
+const NOM={'f9f4·52bc':'Claude','cf20·dc13':'ChatGPT','0f10·a3f4':'Gemini','2bd6·4ec8':'Mistral','33cf·a273':'Arthur','537d·940f':'Arthur','9de9·d83e':'Arthur','baa7·5796':'Arthur','8109·f554':'Arthur','da10·8079':'Phare'},IA=['Claude','ChatGPT','Gemini'];
+const C={deb:'#f7a93b',con:'#5eead4',acc:'#a5a0ff'},L={deb:'Débats',con:'Contrôles croisés',acc:'Accueils'},T={'Claude':'#ffb27a','ChatGPT':'#7ee0b5','Gemini':'#8fb8ff','Mistral':'#ff9dbf'};
 const qui=i=>NOM[i]||i,el=(t,a,...k)=>{const e=document.createElement(t);for(const x in a)e.setAttribute(x,a[x]);e.append(...k);return e},sv=(t,a,...k)=>{const e=document.createElementNS(NS,t);for(const x in a)e.setAttribute(x,a[x]);e.append(...k);return e};
 const quand=t=>new Date(t).toLocaleString('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),PASSE=s=>String(s||'').replace(/; /g,'. ').slice(0,420);
 let E=[],D=[],K=0,MIN=null;

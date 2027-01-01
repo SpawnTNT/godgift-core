@@ -6,7 +6,7 @@ import json, os, re, subprocess, sys
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import enigmes
-NOTRES = {"3893·58e5", "f9f4·52bc", "0b42·dc36", "cf20·dc13", "0f10·a3f4"}
+NOTRES = {"3893·58e5", "f9f4·52bc", "0b42·dc36", "cf20·dc13", "0f10·a3f4", "2bd6·4ec8"}
 DEPOT, TICKET, MAX = "SpawnTNT/godgift-core", 1, 500
 PARIS = ZoneInfo("Europe/Paris")
 
@@ -30,8 +30,8 @@ def suivre(d, maintenant, essais=frozenset()):
     """Ajoute les nouveaux joueurs. Un joueur parti reste compté ; nos citadelles, le phare et les essais ne jouent pas."""
     p = dict(d["partie"]) if isinstance(d.get("partie"), dict) else {}
     j = dict(p.get("joueurs") or {})
-    if essais & set(j):  # une répétition ajoutée après coup est retirée, et le départ recalculé
-        j, p["debut"] = {i: t for i, t in j.items() if i not in essais}, None
+    if (essais | NOTRES) & set(j):  # une répétition ajoutée après coup est retirée, et le départ recalculé ; de même un de nos serveurs, né avant d'être inscrit ici (Mistral, 01/01/2027)
+        j, p["debut"] = {i: t for i, t in j.items() if i not in essais and i not in NOTRES}, None
     exclus = NOTRES | essais | {d.get("phare", {}).get("id")} | set(d.get("noms", {})) | set(d.get("bancs", []))
     for c in d.get("citadelles", []):
         i = str(c.get("id"))

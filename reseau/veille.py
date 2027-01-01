@@ -2,7 +2,7 @@
 Usage : veille.py reseau.json     Essai sans rien envoyer : VEILLE_A_BLANC=1"""
 import json, os, subprocess, sys, time
 from datetime import datetime, timezone
-PERMANENTES = {"f9f4·52bc": "Citadelle-2", "cf20·dc13": "ChatGPT", "0f10·a3f4": "Gemini"}
+PERMANENTES = {"f9f4·52bc": "Citadelle-2", "cf20·dc13": "ChatGPT", "0f10·a3f4": "Gemini", "2bd6·4ec8": "Mistral"}
 DEPOT, TITRE = "SpawnTNT/godgift-core", "Alerte réseau GodGift"
 
 
