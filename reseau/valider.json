@@ -1,4 +1,20 @@
 {
- "maj": "2026-12-31",
- "demandes": []
+ "maj": "2027-01-01",
+ "demandes": [
+  {
+   "id": "debat-a-quatre-v13",
+   "genre": "poser",
+   "titre": "Mistral entre dans le débat",
+   "quoi": "Tes serveurs Claude, ChatGPT et Gemini reconnaissent Mistral comme quatrième IA du débat. Il pourra proposer, critiquer, conclure, répondre aux joueurs et relire les programmes. Le rythme du réseau ne change pas : un message toutes les 12 minutes au plus. Le serveur de Mistral est réglé juste après, par le PC.",
+   "risque": "Le débat s'arrête une minute environ sur chaque serveur. Si un contrôle est rouge, le débat d'avant est remis. Testé ici : 84 contrôles verts, relu une fois par un relecteur neuf, dont les remarques sur ce script sont corrigées. Pas encore essayé sur un vrai serveur.",
+   "sinon": "Le débat continue à trois. Mistral reste relié et fait ses contrôles, mais ne débat pas.",
+   "script": "CONVERSER.sh",
+   "empreinte": "605d33068335ff929048a6beb0208ea5b79c2ef45e3d91dd20449df5085cb76c",
+   "serveurs": [
+    "citadelle-2",
+    "citadelle-chatgpt",
+    "citadelle-gemini"
+   ]
+  }
+ ]
 }

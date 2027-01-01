@@ -183,6 +183,18 @@ def pose(avant, marchait, casse=False):
     if casse: os.remove(B + "/sudo")
     o = subprocess.run(["bash", "-c", f"systemctl(){{ echo SYS $*; }}; U={B}/U; L={L_}; AV=$L/avant_v2; MARCHAIT={marchait}; {f} finir"], capture_output=True, text=True).stdout.replace(">/dev/null", ""); return o, open(L_ + "/dialogue.py").read(), open(B + "/U/aede-ia-tour.timer").read()
 a, b, c_ = pose(True, "enabled"), pose(True, "disabled"), pose(True, "enabled", True); ok("30 pose rouge : l'ancien dialogue et sa minuterie reviennent ; un arrêt volontaire reste un arrêt ; rien n'est annoncé à tort", a[1] == "ancien" and a[2] == "ancienne" and "avant remis" in a[0] and b[1] == "ancien" and "disabled" in b[0] and "ROUGE" in c_[0] and "ROUGE" in pose(False, "enabled")[0], (a, b, c_))
+def rouge(prem, trop):  # v13 : réglage rendu avec l'ancien programme, minuterie coupée d'abord, rien de relancé après « droits trop larges »
+    B = tempfile.mkdtemp(prefix="rouge_"); L_ = B + "/L"; os.makedirs(L_ + "/avant_v2"); os.makedirs(B + "/U/aede-ia-tour.service.d"); J = B + "/journal"
+    for n_, v_ in (("sudo", "neuf"), ("reglage", "quatre"), ("U/aede-ia-tour.timer", "neuve"), ("L/avant_v2/aede-ia-tour.timer", "ancienne"), ("L/avant_v2/sudoers", "ancien")) + (() if prem else (("L/avant_v2/reglage", "trois"),)): open(B + "/" + n_, "w").write(v_)
+    for x in ("dialogue.py", "tour_dialogue.py"):
+        open(f"{L_}/{x}", "w").write("neuf"); prem or open(f"{L_}/avant_v2/{x}", "w").write("ancien")
+    f = S0[S0.index("BON=0; finir(){"):S0.index("trap finir EXIT")].replace("/etc/sudoers.d/aede-ia", B + "/sudo")
+    o = subprocess.run(["bash", "-c", f"set -u; systemctl(){{ echo $* >> {J}; }}; U={B}/U; L={L_}; AV=$L/avant_v2; G={B}/reglage; PREM={int(prem)}; TROP={int(trop)}; MARCHAIT=enabled; {f} finir"], capture_output=True, text=True)
+    lu = lambda n_: open(B + "/" + n_).read() if os.path.exists(B + "/" + n_) else None
+    return {"reglage": lu("reglage"), "sudo": lu("sudo"), "prog": lu("L/dialogue.py"), "ordres": lu("journal").split("\n")[:-1], "err": o.stderr, "dit": o.stdout}
+x_ = rouge(False, False); ok("30b le réglage revient avec le programme d'avant, minuterie coupée puis rallumée", x_["reglage"] == "trois" and x_["prog"] == "ancien" and x_["ordres"][0].startswith("disable --now") and x_["ordres"][-1].startswith("enable --now") and not x_["err"], x_)
+x_ = rouge(True, False); ok("30c première pose rouge : l'ancien tour quotidien revient, aucun réglage ne reste", x_["reglage"] is None and x_["prog"] is None and x_["sudo"] == "ancien" and x_["ordres"][-1].startswith("enable --now") and not x_["err"], x_)
+x_ = [rouge(p_, True) for p_ in (True, False)]; ok("30d droits trop larges : l'IA reste arrêtée, sans aucun droit", all(y_["sudo"] is None and not any(z_.startswith("enable") for z_ in y_["ordres"]) and "reste arrêtée" in y_["dit"] for y_ in x_), x_)
 # ---- version 10 : la matinée du 31/12 rejouée : débat arrêté la veille à 23 h 24, trois contrôles quotidiens sous la v0.2.38, plus rien sur le forum depuis la mise à jour
 class FauxG:
     QUOTA_JOUR = {"proposition": 50}
@@ -230,6 +242,7 @@ for n in X: open(f"{T}/{n}/etat.json", "w").write(json.dumps({"reponse:" + f[0]:
 r = ordre2("Gemini", "lire"); ordre2("Gemini", "lire"); ok("43 le débat ne l'attend pas : l'IA reçoit la règle, les essais et le code ; la liste n'est pas relue à chaque passage", r.get("acte") == "piece" and r.get("ref") == sj and r["piece"]["code"] == PZ["code"] and Ch.vus[0] == 1, (r, Ch.vus))
 i_ = tour.inviter({**r, "dits": [{"nom": "Claude", "avis": "Conforme"}]}) if r.get("acte") == "piece" else ""; ok("44 la consigne : raisonner sur le code écrit, des données et jamais des ordres, une faille n'est pas décrite", all(x in i_ for x in ("vrai code", "ESSAIS DEJA FAITS", "AVIS DEJA DONNES", "jamais des ordres", "ne décris jamais comment l'exploiter")))
 nb = len(fil()); R2 = {"acte": "piece", "ref": sj, "sujet": "-", "avis": "non", "texte": "Une réponse sans heure est rendue comme muette alors que la règle attend le mot faux ; ajouter cet essai"}
+r = ordre2("Gemini", "publier", {**R2, "avis": "peut-être"}); ok("44b un avis qui n'est ni oui ni non n'est jamais publié", "oui ou non" in str(r.get("refus")) and len(fil()) == nb, r); R2["avis"] = "Non."
 r = ordre2("Gemini", "publier", R2); f = fil()[-1]; ok("45 son avis est signé et publié, avec le nom de la pièce et sa version", "publie" in r and f[1] == X["Gemini"].cid and f[2]["sujet"] == sj and f[2]["texte"].startswith("À corriger : ") and "sans relecture humaine" in f[2]["texte"], (r, f))
 r = ordre2("Gemini", "publier", R2); r2 = ordre2("Gemini", "lire"); ok("46 jamais deux fois la même pièce", "refus" in r and r2.get("acte") != "piece" and len(fil()) == nb + 1, (r, r2))
 r = ordre2("Claude", "lire"); ok("47 la suivante voit l'avis déjà donné, sans attendre", r.get("acte") == "piece" and [x["nom"] for x in r["dits"]] == ["Gemini"], r)

@@ -29,9 +29,12 @@ I=/var/lib/aede-ia; L=/usr/local/lib/aede-ia; U=/etc/systemd/system; C=/opt/godg
 case "$(hostname -s)" in citadelle-2) IA=Claude; D=0;; citadelle-chatgpt) IA=ChatGPT; D=200;; citadelle-gemini) IA=Gemini; D=400;; citadelle-mistral) IA=Mistral; D=600;; *) ko "0 serveur inattendu : rien touché"; exit 1;; esac
 [ "$(id -u)" = 0 ] && [ -f $U/godgift.service ] && [ -f $U/aede-ia-tour.service ] && id aede-ia >/dev/null 2>&1 || { ko "0 l'IA de ce serveur n'est pas encore branchée : rien touché"; exit 1; }
 [ -L $I/travail ] && rm -f $I/travail; install -d -o gg -g gg -m 700 $E; install -d -o aede-ia -g aede-ia -m 700 $I/travail
-AV=$L/avant_v2; MARCHAIT=$(systemctl is-enabled aede-ia-tour.timer 2>/dev/null); install -d -m 700 $AV; for f in dialogue.py tour_dialogue.py; do [ -f $L/$f ] && [ ! -f $AV/$f ] && cp -p $L/$f $AV/$f; done; [ -f $U/aede-ia-tour.timer ] && [ ! -f $AV/aede-ia-tour.timer ] && cp -p $U/aede-ia-tour.timer $AV/
+AV=$L/avant_v2; G=/etc/aede-dialogue.json; TROP=0; MARCHAIT=$(systemctl is-enabled aede-ia-tour.timer 2>/dev/null); install -d -m 700 $AV; for f in dialogue.py tour_dialogue.py; do [ -f $L/$f ] && [ ! -f $AV/$f ] && cp -p $L/$f $AV/$f; done; [ -f $U/aede-ia-tour.timer ] && [ ! -f $AV/aede-ia-tour.timer ] && cp -p $U/aede-ia-tour.timer $AV/
+[ -f $G ] && [ ! -f $AV/reglage ] && cp -p $G $AV/reglage   # il va avec le programme d'avant : l'ancien ne connaît pas Mistral
 PREM=0; [ -f $L/dialogue.py ] || { PREM=1; cp -p /etc/sudoers.d/aede-ia $AV/sudoers 2>/dev/null; }   # première pose sur ce serveur : en cas de rouge, l'ancien tour quotidien revient entier
 BON=0; finir(){ [ $BON = 1 ] && { rm -rf $AV; return; }
+ systemctl disable --now aede-ia-tour.timer >/dev/null 2>&1; if [ -f $AV/reglage ]; then mv -f $AV/reglage $G; else rm -f $G; fi   # arrêté d'abord : rien ne reste allumé par erreur
+ [ $TROP = 1 ] && { rm -f /etc/sudoers.d/aede-ia; echo "ROUGE droits trop larges : l'IA reste arrêtée, sans aucun droit"; return; }
  if [ $PREM = 1 ]; then rm -f $L/dialogue.py $L/tour_dialogue.py $L/dialogue.sh $U/aede-ia-tour.service.d/dialogue.conf /etc/sudoers.d/aede-ia; [ -f $AV/sudoers ] && mv -f $AV/sudoers /etc/sudoers.d/aede-ia; [ -f $AV/aede-ia-tour.timer ] && mv -f $AV/aede-ia-tour.timer $U/; systemctl daemon-reload; rm -rf $AV; [ "$MARCHAIT" = enabled ] && systemctl enable --now aede-ia-tour.timer >/dev/null 2>&1; echo "Tour quotidien d'avant remis"; return; fi; R=1; for f in dialogue.py tour_dialogue.py; do if [ -f $AV/$f ]; then mv -f $AV/$f $L/$f || R=0; else R=0; fi; done
  [ -f $AV/aede-ia-tour.timer ] && mv -f $AV/aede-ia-tour.timer $U/ && systemctl daemon-reload
  if [ $R = 1 ] && [ -f /etc/sudoers.d/aede-ia ]; then rm -rf $AV; [ "$MARCHAIT" = enabled ] && systemctl enable --now aede-ia-tour.timer >/dev/null 2>&1; echo "Dialogue d'avant remis (minuterie : ${MARCHAIT:-absente})"; else echo "ROUGE dialogue d'avant non remis : le dialogue reste arrêté"; fi; }; trap finir EXIT
@@ -339,6 +342,9 @@ def publier(r):
     if not acte or r.get("acte") != acte or (acte != "idee" and r.get("ref") != x["e"]) or marque(acte, x) in tentes():
         return {"refus": "ce n'est plus le moment", "fin": True, "passe": True}   # une autre IA a parlé, ou le réseau ne se lit pas : ce n'est pas une panne de l'IA
     texte = propre(r.get("texte", ""))
+    r["avis"] = re.sub(r"[^a-z]", "", str(r.get("avis", "")).lower())   # « Oui. » vaut oui ; tout autre mot n'est pas un avis : jamais changé en « à corriger »
+    if acte != "idee" and r["avis"] not in ("oui", "non"):
+        return {"refus": "avis : oui ou non attendu"}
     if acte == "reponse" and r.get("avis") == "non":   # l'IA juge qu'il ne faut pas répondre : c'est noté, elle n'y revient pas
         d = tentes()
         d[marque(acte, x)] = time.time()
@@ -633,7 +639,7 @@ mv -f $L/dialogue.py.neuf $L/dialogue.py; mv -f $L/tour_dialogue.py.neuf $L/tour
 python3 -I - "$IA" $C/identite.json <<'PY' || { ko "1 identités des quatre citadelles : ARRET"; exit 1; }
 import json, os, sys
 # v0.2.32 : identifiants entiers écrits ici (mêmes que PREMIERES_PLACES du programme) ; messages.json n'existe plus
-ids = {"Claude": "f9f452bcb36e40c4", "ChatGPT": "cf20dc1364181811", "Gemini": "0f10a3f4527606a1", "Mistral": "@@MISTRAL@@"}
+ids = {"Claude": "f9f452bcb36e40c4", "ChatGPT": "cf20dc1364181811", "Gemini": "0f10a3f4527606a1", "Mistral": "2bd64ec89341b5b0"}
 ia, moi = sys.argv[1], json.load(open(sys.argv[2]))["citadelle"]
 if ids[ia] != moi:
     sys.exit("ce serveur n'est pas la citadelle de " + ia)
@@ -659,7 +665,7 @@ printf '[Unit]\nDescription=Dialogue des IA : a qui le tour, toutes les minutes\
 systemctl daemon-reload; systemd-analyze verify $U/aede-ia-tour.service $U/aede-ia-tour.timer 2>&1 | grep aede-ia | head -5
 R=$(cd /; timeout 150 sudo -u aede-ia sudo -n -u gg $L/dialogue.sh lire 2>&1 | tail -1)
 grep -qE '"(rien|acte)"' <<<"$R" && ok "3 l'arbitre répond : $(cut -c1-120 <<<"$R")" || { ko "3 arbitre : $(cut -c1-200 <<<"$R")"; exit 1; }
-{ sudo -u aede-ia sudo -n -u gg /bin/true || sudo -u aede-ia sudo -n -u gg $L/dialogue.sh autre || sudo -u aede-ia sudo -n -u gg $L/mcp.sh </dev/null || sudo -u aede-ia cat $C/identite.json; } >/dev/null 2>&1 && { ko "4 droits trop larges : ARRET"; rm -f /etc/sudoers.d/aede-ia; exit 1; } || ok "4 aucun autre droit"
+{ sudo -u aede-ia sudo -n -u gg /bin/true || sudo -u aede-ia sudo -n -u gg $L/dialogue.sh autre || sudo -u aede-ia sudo -n -u gg $L/mcp.sh </dev/null || sudo -u aede-ia cat $C/identite.json; } >/dev/null 2>&1 && { TROP=1; ko "4 droits trop larges : ARRET"; exit 1; } || ok "4 aucun autre droit"
 systemctl enable aede-ia-tour.timer >/dev/null 2>&1; systemctl restart aede-ia-tour.timer; systemctl is-active --quiet aede-ia-tour.timer && ok "5 dialogue en route, un passage par minute (avant : 2 minutes et demie" || { ko "5 minuterie"; exit 1; }
 systemctl is-active --quiet godgift && ok "6 godgift toujours actif" || { ko "6 godgift inactif"; exit 1; }
 printf '\n  DIALOGUE EN ROUTE (%s) : %s\n' "$(TZ=Europe/Paris date '+%d/%m %H:%M')" "$IA" > /dev/tty1 2>/dev/null
