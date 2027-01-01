@@ -1,21 +1,4 @@
 {
  "maj": "2027-01-01",
- "demandes": [
-  {
-   "id": "diag-ia-v1",
-   "genre": "poser",
-   "titre": "Audit : pourquoi le débat ralentit",
-   "quoi": "Lecture seule sur les serveurs de Claude, ChatGPT et Gemini : réussites et échecs de leurs questions heure par heure, dernier message d'erreur, état de la minuterie. aede-ia recopie les trois comptes rendus dans ton Drive, et Claude les lit.",
-   "risque": "Aucun changement et aucune question posée aux IA. Les clés ne sont ni lues ni affichées. Essayé ici avec un faux site, pas encore sur un vrai serveur.",
-   "sinon": "Le débat continue au ralenti, sans que l'on sache pourquoi Claude et ChatGPT se taisent par moments.",
-   "script": "DIAG_IA.sh",
-   "empreinte": "40a2351e3a35f0f2135290f22d1e21258aaf7498ded013229e0f5e955dcd059f",
-   "serveurs": [
-    "citadelle-2",
-    "citadelle-chatgpt",
-    "citadelle-gemini",
-    "aede-ia"
-   ]
-  }
- ]
+ "demandes": []
 }

@@ -45,6 +45,8 @@ ok("un joueur écrit 150 fois : le contrôle du jour et sa confirmation restent 
 ok("les douze derniers de chaque autre citadelle restent, les 80 derniers aussi", par("1111·2222") == 12 and par("7b8f·6930") == 80, (par("1111·2222"), par("7b8f·6930")))
 ok("le fil reste du plus récent au plus ancien, et borné", [x["t"] for x in F] == sorted((x["t"] for x in F), reverse=True) and len(F) <= 240, len(F))
 ok("un message de plus de sept jours n'est plus compté", par("2222·3333") == 0 and tot(d) == 173, tot(d))
+p0 = msg("aaaabbbbccccdddd", iso(5 * 86400), typ="rejeu", verdict="VERT"); msg("bbbbccccddddeeee", iso(50), "Contrôle croisé entre citadelles", reponse_a=p0); [msg("aaaabbbbccccdddd", iso(4 * 86400 - i)) for i in range(20)]
+ok("une réponse affichée garde le message auquel elle répond, même vieux de cinq jours", p0 in {x["e"] for x in tour()["fil"]})
 for j in range(25): [msg("%04x555566667777" % (j + 1), iso(900 - i)) for i in range(12)]
 F = tour()["fil"]; ok("vingt-cinq joueurs actifs : le contrôle du jour et sa confirmation restent, 240 au plus", c in {x["e"] for x in F} and any(x["vers"] == c for x in F) and len(F) <= 240, len(F))
 # un message passé par un phare de secours : l'heure retenue est celle de ce phare
@@ -58,4 +60,11 @@ def seqs(): return {x["e"]: x["seq"] for x in json.load(open(OUT + ".lus"))["l"]
 e1, e2, e3 = msg("aaaa000000000000", iso(900)), msg("aaaa000000000000", iso(905)), msg("aaaa000000000000", iso(5)); [M[k].update(seq=ms(k0)) for k, k0 in ((-3, 30), (-2, 29), (-1, 4))]
 AU = [{"seq": ms(899), "e": e1}, {"seq": ms(9999), "e": e2}]; tour(); q = seqs()
 ok("secours : l'arrivée retenue est celle du phare qui l'a reçu", q[e1] == AU[0]["seq"], q[e1]); ok("une heure impossible (avant l'écriture) est ignorée", q[e2] == M[-2]["seq"]); ok("un message direct garde son heure", q[e3] == M[-1]["seq"])
+# phare muet puis revenu, phare lent, message antidaté
+E["lent"] = 0; do0 = S2.do_GET
+def lent(self): time.sleep(E["lent"]); do0(self)
+S2.do_GET = lent
+e4 = msg("aaaa000000000000", iso(300)); M[-1]["seq"] = ms(3); os.environ["RELEVE_AUTRES_ESSAI"] = "http://127.0.0.1:9"; tour(); ok("phare de secours muet : l'heure du principal, pour l'instant", seqs()[e4] == M[-1]["seq"])
+AU = [{"seq": ms(299), "e": e4}]; os.environ["RELEVE_AUTRES_ESSAI"] = "http://127.0.0.1:%d" % Z.server_port; tour(); ok("il revient : la bonne heure est retrouvée à la minute suivante", seqs()[e4] == AU[0]["seq"], seqs()[e4])
+e5 = msg("aaaa000000000000", iso(300)); M[-1]["seq"] = ms(2); AU = []; E["lent"] = 6; os.environ["RELEVE_AUTRES_ESSAI"] = ",".join(["http://127.0.0.1:%d" % Z.server_port] * 3); t0 = time.time(); d = tour(); dt = time.time() - t0; ok("trois phares lents : le relevé finit et garde tout", dt < 45 and e5 in seqs() and "relais_erreur" not in d, dt)
 print(f"BANC RELEVE : {n - mal}/{n} {'ROUGE' if mal else 'VERT'}"); sys.exit(bool(mal))

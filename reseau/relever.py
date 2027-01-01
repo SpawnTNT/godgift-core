@@ -50,33 +50,38 @@ for v in ("http://5.222.107.198:8777", "http://2.31.6.125:8777", "http://2.31.9.
 # Ce qui est déjà lu reste ici, à côté du relevé (jamais publié) ; on ne demande que la suite. Une lecture coupée garde ses pages et reprend à la minute suivante.
 LUS, GARDE, PAGES = OUT + ".lus", 7 * 86400, 40
 PHARES = os.environ.get("RELEVE_AUTRES_ESSAI", "http://5.222.107.198:8777,http://2.31.6.125:8777,http://2.31.9.179:8777").split(",")
-def vraie_arrivee(neufs):
-    """Un message passé par un autre phare n'arrive au principal qu'un quart d'heure plus tard : son heure est celle du premier phare qui l'a reçu, jamais celle écrite par le joueur."""
+def vraie_arrivee(l, limite=12):
+    """Un message passé par un autre phare n'arrive au principal qu'un quart d'heure plus tard : son heure est celle du premier phare qui l'a reçu, jamais celle écrite par le joueur.
+    Douze secondes au plus en tout ; un phare muet : on retente à la minute suivante, pendant deux heures. « h » : heure contrôlée chez tous."""
     ecrit = lambda x: datetime.strptime(str(x["m"].get("t")), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
-    tard = {}
-    for x in neufs:
+    tard, fin, tous = {}, time.monotonic() + limite, True
+    for x in l:
         try:
-            if time.time() - int(x["seq"]) / 1000 < 7200 and int(x["seq"]) / 1000 - ecrit(x) > 120: tard[x["e"]] = x
+            if not x.get("h") and time.time() - int(x["seq"]) / 1000 < 7200 and int(x["seq"]) / 1000 - ecrit(x) > 120: tard[x["e"]] = x
         except (TypeError, ValueError):
             pass
     for u in PHARES if tard else ():
         try:
-            d = int(min(ecrit(x) for x in tard.values()) * 1000) - 600000
-            for _ in range(5):
-                r = lire("/gg/relais?depuis=%d" % d, u, 5)
+            d = int(max(min(ecrit(x) for x in tard.values()) - 600, time.time() - 7800) * 1000)  # un message antidaté ne fait pas repartir la lecture de sept jours
+            while True:
+                reste = fin - time.monotonic()
+                if reste < 1: raise TimeoutError
+                r = lire("/gg/relais?depuis=%d" % d, u, min(4, reste))
                 for y in r.get("messages") or []:
                     x = tard.get(str(y.get("e")))
                     if x and ecrit(x) * 1000 - 600000 <= int(y["seq"]) < x["seq"]: x["seq"] = int(y["seq"])
-                if len(r.get("messages") or []) < 200: break
+                if len(r.get("messages") or []) < 200 or int(r["curseur"]) <= d: break
                 d = int(r["curseur"])
         except Exception:
-            pass  # un phare muet : l'heure du principal reste
+            tous = False  # l'heure du principal reste, pour l'instant
+    if tous:
+        for x in tard.values(): x["h"] = 1
 def relayer(limite=25):
     try:
         b = json.load(open(LUS, encoding="utf-8")); depuis, stock, l = int(b["depuis"]), str(b["stock"]), list(b["l"])
     except (OSError, ValueError, KeyError, TypeError):
         depuis, stock, l = 0, "", []
-    vus, avant_l, complet, erreur, fin = {x["e"] for x in l}, len(l), False, None, time.monotonic() + limite
+    vus, complet, erreur, fin = {x["e"] for x in l}, False, None, time.monotonic() + limite
     try:
         for _ in range(PAGES):
             r = lire("/gg/relais?depuis=%d&stock=%s" % (depuis, stock))
@@ -95,11 +100,14 @@ def relayer(limite=25):
         if not complet: erreur = "lecture incomplète, suite à la minute suivante"
     except Exception as e:
         erreur = str(e)[:120]
-    vraie_arrivee(l[avant_l:])
     vieux = datetime.fromtimestamp(time.time() - GARDE, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     l = [x for x in l if str(x["m"].get("t")) >= vieux]
-    with open(LUS + ".neuf", "w", encoding="utf-8") as f: json.dump({"depuis": depuis, "stock": stock, "l": l}, f, ensure_ascii=False)
-    os.replace(LUS + ".neuf", LUS)
+    def ecrire():
+        with open(LUS + ".neuf", "w", encoding="utf-8") as f: json.dump({"depuis": depuis, "stock": stock, "l": l}, f, ensure_ascii=False)
+        os.replace(LUS + ".neuf", LUS)
+    ecrire()  # d'abord à l'abri : ce qui suit peut être lent
+    vraie_arrivee(l)
+    ecrire()
     return l, erreur
 def garder(fil, n=80, chacun=12, total=240):
     """Les n derniers messages, et toujours : les derniers de chaque citadelle, les contrôles depuis 26 h et leurs réponses. Un joueur très actif n'efface plus les autres."""
@@ -108,6 +116,9 @@ def garder(fil, n=80, chacun=12, total=240):
     controles = {x["e"] for x in fil if x["type"] == "rejeu" and str(x["t"]) >= h26}
     compte, pris = {}, set(range(min(n, len(fil))))
     pris |= set([i for i, x in enumerate(fil) if x["e"] in controles or (x["vers"] and x["vers"] in controles)][:total - n])  # les contrôles d'abord
+    ou = {x["e"]: i for i, x in enumerate(fil) if x["e"]}
+    for i in sorted(pris):  # une réponse affichée garde le message auquel elle répond : sinon un contrôle croisé du matin, fait sur le contrôle de la veille, perdait son lien
+        if len(pris) < total and fil[i]["vers"] in ou: pris.add(ou[fil[i]["vers"]])
     for i, x in enumerate(fil):
         compte[x["de"]] = compte.get(x["de"], 0) + 1
         if len(pris) < total and compte[x["de"]] <= chacun: pris.add(i)
@@ -164,7 +175,7 @@ try:
         cid = str(x["m"].get("de", {}).get("citadelle", ""))[:16]
         if t and (cid in n3 or len(n3) < 1000):
             l = n3.setdefault(cid, {}).setdefault(t[0], [])
-            if len(l) < t[1] and all(y["seq"] != x["seq"] for y in l):
+            if len(l) < t[1] and all(y["m"].get("sig") != x["m"].get("sig") for y in l):
                 l.append({"seq": x["seq"], "m": x["m"]})
                 neuf = True
     if neuf or not os.path.exists(N3):
