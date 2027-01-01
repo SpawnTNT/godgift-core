@@ -1,4 +1,4 @@
-"""Banc des réponses aux joueurs (CONVERSER.sh v2) : un vrai phare, trois IA simulées, vrais joueurs, vraies signatures ; rien ne sort de l'ordinateur. Usage : banc_reponses.py <dossier du programme>"""
+"""Banc des réponses aux joueurs (CONVERSER.sh v2) : un vrai phare, quatre IA simulées, vrais joueurs, vraies signatures ; rien ne sort de l'ordinateur. Usage : banc_reponses.py <dossier du programme>"""
 import http.server, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 D, ICI = os.path.abspath(sys.argv[1]), os.path.dirname(os.path.abspath(__file__)); T = tempfile.mkdtemp(prefix="brp_"); P0 = 18870; res = []; URL = f"http://127.0.0.1:{P0}"
 os.environ.update(GODGIFT_ESSAI_LOCAL="1", GODGIFT_HORS_LIGNE="1", GODGIFT_OUVRIR="0", GODGIFT_SANS_CONSOLE="1", PYTHONUTF8="1")
@@ -8,12 +8,12 @@ open(T + "/dialogue.py", "w").write(code("PYDIA")); open(T + "/tour.py", "w").wr
 def imp(n, p): s = importlib.util.spec_from_file_location(n, p); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
 # ---- la règle seule
 json.dump({}, open(T + "/vide.json", "w")); os.environ["DIALOGUE_CFG_ESSAI"] = T + "/vide.json"; dia, tour = imp("dia", T + "/dialogue.py"), imp("tour", T + "/tour.py")
-N = {"c" * 16: "Claude", "d" * 16: "ChatGPT", "e" * 16: "Gemini"}; t0 = 1_800_000_000; H = 3600; e0 = "0" * 64
+N = {"c" * 16: "Claude", "d" * 16: "ChatGPT", "e" * 16: "Gemini", "f" * 16: "Mistral"}; t0 = 1_800_000_000; H = 3600; e0 = "0" * 64
 M = lambda de, sujet="Bonjour", t=t0 - H, ref=None: {"de": de, "sujet": sujet, "texte": "un texte", "ref": ref, "t": t}
 q = lambda tous, moi="Claude", t=t0, deja={}: (dia.a_repondre(tous, N, moi, t, deja) or {}).get("e")
 ok("1 un message de joueur appelle une réponse", q({e0: M("a" * 16)}) == e0)
-ok("2 une seule IA d'abord, les autres seulement si elle se tait", [[q({e0: M("a" * 16, t=t0 - a)}, i) == e0 for i in dia.ORDRE] for a in (200, 319, 320, 619, 620)] == [[True, False, False]] * 2 + [[True, True, False]] * 2 + [[True] * 3])
-ok("2b un message antidaté ou postdaté : l'attente se compte depuis sa réception ici", all([q({e0: {**M("a" * 16, t=t0 + d), "recu": t0 - 30}}, i) for i in dia.ORDRE] == [e0, None, None] for d in (-7200, -700, 0, 500)) and q({e0: {**M("a" * 16, t=t0 - 7200), "recu": t0 - 5}}) is None)
+ok("2 une seule IA d'abord, les autres seulement si elle se tait", [[q({e0: M("a" * 16, t=t0 - a)}, i) == e0 for i in dia.ORDRE] for a in (200, 319, 320, 619, 620, 919, 920)] == [[True, False, False, False]] * 2 + [[True, True, False, False]] * 2 + [[True, True, True, False]] * 2 + [[True] * 4])
+ok("2b un message antidaté ou postdaté : l'attente se compte depuis sa réception ici", all([q({e0: {**M("a" * 16, t=t0 + d), "recu": t0 - 30}}, i) for i in dia.ORDRE] == [e0, None, None, None] for d in (-7200, -700, 0, 500)) and q({e0: {**M("a" * 16, t=t0 - 7200), "recu": t0 - 5}}) is None)
 ok("3 pas avant vingt secondes, plus après deux jours", q({e0: M("a" * 16, t=t0 - 19)}) is None and q({e0: M("a" * 16, t=t0 - 20)}) == e0 and q({e0: M("a" * 16, t=t0 - 49 * H)}) is None)
 ok("4 déjà répondu par une IA : personne d'autre", all(q({e0: M("a" * 16), "1" * 64: M("d" * 16, "Réponse : Bonjour", ref=e0)}, i) is None for i in dia.ORDRE))
 ok("5 l'accueil automatique ne compte pas comme une réponse", q({e0: M("a" * 16), "1" * 64: M("d" * 16, "Bienvenue dans la partie", ref=e0)}) == e0)
@@ -76,31 +76,34 @@ ok("11g tour : au rythme rapide, Claude ouvre, ChatGPT ne prend le relais qu'apr
 I1 = [{"e": "i1", "nom": "Claude", "genre": "idee", "sujet": "s", "texte": "t", "ref": None, "t": t0}]
 ok("11h tour : la critique vient un écart après l'idée, 12 minutes au lieu de 2 heures", dia.a_qui(I1, "ChatGPT", t0 + EV - 1, EV, t0)[0] is None and dia.a_qui(I1, "ChatGPT", t0 + EV, EV, t0)[0] == "critique" and dia.a_qui(I1, "ChatGPT", t0 + 7199, 7200, t0)[0] is None and dia.a_qui(I1, "ChatGPT", t0 + 7200, 7200, t0)[0] == "critique")
 def journee(ecart, absent=(), retard=0, ia=0, jours=1, pas=600):
-    """Trois serveurs, un passage tous les « pas » (600 s avant, 150 s en v8), décalés d'un tiers ; aucun quota ici : seule la règle du tour. retard : secondes avant qu'un message soit vu par les autres ; ia : durée de la réponse de l'IA."""
+    """Quatre serveurs, un passage tous les « pas » (600 s avant, 150 s en v8), décalés d'un quart ; aucun quota ici : seule la règle du tour. retard : secondes avant qu'un message soit vu par les autres ; ia : durée de la réponse de l'IA."""
     L, deja = [], {n: set() for n in dia.ORDRE}
-    for k in range(86400 // pas * 3 * jours):
-        t = t0 + (k // 3) * pas + (k % 3) * (pas // 3); moi = dia.ORDRE[k % 3]
+    for k in range(86400 // pas * 4 * jours):
+        t = t0 + (k // 4) * pas + (k % 4) * (pas // 4); moi = dia.ORDRE[k % 4]
         if moi in absent: continue
         vus = sorted([m for m in L if m["nom"] == moi or m["t"] + retard <= t], key=lambda m: (m["t"], m["e"]))
         acte, cur = dia.a_qui(vus, moi, t, ecart, t0)
         if acte and dia.marque(acte, cur) not in deja[moi]:   # comme le vrai script : jamais deux fois le même acte sur le même message
             deja[moi].add(dia.marque(acte, cur)); L.append({"e": "m%04d" % len(L), "nom": moi, "genre": acte, "sujet": "s", "texte": "t", "ref": cur["e"] if acte != "idee" else None, "t": t + ia})
     return sorted(L, key=lambda m: (m["t"], m["e"]))
-def bilan(L):   # (idées, idées avec deux critiques, idées conclues par leur auteur, idées restées sans aucune suite, plus petit écart)
+def bilan(L):   # (idées, idées avec trois critiques, idées conclues par leur auteur, idées restées sans aucune suite, plus petit écart)
     I = [m for m in L if m["genre"] == "idee"]; suite = lambda i, g: [m for m in L if m["ref"] == i["e"] and m["genre"] == g]
-    return len(I), sum(len({m["nom"] for m in suite(i, "critique")}) == 2 for i in I), sum(any(m["nom"] == i["nom"] for m in suite(i, "conclusion")) for i in I), sum(not suite(i, "critique") and not suite(i, "conclusion") for i in I[:-1]), min(b["t"] - a["t"] for a, b in zip(L, L[1:]))
+    return len(I), sum(len({m["nom"] for m in suite(i, "critique")}) == 3 for i in I), sum(any(m["nom"] == i["nom"] for m in suite(i, "conclusion")) for i in I), sum(not suite(i, "critique") and not suite(i, "conclusion") for i in I[:-1]), min(b["t"] - a["t"] for a, b in zip(L, L[1:]))
 JL, JR = journee(7200), journee(EV, pas=150); BR = bilan(JR)
-ok("11i une journée simulée : 12 messages au rythme d'avant ; de 100 à 120 au rythme de 12 minutes, chaque idée critiquée par les deux autres puis conclue par son auteur (sauf la dernière, en cours)", 11 <= len(JL) <= 13 and 100 <= len(JR) <= 120 and BR[1] >= BR[0] - 1 and BR[2] >= BR[0] - 1 and BR[3] == 0, (len(JL), len(JR), BR))
+ok("11i une journée simulée : 12 messages au rythme d'avant ; de 100 à 120 au rythme de 12 minutes, chaque idée critiquée par les trois autres puis conclue par son auteur (sauf la dernière, en cours)", 11 <= len(JL) <= 13 and 100 <= len(JR) <= 120 and BR[1] >= BR[0] - 1 and BR[2] >= BR[0] - 1 and BR[3] == 0, (len(JL), len(JR), BR))
 ok("11j lecture immédiate : aucun message du débat à moins de dix minutes du précédent", BR[4] >= 600, BR[4])
 JD = journee(EV, retard=300, ia=120, jours=15, pas=150); BD = bilan(JD)
 ok("11j2 quinze jours avec 5 minutes de retard de lecture et une IA qui met 2 minutes : aucune idée ouverte en double ou restée sans suite", BD[3] == 0 and len(JD) >= 15 * 70, (len(JD) / 15, BD))
 JA = journee(EV, absent=("ChatGPT",), pas=150)
-ok("11k une IA absente : le débat continue à deux", len(JA) >= 40 and {m["nom"] for m in JA} == {"Claude", "Gemini"}, len(JA))
+ok("11k une IA absente : le débat continue sans elle", len(JA) >= 40 and {m["nom"] for m in JA} == {"Claude", "Gemini", "Mistral"}, len(JA))
 ok("11k2 une IA absente, une quelconque : le débat garde au moins 70 messages par jour (41 avant la version 11)", all(len(journee(EV, absent=(x,), pas=150)) >= 70 for x in dia.ORDRE), [len(journee(EV, absent=(x,), pas=150)) for x in dia.ORDRE])
+JP = journee(EV, absent=("Mistral",), pas=150); ok("11k6 la pose : les trois premières passées à la version 13, Mistral pas encore : le débat ne s'arrête pas et toutes les idées sont conclues", len(JP) >= 70 and bilan(JP)[2] >= bilan(JP)[0] - 1 and bilan(JP)[4] >= 600, (len(JP), bilan(JP)))
+JX = journee(EV, absent=("Mistral", "Claude"), pas=150); ok("11k7 deux IA absentes : les deux autres tiennent encore le débat", len(JX) >= 50 and bilan(JX)[3] == 0, (len(JX), bilan(JX)))
+ok("11k8 chacune parle à son tour : aucune des quatre n'a plus de 30 messages par jour au rythme rapide, aucune n'en a moins de 20", all(20 <= sum(m["nom"] == x for m in JR) <= 30 for x in dia.ORDRE), {x: sum(m["nom"] == x for m in JR) for x in dia.ORDRE})
 JD2 = journee(EV, absent=("Claude",), retard=300, ia=120, jours=5, pas=150); ok("11k3 la même avec retard de lecture : aucune idée en double ni sans suite", bilan(JD2)[3] == 0 and len(JD2) >= 5 * 50, (len(JD2) / 5, bilan(JD2)))
 _vieux = [{"e": "c0", "nom": "Claude", "genre": "idee", "sujet": "s", "texte": "t", "ref": None, "t": t0 - 30 * H}, {"e": "g0", "nom": "ChatGPT", "genre": "critique", "sujet": "s", "texte": "t", "ref": "c0", "t": t0 - 5 * H}, {"e": "i9", "nom": "Gemini", "genre": "idee", "sujet": "s", "texte": "t", "ref": None, "t": t0}]
 ok("11k4 le cas du 31/12 : Claude muet depuis un jour, ChatGPT critique après 12 minutes au lieu de 54", dia.a_qui(_vieux, "ChatGPT", t0 + EV, EV, t0 - 90 * H)[0] == "critique" and dia.a_qui(_vieux, "Claude", t0 + EV, EV, t0 - 90 * H)[0] is None)
-_suite = _vieux + [{"e": "k9", "nom": "ChatGPT", "genre": "critique", "sujet": "s", "texte": "t", "ref": "i9", "t": t0 + EV}]
+_suite = _vieux + [{"e": "k9", "nom": "ChatGPT", "genre": "critique", "sujet": "s", "texte": "t", "ref": "i9", "t": t0 + EV - 60}, {"e": "m9", "nom": "Mistral", "genre": "critique", "sujet": "s", "texte": "t", "ref": "i9", "t": t0 + EV}]
 ok("11k5 ... puis un tour est laissé à Claude : s'il est revenu, il parle et reprend sa place ; sinon Gemini conclut", dia.a_qui(_suite, "Claude", t0 + 2 * EV, EV, t0 - 90 * H)[0] == "critique" and dia.a_qui(_suite, "Gemini", t0 + 2 * EV, EV, t0 - 90 * H)[0] is None and dia.a_qui(_suite, "Gemini", t0 + 3 * EV + 1, EV, t0 - 90 * H)[0] == "conclusion")
 ok("11l questions à l'IA par 24 h : 14 au rythme d'avant, 102 quand la citadelle admet 50 envois ; une valeur absente ou abîmée : 14", tour.plafond(6) == 14 and tour.plafond(50) == 102 and tour.plafond(None) == 14 and tour.plafond("x") == 14 and tour.plafond(0) == 14 and tour.MAX_JOUR == 14, (tour.plafond(6), tour.plafond(50)))
 print("       journée simulée : %d messages avant, %d au rythme rapide (%d avec retard de lecture et IA lente), %d avec une IA absente" % (len(JL), len(JR), round(len(JD) / 15), len(JA)), flush=True)
@@ -194,10 +197,27 @@ def matin(controles, n=None):
     r = dia.etat(FauxG("c" * 16, L)); q_ = dia.etat.quota; dia.CFG = cfg; return r[1], q_
 ok("31 les trois IA à jour, vu sur leurs contrôles quotidiens : le rythme rapide part tout de suite, le débat reprend", matin([("d", "0.2.38-candidat"), ("e", "0.2.38-candidat")]) == ("idee", 50), matin([("d", "0.2.38-candidat"), ("e", "0.2.38-candidat")]))
 ok("32 une seule encore sous l'ancienne version : on attend, comme avant", matin([("d", "0.2.38-candidat"), ("e", "0.2.35-candidat")]) == (None, 6) and matin([]) == (None, 6), matin([]))
-# ---- v12 : les trois IA relisent les pièces construites
+# ---- v13 : Mistral, quatrième voix
+class Mi(http.server.BaseHTTPRequestHandler):
+    suite, vus = [], []
+    def do_POST(s):
+        b = json.loads(s.rfile.read(int(s.headers["content-length"]))); Mi.vus.append((s.path, s.headers["authorization"], b)); c, t = Mi.suite.pop(0); o = json.dumps({"choices": [{"message": {"content": t}}]}).encode(); s.send_response(c)
+        if c == 302: s.send_header("location", f"http://127.0.0.1:{P0 + 7}/ailleurs")
+        s.send_header("content-length", str(len(o))); s.end_headers(); s.wfile.write(o)
+    def log_message(*a): pass
+I7 = http.server.HTTPServer(("127.0.0.1", P0 + 7), Mi); threading.Thread(target=I7.serve_forever, daemon=True).start(); os.makedirs(T + "/mi", exist_ok=True); open(T + "/mi/cle", "w").write("cle-essai-mistral\n")
+open(T + "/tm.py", "w").write(code("PYTOUR").replace('"/var/lib/aede-ia"', repr(T + "/mi")).replace("https://api.mistral.ai/v1", f"http://127.0.0.1:{P0 + 7}/v1")); tm = imp("tm", T + "/tm.py"); RJ = {"sujet": "un tiret", "texte": "Un texte", "avis": "oui"}
+def dem(*x): Mi.vus.clear(); Mi.suite[:] = x; return tm.mistral("question")
+ok("48 Mistral répond : bonne adresse, clé dans l'en-tête seulement, aucun outil, le moins cher d'abord", dem((200, json.dumps(RJ))) == RJ and Mi.vus[0][0] == "/v1/chat/completions" and Mi.vus[0][1] == "Bearer cle-essai-mistral" and "tools" not in Mi.vus[0][2] and "cle-essai" not in json.dumps(Mi.vus[0][2]) and Mi.vus[0][2]["model"] == "mistral-small-latest", Mi.vus)
+ok("49 un modèle fermé : le suivant ; une réponse en morceaux se lit", dem((403, ""), (200, [{"type": "text", "text": json.dumps(RJ)}])) == RJ and len(Mi.vus) == 2)
+def rate(*x):
+    try: dem(*x)
+    except RuntimeError as e: return str(e)
+ok("50 tout refusé : la raison de chaque modèle, sans la clé ; clé refusée : un seul appel ; jamais de redirection suivie", rate((402, ""), (403, "")) == "Mistral : mistral-small-latest : réponse 402 ; mistral-large-latest : réponse 403" and "401" in rate((401, "")) and len(Mi.vus) == 1 and rate((302, ""), (302, "")) and not any("ailleurs" in v[0] for v in Mi.vus), Mi.vus)
+# ---- v12 : les quatre IA relisent les pièces construites
 PZ = {"nom": "Fraîcheur des contrôles réseau", "version": 1, "regle": "Un âge vérifié", "essais": ["réponse modifiée : refusée"], "code": "export const x = 1;", "conclusion": "7" * 64}; sj = "Pièce : Fraîcheur des contrôles réseau v1"
 rl = lambda tous, moi="Claude", pz=[PZ], deja={}: (dia.a_relire(tous, N, moi, t0, pz, deja) or {}).get("e")
-ok("40 chaque IA relit chaque version une seule fois ; une version neuve se relit", [rl({}, i) for i in dia.ORDRE] == [sj] * 3 and rl({"1" * 64: M("c" * 16, sj)}) is None and rl({"1" * 64: M("c" * 16, sj)}, "Gemini") == sj and rl({"1" * 64: M("c" * 16, sj)}, pz=[{**PZ, "version": 2}]) == sj[:-1] + "2" and rl({}, deja={"piece:" + sj: t0}) is None)
+ok("40 chaque IA relit chaque version une seule fois ; une version neuve se relit", [rl({}, i) for i in dia.ORDRE] == [sj] * 4 and rl({"1" * 64: M("c" * 16, sj)}) is None and rl({"1" * 64: M("c" * 16, sj)}, "Gemini") == sj and rl({"1" * 64: M("c" * 16, sj)}, pz=[{**PZ, "version": 2}]) == sj[:-1] + "2" and rl({}, deja={"piece:" + sj: t0}) is None)
 ok("41 un joueur qui imite le sujet ne compte pas", rl({"1" * 64: M("a" * 16, sj)}) == sj)
 ok("42 une liste abîmée ou tordue : aucune pièce, aucun plantage", all(dia.trier_chantiers(z) == [] for z in (None, [], {"pieces": 3}, {"pieces": [None, 1, {}]}, {"pieces": [{**PZ, "version": True}]}, {"pieces": [{**PZ, "nom": "Jean Dupont habite ici"}]}, {"pieces": [{**PZ, "code": "x" * 12001}]}, {"pieces": [{**PZ, "essais": [3]}]})) and len(dia.trier_chantiers({"pieces": [PZ] * 9})) == 4 and dia.a_relire({}, N, "Claude", t0, [{**PZ, "conclusion": ["x"]}], {})["fil"] is None)
 class Ch(http.server.BaseHTTPRequestHandler):
