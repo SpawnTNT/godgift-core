@@ -41,12 +41,16 @@ y=P.guetter(G(3),N); R.append(ok("tour de guet : un troisième ordinateur sonne 
 R.append(ok("tour de guet : un jour passé ne sonne pas",P.guetter(G(9),N+timedelta(days=1)) is None))
 O=int(P.enigmes.OUVERTURE); X="cccc·0009"
 g=base(c("aaaa·0001"),c(X),partie={},accueils={"aaaa·0001":z(N),X:z(N)},preuves={"aaaa·0001":{"1":{"2":O+50,"3":O+60}},X:{"1":{"2":O+5}},"f9f4·52bc":{"1":{"2":O}},"dddd·0001":{"1":{"2":O}}}); g["partie"]=P.suivre(g,N,{X}); P.points(g,{X}); w=g["partie"]
-R.append(ok("points : 2 défauts et un premier message = 70 ; une preuve juste suffit pour entrer ; nos citadelles hors classement",[y[:3] for y in w["classement"]["1"]]==[["aaaa·0001",70,2],["dddd·0001",30,1]] and "f9f4·52bc" not in w["resolues"]))
+R.append(ok("points : 2 défauts et un premier message = 70 ; une preuve juste suffit pour entrer ; nos citadelles hors classement",[y[:3] for y in w["classement"]["1"]]==[["aaaa·0001",70,2],["dddd·0001",40,1]] and "f9f4·52bc" not in w["resolues"]))
 R.append(ok("répétition : ses points à part, jamais au classement",[y[:2] for y in w["essais"]["1"]]==[[X,40]]))
 g2=base(partie=w,preuves={},accueils={}); g2["partie"]=P.suivre(g2,N,{X}); P.points(g2,{X}); R.append(ok("messages effacés : les points restent",g2["partie"]["classement"]==w["classement"] and g2["partie"]["essais"]==w["essais"]))
 L4=P.suivre(base(*[c(f"bbbb·{k:04x}") for k in range(500)]),N); L4["resolues"]={"bbbb·01f3":{"1":{"2":O}}}; q4=P.suivre(base(partie=L4,preuves={"aaaa·0abc":{"1":{"2":O+9}}},accueils={"aaaa·0abd":z(N)}),N)
 R.append(ok("tableau plein : qui a une preuve entre, et n'est jamais chassé",{"aaaa·0abc","aaaa·0abd","bbbb·01f3"}<=set(q4["joueurs"]) and len(q4["joueurs"])==500))
-R.append(ok("premier message après la clôture : rien pour la manche",P.enigmes.compter({"1":{"2":O}},int(P.enigmes.CLOTURE)+5,"1")[0]==30))
+C_=int(P.enigmes.CLOTURE); K=P.enigmes.compter
+R.append(ok("premier message après la clôture, sans preuve : rien pour la manche",K({},C_+5,"1")[0]==0 and K({},C_+5,"e")[0]==10))
+R.append(ok("bienvenue : 10 points dès la première preuve, sans accueil, une seule fois",K({"1":{"2":O}},None,"1")==(40,1,O) and K({"1":{"2":O}},O+9,"1")==(40,1,O) and K({"1":{"2":O,"3":O+5}},C_+5,"1")[0]==70))
+R.append(ok("bienvenue : une preuve d'entraînement la donne aussi dans la manche, à son ouverture",K({"e":{"2":O-9}},None,"1")==(10,0,O) and K({"e":{"2":O-9}},None,"e")==(40,1,O-9)))
+R.append(ok("bienvenue : l'accueil seul la donne toujours, personne ne perd rien",K({},O+9,"1")==(10,0,O+9) and K({},None,"1")==(0,0,0)))
 B=lambda de,q="Bienvenue sur le réseau GodGift",i="aaaa-0001",h=0:{"t":z(N+timedelta(hours=h)),"de":de,"quoi":q,"texte":f"Bienvenue à {i} ! Votre citadelle","type":"proposition"}
 s1=P.suivre(base(c("aaaa·0001"),fil=[B("cf20·dc13",h=2),B("f9f4·52bc"),B("0f10·a3f4",i="dddd-0001")]),N)
 R.append(ok("bonjour : le premier de nos serveurs est retenu, une inconnue n'entre pas",s1["saluees"]=={"aaaa·0001":{"t":z(N),"de":"f9f4·52bc"}}))

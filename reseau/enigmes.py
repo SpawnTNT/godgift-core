@@ -85,15 +85,17 @@ def relever(lus):
 
 
 def compter(resolues, n2, g):
-    """Points d'une citadelle dans la manche g : (points, défauts comptés, heure du dernier point). Trente énigmes par jour au plus (jour UTC ; trois avant le 30/12/2026)."""
+    """Points d'une citadelle dans la manche g : (points, défauts comptés, heure du dernier point). Trente énigmes par jour au plus (jour UTC ; trois avant le 30/12/2026).
+    Les 10 points de bienvenue (oui d'Arthur, 02/01/2027, 9 h 03) : dès la première preuve juste, toutes manches confondues, ou dès l'accueil d'une citadelle partenaire ; le premier des deux. Une seule fois."""
     jours, bons, fin = {}, 0, 0
     for t in sorted((resolues or {}).get(g, {}).values()):
         j = datetime.fromtimestamp(t, timezone.utc).date()
         jours[j] = jours.get(j, 0) + 1
         if jours[j] <= PAR_JOUR:
             bons, fin = bons + 1, t
+    n2 = min([t for h in (resolues or {}).values() for t in h.values()] + ([n2] if n2 else []), default=None)
     if n2 and g == "1" and n2 >= CLOTURE:
-        n2 = None  # premier message répondu après la clôture : hors manche
+        n2 = None  # première preuve et accueil après la clôture : hors manche
     if n2:
         fin = max(fin, n2 if g == "e" else max(n2, int(OUVERTURE)))
     return bons * DEFAUT + (SUJET if n2 else 0), bons, fin
