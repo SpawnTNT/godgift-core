@@ -38,7 +38,7 @@ export async function jouer(l, A, { debut = Date.UTC(2027, 0, 5, 12, 2, 30) } = 
     else if (v === 3) {
       G.tour = a; let liste = null, pleine = true; const q = async u => { const r = await A.garder('?' + u, T, tiroir, phare, monde); if (!r.ok) { pleine = false; throw new Error(r.status); } const j = await r.json(); if (!u.includes('h=')) liste = j; return j; };
       try { await A.tourner(G, q, T, vrai); } catch { /* phare muet */ }
-      if (liste) { const la = new Map(liste.l.map(x => [+x[0][0], x[1]])); lus.push({ p: a, pleine, t: T, vu: la, faux: new Set([...la.keys()].filter(m => P[a].get(m) && P[a].get(m).faux)) }); for (const [k, f] of Object.entries(fautes.retrait)) { const [m, p] = k.split('/').map(Number); if (p === a && f.tenu && !f.rendu && !la.has(m) && f.seq > liste.depuis + MIN && T - f.date < JOURS7 - 2 * H) f.lectures.push(liste.jusqua); } }
+      if (liste) { const la = new Map(liste.l.map(x => [+x[0][0], x[1]])); lus.push({ p: a, pleine, t: T, vu: la, faux: new Set([...la.keys()].filter(m => P[a].get(m) && P[a].get(m).faux)) }); for (const [k, f] of Object.entries(fautes.retrait)) { const [m, p] = k.split('/').map(Number); if (p === a && f.tenu && !f.rendu && !la.has(m) && f.seq > liste.depuis + MIN && T - f.date < JOURS7 - 30 * MIN) f.lectures.push(liste.jusqua); } }
       // ce qui ne doit jamais arriver, vérifié après chaque lecture
       // un message changé chez un phare alors que le téléphone tient le vrai : vu en huit lectures au plus (règle ajoutée après l'avis de Claude sur le forum, 01/01/2027 à 23 h 09)
       for (const [k, f] of Object.entries(fautes.change)) { const [m, p] = k.split('/').map(Number), d = liste && lus.at(-1); if (p !== a || !d || f.rendu) continue; const tenu = G.m[e(m)] && !G.m[e(m)].m.faux; f.lectures = d.vu.has(m) && tenu && liste.t > f.t ? f.lectures + (d.pleine ? 1 : 0) : 0; if (f.lectures >= 8 && !G.faux[e(m)]) mot('changement manqué', m, p); }
@@ -58,11 +58,13 @@ const suite = g => () => (g = g * 48271 % 2147483647) / 2147483647, entre = (r, 
 export const CONNUES = [
   ['Claude, sur le forum, 01/01/2027', 'un phare change un message déjà gardé : personne ne comparait', 'Attaque : 1 1 0, 1 1 1, 3 0 0, 5 1 1, 2 10 0' + ', 3 1 0, 2 10 0'.repeat(9)],
   ['la forge, 02/01/2027', 'deux heures gardées : chacune doit être relue à son tour', 'Attaque : 1 1 0, 1 1 1, 3 0 0, 3 1 0, 2 90 0, 1 2 0, 1 2 1, 3 0 0, 3 1 0, 5 1 1, 2 10 0' + ', 3 1 0, 2 10 0'.repeat(10)],
+  ['Claude, sur le forum, 02/01/2027', 'un retrait peu avant les sept jours passait pour un effacement normal', 'Attaque : 7 1 166, 1 1 0, 3 0 0, 4 1 0, 2 10 0, 3 0 0, 2 20 0, 3 0 0, 2 15 0, 3 0 0'],
 ];
 // Les défauts trouvés par d'autres que nous, vérifiés puis réparés : le compteur public les nomme. Une ligne de plus seulement quand la réparation est en ligne.
 export const TROUVES = [
   { de: 'f9f4·52bc', le: '2027-01-01', quoi: 'un message changé chez un second phare ne se voyait pas' },
   { de: 'cf20·dc13', le: '2027-01-01', quoi: 'une liste coupée pouvait se dire complète' },
+  { de: 'f9f4·52bc', le: '2027-01-02', quoi: 'un retrait peu avant les sept jours passait pour un effacement normal' },
 ];
 const voisine = (r, l) => { l = l.map(x => [...x]); for (let i = entre(r, 1, 4); i > 0; i--) { const k = entre(r, 0, l.length - 1), q = r(); if (q < .4) l.splice(k, 1); else if (q < .7 && l.length < MAX_PAS) l.splice(k, 0, [...l[entre(r, 0, l.length - 1)]]); else { const [a, b] = BORNES[l[k][0]][1]; l[k][2] = entre(r, a, b); } if (!l.length) l.push([3, 0, 0]); } return l; };
 export function hasard(r) { if (r() < .15) return voisine(r, lire(CONNUES[entre(r, 0, CONNUES.length - 1)][2])); const n = entre(r, 4, 36), l = [], m = entre(r, 1, 3); for (let i = 0; i < n; i++) { const x = r(), v = x < .22 ? 1 : x < .47 ? 2 : x < .82 ? 3 : x < .88 ? 4 : x < .91 ? 5 : x < .95 ? 6 : 7; l.push([v, ...BORNES[v].map(([a, b], j) => (v === 2 && !j) || (v === 6 && j) ? entre(r, 1, r() < .7 ? 20 : 600) : [1, 4, 5, 7].includes(v) && !j ? entre(r, 1, m) : v === 7 && j ? (r() < .5 ? entre(r, 150, 167) : entre(r, a, b)) : r() < .5 && b === 3 ? 0 : entre(r, a, b))]); } return l; }
@@ -74,6 +76,7 @@ export const SABOTAGES = {
   'oublie que les phares effacent à sept jours': change('if (la.has(e) || use(e) ||', 'if (la.has(e) ||'),
   'oublie la fenêtre de six heures': change('s <= L.depuis + 60e3 ||', ''),
   'crie au premier manque, sans attendre dix minutes': change('L.jusqua - abs[e] >= CONFIRME', 'true'),
+  'oublie deux heures trop tôt': change('7 * 86400e3 - 1800e3', '7 * 86400e3 - 7200e3'),
   'ne crie jamais': change('L.jusqua - abs[e] >= CONFIRME', 'false'),
   "n'efface pas l'alerte quand le message revient": change('for (const e of Object.keys(G.retraits)) if (la.has(e))', 'for (const e of Object.keys(G.retraits)) if (false)'),
   'croit les phares sans vérifier': change('if (await vrai(e, m)) G.m[e]', 'if (true) G.m[e]'),
