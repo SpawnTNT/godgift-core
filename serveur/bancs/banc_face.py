@@ -41,7 +41,7 @@ def ouvrir(b,w=390,h=664,auth=True,uv=True):
     p.route('**/*',rt)
     if auth:
         c=cx.new_cdp_session(p); c.send('WebAuthn.enable'); p.cdp=c; p.aid=c.send('WebAuthn.addVirtualAuthenticator',{'options':{'protocol':'ctap2','transport':'internal','hasResidentKey':True,'hasUserVerification':True,'isUserVerified':uv,'automaticPresenceSimulation':True}})['authenticatorId']
-    p.goto(U); p.wait_for_timeout(700); p.locator('#nval').click(); p.wait_for_timeout(900); return p
+    p.goto(U+'#pilote'); p.wait_for_timeout(700); p.locator('#ndec').click(); p.wait_for_timeout(900); return p
 def maj(p): p.locator('#r').click(); p.wait_for_timeout(1100)
 def txt(p): return p.locator('#val').inner_text().replace('\n',' ')+' ## '+p.locator('#dlp').inner_text().replace('\n',' ')
 def deb(p): return p.evaluate("()=>{const v=document.getElementById('val'),s=v.closest('section');return [v.scrollHeight-v.clientHeight,document.documentElement.scrollWidth-innerWidth,s.scrollHeight-s.clientHeight]}")
@@ -77,7 +77,7 @@ with sync_playwright() as pw:
     V('6 rejeu : rien de plus',lance()==4,lance())
     maj(p); p.wait_for_timeout(300); V('7 le cockpit montre fait ×4',txt(p).count('fait ✓')==4,txt(p)); p.screenshot(path='7_fait.png'); V('7 tient',max(deb(p))<=1,deb(p))
     # même demande signée une 2e fois (téléphone vidé)
-    p.evaluate("()=>{localStorage.removeItem('gestes')}"); p.reload(); p.wait_for_timeout(900); p.locator('#nval').click(); p.wait_for_timeout(900); p.locator('[data-a=face]').click(); p.wait_for_timeout(1600)
+    p.evaluate("()=>{localStorage.removeItem('gestes')}"); p.reload(); p.wait_for_timeout(900); p.locator('#ndec').click(); p.wait_for_timeout(900); p.locator('[data-a=face]').click(); p.wait_for_timeout(1600)
     for s in TOUS: serveur(s,PEM)
     V('8 seconde signature de la même demande : pas de seconde pose',lance()==4,lance()); maj(p); V('8 dit déjà fait',txt(p).count('déjà fait')==4,txt(p))
     # réponse
@@ -116,7 +116,7 @@ with sync_playwright() as pw:
     ST['script']=SC; n=lance(); ntfy['gestes'][:]=[sg(gp('r4'))]; serveur('citadelle-2',TK); V('R3 script corrigé sous le même numéro : posé',lance()==n+1)
     ST['dlg']='MARCHE'; n=len(APP); ntfy['gestes'][:]=[sg({'acte':'dialogue','serveurs':['citadelle-2'],'etat':'ARRET'})]; serveur('citadelle-2',TK); a1=[x[1] for x in APP[n:]]; ST['dlg']='ARRET'; n=len(APP); serveur('citadelle-2',TK); a2=[x[1] for x in APP[n:]]; V('R5 arrêt immédiat, puis GitHub reprend la main',a1==['disable','stop'] and a2==['enable'] and not J('citadelle-2')['pont'],(a1,a2)); n=len(APP); serveur('citadelle-2',TK); V('R5 ensuite plus rien',len(APP)==n)
     ntfy['gestes'].clear(); ST['dem']=[dict(P,id='r3')]; p=ouvrir(b); p.cdp.send('WebAuthn.addVirtualAuthenticator',{'options':{'protocol':'ctap2','transport':'usb'}}) if 0 else None
-    base=dict(v='aede-face-1',acte='poser',serveurs=TOUS,id='r3',nom='X.sh',t=int(time.time()*1000),alea='0'*32); met=lambda e:(p.evaluate("e=>localStorage.setItem('gestes',JSON.stringify(e))",e),p.reload(),p.wait_for_timeout(900),p.locator('#nval').click(),p.wait_for_timeout(900))
+    base=dict(v='aede-face-1',acte='poser',serveurs=TOUS,id='r3',nom='X.sh',t=int(time.time()*1000),alea='0'*32); met=lambda e:(p.evaluate("e=>localStorage.setItem('gestes',JSON.stringify(e))",e),p.reload(),p.wait_for_timeout(900),p.locator('#ndec').click(),p.wait_for_timeout(900))
     ok4={s:'ok' for s in TOUS}; E0=dict(h='0'*32,m='{}',t=base['t'],parti=True,rep=ok4)
     met({'r3':dict(E0,g=dict(base,sha='1'*64))}); V('R3 autre empreinte : pas affiché fait',p.locator('[data-a=face]').count()==1 and 'fait ✓' not in txt(p),txt(p))
     met({'r3':dict(E0,g=dict(base,sha=H),parti=False,rep={})}); n7=len(ntfy['gestes']); p.wait_for_timeout(2600); V('R7 fermé avant l’envoi : repart tout seul',len(ntfy['gestes'])==n7+1 or 'Signé et envoyé' in txt(p),txt(p))
@@ -127,7 +127,7 @@ with sync_playwright() as pw:
     p.context.close(); ST['os']='ordre_aede-ia'; ST['k']={"cle":k,"id":i,"actifs":TOUS}; p=ouvrir(b); c2=p.cdp.send('WebAuthn.clearCredentials',{'authenticatorId':p.aid}); V('R6 un serveur déjà fait par GitHub : bouton pour les autres',p.locator('[data-a=face]').count()==1,txt(p))
     vu=p.evaluate("async()=>{let g;navigator.credentials.get=async o=>{g=new TextDecoder().decode(o.publicKey.challenge);throw 0};document.querySelector('[data-a=face]').click();await new Promise(r=>setTimeout(r,200));return JSON.parse(g).serveurs}"); V('R6 il n’est pas signé une 2e fois',vu==IA,vu); ST['ordre']=None; ST['os']=None
     V('pas d’erreur de page (2)',not p.err,p.err)
-    p.evaluate("()=>localStorage.removeItem('gestes')"); p.reload(); p.wait_for_timeout(900); p.locator('#nval').click(); p.wait_for_timeout(900); ST['dko']=True; maj(p); V('D dialogue illisible : dernier état connu, et c’est dit','(dernier relevé)' in txt(p) and 'inconnu' not in txt(p),txt(p)); V('D tient',max(deb(p))<=1,deb(p)); p.evaluate("()=>localStorage.removeItem('dlg')"); maj(p); V('D jamais lu : inconnu','inconnu' in txt(p),txt(p)); ST['dko']=False; maj(p)
+    p.evaluate("()=>localStorage.removeItem('gestes')"); p.reload(); p.wait_for_timeout(900); p.locator('#ndec').click(); p.wait_for_timeout(900); ST['dko']=True; maj(p); V('D dialogue illisible : dernier état connu, et c’est dit','(dernier relevé)' in txt(p) and 'inconnu' not in txt(p),txt(p)); V('D tient',max(deb(p))<=1,deb(p)); p.evaluate("()=>localStorage.removeItem('dlg')"); maj(p); V('D jamais lu : inconnu','inconnu' in txt(p),txt(p)); ST['dko']=False; maj(p)
     # geste perdu en route alors que la page le croit envoyé : elle le redépose
     ntfy['gestes'].clear(); ntfy['annonces'].clear(); q0=int(time.time()*1000)-100000
     met({'r3':dict(E0,g=dict(base,sha=H,t=q0),t=q0,m='PERDU',rep={})}); ST['ordre']=None; p.wait_for_timeout(1500); V('C geste sans réponse après 90 s : redéposé une fois',ntfy['gestes'].count('PERDU')==1,ntfy['gestes']); maj(p); V('C pas de rafale',ntfy['gestes'].count('PERDU')==1)

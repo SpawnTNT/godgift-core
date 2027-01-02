@@ -45,12 +45,25 @@ with sync_playwright() as p:
         ok(f'{w} visiteur : la carte montre le réseau vivant, sans les bancs d’essai',len((g.locator('#s').get_attribute('data-ids') or '').split())>=3 and not any(c['essai'] and c['id'] not in d.get('noms',{}) and c['id'] in g.locator('#s').get_attribute('data-ids') for c in d['citadelles']) and int(g.locator('#s').get_attribute('data-image') or 0)>3,g.locator('#s').get_attribute('data-ids'))
         ok(f'{w} visiteur : les vrais échanges restent',all(x in t for x in('Claude','ChatGPT','Gemini')) and g.locator('#msg>li').count()>=3,t[:200])
         ok(f'{w} visiteur : aucune erreur',not g.errs,g.errs)
-    TOUT=['En direct','Valider','Visites','Entraide','Messages','Citadelles','Historique','À faire','Versions','La partie','Tour de guet']
+    TOUT=['En direct','Valider','Joueurs','Échanges','Citadelles','Suivi']; VOLETS={'Joueurs':['La partie','Visites'],'Échanges':['Messages','Entraide'],'Citadelles':['Citadelles','Historique'],'Suivi':['Versions','À faire','Tour de guet']}
     for w,h in((375,650),(390,844),(360,560),(1366,700)):  # 31/12/2026 : le style de l'app, sans rien couper ni cacher sous le menu
         g=page(w,h); ok(f'{w}x{h} : un astre par citadelle, par message et par arrivée',all(g.locator(x+' .as').count()==g.locator(x+y).count()>0 for x,y in(('#cit','>.pan'),('#msg','>li'),('#pa','>li'))))
         ok(f'{w}x{h} : quatre icônes au menu, rien ne dépasse',g.locator('nav .d svg').count()==4 and g.evaluate("()=>{const n=document.getElementById('nv').getBoundingClientRect();return n.bottom<=innerHeight+1&&n.left>=0&&n.right<=innerWidth&&[...document.querySelectorAll('#cit .pan')].every(x=>x.scrollHeight<=x.clientHeight+1&&x.getBoundingClientRect().bottom<=n.top+1)}"))
     for n,ha,s in(('adresse #pilote','#pilote',None),):
-        g=page(390,700,ha,s); ok(f'Arthur, {n} : onze pages dans l’ordre',vis(g)==TOUT and len(nav(g))==11,vis(g)); ok(f'Arthur, {n} : Valider est lu, bouton public caché',any('valider.json' in u for u in g.vus) and not g.locator('#pr').is_visible() and not g.errs,g.errs)
+        g=page(390,700,ha,s); ok(f'Arthur, {n} : six pages dans l’ordre',vis(g)==TOUT and nav(g)==TOUT,(vis(g),nav(g))); ok(f'Arthur, {n} : Valider est lu, bouton public caché',any('valider.json' in u for u in g.vus) and not g.locator('#pr').is_visible() and not g.errs,g.errs)
+    for w,h in((390,700),(390,664),(360,560),(430,860),(1366,700)):  # 02/01/2027 : onze pages en six, trois volets au plus ; rien de perdu, rien de coupé
+        g=page(w,h,'#pilote'); ok(f'pilotage {w}x{h} : six icônes, toutes à l’écran, aucune page à faire glisser dans le menu',g.locator('nav .d svg').count()==6 and g.evaluate("()=>[...document.querySelectorAll('nav .d')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight+1&&b.scrollWidth<=b.clientWidth+1})"))
+        ok(f'pilotage {w}x{h} : les mots du menu ne se touchent pas',g.evaluate("()=>{const l=[...document.querySelectorAll('nav .d')].map(b=>{const r=document.createRange();r.selectNodeContents(b.lastChild);return r.getBoundingClientRect()});return l.every((r,i)=>!i||r.left-l[i-1].right>=3)}"))
+        vus=[]
+        for i,n in enumerate(TOUT):
+            g.locator('nav .d').nth(i).click(); g.wait_for_timeout(650)
+            for k,v in enumerate(VOLETS.get(n,[n])):
+                q=f'#p>section[aria-label="{n}"]'
+                if n in VOLETS: g.locator(q+' .sg button').nth(k).click(); g.wait_for_timeout(200)
+                x=g.evaluate("([n,v])=>{const s=n===v&&!document.querySelector(`#p>section[aria-label=\"${n}\"].gr`)?document.querySelector(`#p>section[aria-label=\"${v}\"]`):document.querySelector(`.gr>section[aria-label=\"${v}\"]`),r=s.getBoundingClientRect(),m=document.getElementById('nv').getBoundingClientRect();return {vu:r.width>200&&Math.abs(r.left)<60||innerWidth>999&&r.width>200,bas:r.bottom-m.top,dans:s.scrollHeight-s.clientHeight,large:s.scrollWidth-s.clientWidth,seuls:document.querySelectorAll(`#p>section[aria-label=\"${n}\"]>section:not([hidden])`).length}}",[n,v]); vus.append(v)
+                ok(f'pilotage {w}x{h} · {v} : visible, entier, sous rien',x['vu'] and x['bas']<=1 and x['dans']<=1 and x['large']<=1 and x['seuls']==(1 if n in VOLETS else 0),x)
+                if w==390 and h==700 and os.environ.get('IMG'): g.screenshot(path=f"{os.environ['IMG']}/ck_{len(vus):02d}.png")
+        ok(f'pilotage {w}x{h} : les onze contenus d’avant sont tous là',sorted(vus)==sorted(['En direct','Valider','Visites','Entraide','Messages','Citadelles','Historique','À faire','Versions','La partie','Tour de guet'])); ok(f'pilotage {w}x{h} : aucune erreur',not g.errs,g.errs)
     SIGNE={'gestes':'{"a":{"t":1,"parti":true,"rep":{},"g":{"serveurs":[]}}}','cle_face':'x'}
     for w,h in((390,664),(360,560),(1366,700)):
         g=page(w,h,''); po=g.locator('#porte'); ok(f'{w} arrivée : Visiteur s’ouvre, Bâtisseur est annoncé fermé, plus un mot sur le pilotage',po.is_visible() and not g.locator('#app').is_visible() and g.locator('#porte a.bt').count()==1 and g.locator('#porte .bat').is_visible() and not re.search('Admin|Arthur|Face ID',po.inner_text()))
